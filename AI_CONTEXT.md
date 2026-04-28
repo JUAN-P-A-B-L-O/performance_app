@@ -1,108 +1,117 @@
 # AI Context
 
-## System
+## 1. System
 - Repo: `performance_app`
-- Actual backend: `backend/performanceApp`
-- Actual frontend: `frontend/pomodoro-web`
-- Current product is not a farm system. It is a mixed workspace with:
-  - a Spring Boot pomodoro/user/auth backend
-  - a React pomodoro UI
-  - a larger gym/workout frontend module backed by mock/local storage data
+- Backend source of truth: `backend/performanceApp`
+- Frontend source of truth: `frontend/pomodoro-web`
+- Product shape: mixed workspace, not a farm system
+- Main parts:
+  - Spring Boot backend for auth/users/pomodoro
+  - React pomodoro UI
+  - larger gym/workout frontend module using mock/localStorage data
 
-## Backend Stack
-- Java 17
-- Spring Boot `4.0.0`
-- Dependencies: Web, Data JPA, Validation, Security, Flyway
-- DB runtime: PostgreSQL at `jdbc:postgresql://localhost:5432/performance_app_db`
-- ORM mode: `spring.jpa.hibernate.ddl-auto=validate`
-- Flyway migrations live in `src/main/resources/db/migration`
-- No active H2/local profile in code; H2 config is commented out
+## 2. Stack
+- Backend: Java 17, Spring Boot `4.0.0`, Web, JPA, Validation, Security, Flyway, PostgreSQL
+- Backend DB config: `jdbc:postgresql://localhost:5432/performance_app_db`, `ddl-auto=validate`
+- Flyway path: `src/main/resources/db/migration`
+- H2 config exists only as commented-out properties
+- Frontend: React `19`, TypeScript, Vite, React Router `7`, Axios
+- `@tanstack/react-query` is installed but not central in current flows
+- Styling: CSS modules + global/theme SCSS
 
-## Backend Structure
+## 3. Backend Architecture
 - Base package: `com.juan.performanceApp`
-- Style is feature-modular with partial layered/hexagonal naming:
+- Style: feature modules with partial layered/hexagonal naming
   - `adapter/web`
   - `application/service`
   - `domain/model|repository|service|exception`
   - `infrastructure/persistence|token|config`
 - Controllers are thin
-- Services are mostly pass-through orchestration
-- Repository adapters bridge domain interfaces to Spring Data JPA
-- Mappers convert DTO <-> domain and domain <-> entity
+- Application services are mostly pass-through orchestration
+- Domain interfaces are adapted to Spring Data JPA wrappers
+- DTO/domain/entity conversion is mapper-driven
 
-## Backend Modules
+## 4. Backend Modules
 
 ### Auth
 - Files under `auth/adapter`, `auth/application`, `auth/infrastructure`
 - Endpoint: `POST /auth`
-- Request DTO: `UserLoginDto(email, password)` with `@NotNull`
+- Request DTO: `UserLoginDto(email,password)` with `@NotNull`
 - Response DTO: `LoginResponseDto(accessToken, accessTokenExpiresInSeconds, refreshToken, refreshTokenExpiresInSeconds)`
-- Current auth implementation is placeholder:
-  - `JwtAuthService.login()` ignores credentials and returns generated tokens for a random UUID user
+- Real behavior today:
+  - `JwtAuthService.login()` ignores credentials
+  - generates tokens for random UUID user with role list `["teste"]`
   - `JwtTokenService.generateAccessToken()` and `generateRefreshToken()` return `"teste"`
-  - `JwtTokenService.valitadeToken()` and `parse()` are not implemented
+  - `JwtTokenService.valitadeToken()` and `parse()` return `null`
+- Consequence: requests with `Authorization: Bearer ...` can fail inside `JwtAuthenticationFilter` because `!tokenService.valitadeToken(token)` dereferences a `null` `Boolean`
 
 ### Users
 - Endpoint: `POST /users`
 - Controller only exposes create
-- Request DTO: `UserDto(name, email, age, password)`
-- Response DTO: `UserDtoResponse(id, name, email)`
+- Request DTO: `UserDto(name,email,age,password)`
+- Response DTO: `UserDtoResponse(id,name,email)`
+- `UserDto` has no bean-validation annotations; controller uses `@Valid` but there is little to validate
 - Domain `User`:
   - immutable
-  - normalizes email to lowercase
-  - validates nonblank `name`, `email`, `passwordHash`
-  - rejects emails without `@`
-- `age` exists in request DTO but is ignored by mapper/domain/persistence
-- Repository support:
-  - `create(User)` implemented
-  - `findByEmail(String)` declared but unimplemented in service and repository
-- Persistence table: `users`
+  - lowercases and trims email
+  - requires nonblank `name`, `email`, `passwordHash`
+  - rejects email without `@`
+- `age` is accepted by DTO but ignored by mapper/domain/persistence
+- `findByEmail` exists in service/repository contracts but is unimplemented
+- `UserJpaRepository` declares no query helpers beyond base `JpaRepository`
+- DB unique email exists; duplicate-email failures likely surface as raw persistence errors because there is no handler for them
 
 ### Pomodoro Groups
 - Endpoints:
   - `GET /pomodoro-groups`
   - `GET /pomodoro-groups/{id}`
   - `POST /pomodoro-groups`
-- Request DTO: `CreatePomodoroGroupDto(name, description)`
-- Response DTO: `PomodoGroupResponseDto(id, name, description)`
-- No update/delete endpoints in backend
-- No bean-validation annotations on group DTO fields
-- Missing group id returns `ResourceNotFoundException`
+- Request DTO: `CreatePomodoroGroupDto(name,description)`
+- Response DTO: `PomodoGroupResponseDto(id,name,description)`
+- No update/delete endpoints
+- Controller uses `@Valid`, but DTO has no validation annotations
+- DB/entity require non-null `name` and `description`; DTO still allows `null`
+- Missing group id throws `ResourceNotFoundException`
 
 ### Pomodoros
 - Endpoints:
   - `GET /pomodoros`
   - `GET /pomodoros/{id}`
   - `POST /pomodoros/start`
-- Create DTO: `CreatePomodoroDto(minutes, type, pomodoroGroupId)`
+- Start DTO: `CreatePomodoroDto(minutes,type,pomodoroGroupId)`
   - `minutes`: `@NotNull`, min `1`, max `240`
   - `type`: `@NotNull`, enum `PomodoroType`
-  - `pomodoroGroupId`: optional in DTO, but persistence expects a real group id
+  - `pomodoroGroupId`: nullable in DTO type
+- Important boundary detail: controller does **not** use `@Valid` on `POST /pomodoros/start`, so bean validation on `CreatePomodoroDto` does not execute
 - Domain `Pomodoro`:
-  - created via `Pomodoro.start(groupId, type, minutes)`
+  - created by `Pomodoro.start(groupId,type,minutes)`
   - owns `finish()` and `isFinished()`
-  - tracks `id`, `minutes`, `type`, `pomodoroGroupId`, `_createdAt`, `_finishedAt`
-- Enum `PomodoroType` only has:
-  - `POMODORO`
-  - `BREAK`
+  - fields: `id`, `minutes`, `type`, `pomodoroGroupId`, `_createdAt`, `_finishedAt`
+- `PomodoroGroupId` rejects `null`, so missing `pomodoroGroupId` fails before persistence
+- Enum values: `POMODORO`, `BREAK`
 - Repository rules:
-  - save checks `pomodoroGroupId` exists before persisting
+  - save checks referenced group exists before insert
   - missing group/id throws `ResourceNotFoundException`
-- No backend endpoint to finish a pomodoro session
+- No finish endpoint exists in backend
+- Mapping hazard: `PomodoroEntityMapper.toDomain()` uses `entity.getGroup().getId()` as the pomodoro id, so returned domain/DTO ids can be the group id instead of the session id
 
-## Backend Persistence
-- Migrations:
-  - `V3` creates `pomodoros(id, minutes, type, group_id, _createdAt)`
-  - `V4` renames `_createdAt` to `_created_at`
-  - `V5` creates `pomodoro_groups(id, name, description)`
+## 5. Persistence / Schema
+- Main tables:
+  - `pomodoros(id, minutes, type, group_id, _created_at, finished_at)`
+  - `pomodoro_groups(id, name, description)`
+  - `users(id, name, email unique, password_hash, created_at, updated_at)`
+- Key migrations:
+  - `V3` creates `pomodoros`
+  - `V4` renames `_createdAt` -> `_created_at`
+  - `V5` creates `pomodoro_groups`
   - `V6` adds FK `pomodoros.group_id -> pomodoro_groups.id`
-  - `V7` adds `pomodoros.finished_at`
-  - `V8` creates `users(id, name, email unique, password_hash, created_at, updated_at)`
-- JPA model is not scalar-id only:
-  - `PomodoroEntity` uses `@ManyToOne` to `PomodoroGroupEntity`
-- Persistence classes are thin wrappers over `JpaRepository`
+  - `V7` adds `finished_at`
+  - `V8` creates `users`
+- JPA model is relation-based, not scalar-id only
+  - `PomodoroEntity` has `@ManyToOne` to `PomodoroGroupEntity`
+- `UserEntity` does not map `created_at` / `updated_at`
 
-## Backend Error/Security Behavior
+## 6. Errors / Security
 - `GlobalExceptionHandler` only handles `ResourceNotFoundException`
 - 404 payload shape:
   - `timestamp`
@@ -110,54 +119,51 @@
   - `message`
   - `resource`
   - `id`
-- No centralized custom handling for validation/auth failures
-- Security is currently effectively open:
-  - `SecurityConfig` uses `requestMatchers("/**").permitAll()`
-  - `anyRequest().authenticated()` is unreachable because of the blanket permit rule
+- No custom centralized handling for validation, auth, or DB integrity failures
+- Security is effectively open:
+  - `requestMatchers("/**").permitAll()`
+  - `anyRequest().authenticated()` is unreachable
 - JWT filter is still registered before `UsernamePasswordAuthenticationFilter`
-- Filter reads `Authorization: Bearer <token>` and would set authentication to user id only, with empty authorities
+- Intended filter behavior: read `Authorization: Bearer <token>` and set principal to user id with empty authorities
+- Actual behavior today is blocked by placeholder token service returning `null`
 
-## Frontend Stack
-- React `19`
-- TypeScript
-- Vite with alias `@ -> src`
-- React Router `7`
-- Axios
-- TanStack React Query is installed but not central to current flow
-- Styling uses CSS modules plus global/theme SCSS
+## 7. Frontend Architecture
+- Main folders:
+  - `src/pages`: landing, login, pomodoro home, gym shell
+  - `src/features`: timer card, create-group modal
+  - `src/modules/gym`: domain, mocks, pages, components, routes, services
+  - `src/api`: axios client + pomodoro/group API wrappers
+  - `src/services`: auth localStorage + mock auth service
+  - `src/domain`: pomodoro UI/domain helpers
+- Alias: `@ -> src`
 
-## Frontend Structure
-- `src/pages`: landing, login, home, gym shell page
-- `src/features`: pomodoro timer and group modal
-- `src/modules/gym`: domain, pages, components, mocks, services, routes
-- `src/api`: axios client and pomodoro HTTP calls
-- `src/services`: auth local storage + mock auth service
-- `src/domain`: pomodoro UI/domain helpers
+## 8. Frontend Routes / Flows
 
-## Frontend Routes
+### Routes
 - `/` -> landing
 - `/login` -> login
 - `/pomodoro` -> pomodoro home
 - `/gym` and `/gym/*` -> protected gym routes
-- unknown paths -> landing
+- unknown path -> landing
 
-## Frontend Auth
-- `authStorage.ts` uses localStorage keys:
+### Auth
+- `authStorage.ts` localStorage keys:
   - `auth.token`
   - `auth.user`
-- `ProtectedRoute` only checks localStorage token presence
+- `ProtectedRoute` only checks token presence in localStorage
 - `authService.login()` is mock-only:
-  - waits 500-900ms
-  - fails with 10% random `"NETWORK_ERROR"`
+  - waits ~500-900ms
+  - 10% chance of `"NETWORK_ERROR"`
   - accepts only password `"123456"`
-  - returns `mock-jwt-token`
-- Frontend login does not call backend `/auth`
+  - returns token `"mock-jwt-token"`
+- Login page does not call backend `/auth`
+- Successful login navigates to `/`, not `/gym`
 
-## Frontend Pomodoro Flow
-- `HomePage` currently stores group list in localStorage key `pomodoro_groups_v1`
-- Group creation in UI is local-only, not API-backed
+### Pomodoro UI
+- `HomePage` stores groups in localStorage key `pomodoro_groups_v1`
+- Group creation is local-only; modal only collects `name`
 - `TimerCard`:
-  - requires selected group id
+  - requires selected group id before start
   - calls `startPomodoro()` on start
   - calls `finishPomodoro()` when countdown reaches zero
   - updates `document.title`
@@ -167,47 +173,47 @@
   - `short` -> 5 min
   - `long` -> 15 min
 
-## Frontend Gym Module
-- Gym is a standalone frontend-only module today
+### Gym Module
+- Frontend-only module today
 - `gymRepository` points to `GymRepositoryMock`
 - `GymRepositoryApi` exists but every method throws `"API repository not implemented"`
-- Mock repository:
-  - seeds localStorage once
-  - persists user, exercises, programs, workouts, body weight, nutrition, meal templates, recovery, goals
-- Gym domain includes:
+- Mock repo seeds localStorage once, then persists:
   - user profile
-  - exercises/programs/workouts
+  - exercises
+  - programs
+  - workouts
   - body weight
   - nutrition
+  - meal templates
   - recovery
   - goals
-- Utility/domain rules present for:
-  - volume and 1RM calculations
-  - moving average
-  - simple progression suggestion
-  - weight/reps/RPE/sleep validation
+- Domain helpers include:
+  - workout volume
+  - Epley 1RM
+  - 7-day moving average
+  - simple load progression suggestion
+  - validators for weight, reps, RPE, sleep quality
 
-## Current Frontend/Backend Mismatches
-- Frontend expects `finishPomodoro(sessionId)` -> `POST /pomodoros/{id}/finish`; backend has no such endpoint
-- Frontend pomodoro types are `POMODORO | SHORT_BREAK | LONG_BREAK`; backend enum is only `POMODORO | BREAK`
-- Frontend `PomodoroSession` expects fields like `groupId`, `startedAt`, `finishedAt`; backend response DTO is `id, minutes, type, date, pomodoroGroupId`
-- Frontend group API file assumes:
+## 9. Frontend/Backend Contract Gaps
+- Frontend expects `POST /pomodoros/{id}/finish`; backend has no such endpoint
+- Frontend pomodoro types: `POMODORO | SHORT_BREAK | LONG_BREAK`; backend enum: `POMODORO | BREAK`
+- Frontend `PomodoroSession` shape expects `groupId`, `startedAt`, `finishedAt`; backend response DTO is `id, minutes, type, date, pomodoroGroupId`
+- Backend pomodoro mapper currently returns wrong `id`, which makes the mismatch worse
+- Frontend group API assumes:
   - update/delete endpoints
   - optional `createdAt`
-  - create with only `name`
-  - backend only supports list/get/create and create DTO includes `description`
-- Frontend home page bypasses existing group API and uses localStorage directly
+  - create payload with only `name`
+- Backend group API actually supports list/get/create only, and create expects `name` + `description`
+- `HomePage` bypasses group API entirely and uses localStorage
 
-## Tests
+## 10. Tests / Change Guardrails
 - Backend tests are minimal:
   - `PerformanceAppApplicationTests.contextLoads()`
-  - `PomodoroTest` for `finish()` state change
+  - `PomodoroTest` only checks `finish()` state change
 - No frontend tests found
-
-## Change Guardrails
-- Treat `backend/performanceApp` as backend source of truth
-- Verify real controller endpoints before changing frontend API calls
-- Keep controllers thin and business logic in services/domain methods
-- Reuse existing mapper/repository pattern instead of introducing new architecture
-- Be explicit when fixing current mock/stub behavior vs adding new features
-- For auth/security work, note that both backend JWT and frontend login are still placeholder implementations
+- For future work:
+  - treat backend controllers/contracts as source of truth before changing frontend APIs
+  - keep controllers thin and move behavior into services/domain
+  - reuse existing mapper/repository pattern
+  - be explicit when fixing placeholder/mock behavior vs adding features
+  - auth/security are still placeholder implementations
