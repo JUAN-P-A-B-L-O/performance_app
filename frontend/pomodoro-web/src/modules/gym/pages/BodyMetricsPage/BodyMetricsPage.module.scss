@@ -1,5 +1,5 @@
 .page {
-  padding: 32px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -12,9 +12,13 @@
 
 .formRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
   align-items: center;
+}
+
+.formRow > * {
+  width: 100%;
 }
 
 .list {
@@ -25,14 +29,27 @@
 
 .row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   border-bottom: 1px solid var(--border, #e2e8f0);
   padding-bottom: 6px;
 }
 
-@media (max-width: 720px) {
+@media (min-width: 640px) {
+  .row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 768px) {
   .page {
-    padding: 20px;
+    padding: 32px;
+  }
+
+  .formRow {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   }
 }

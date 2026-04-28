@@ -1,5 +1,5 @@
 .page {
-  padding: 32px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -7,7 +7,7 @@
 
 .metaGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 
@@ -31,7 +31,7 @@
 
 .setRow {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   font-size: 14px;
   color: var(--muted, #64748b);
@@ -41,14 +41,16 @@
   color: var(--muted, #64748b);
 }
 
-@media (max-width: 720px) {
+@media (min-width: 768px) {
   .page {
-    padding: 20px;
+    padding: 32px;
   }
+
   .metaGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   .setRow {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

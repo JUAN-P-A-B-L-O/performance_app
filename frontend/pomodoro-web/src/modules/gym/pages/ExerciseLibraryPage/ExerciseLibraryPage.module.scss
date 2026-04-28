@@ -1,5 +1,5 @@
 .page {
-  padding: 32px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -7,11 +7,13 @@
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
 .filters select {
+  width: 100%;
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid var(--border, #e2e8f0);
@@ -19,7 +21,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 
@@ -40,8 +42,16 @@
   font-size: 14px;
 }
 
-@media (max-width: 720px) {
+@media (min-width: 768px) {
   .page {
-    padding: 20px;
+    padding: 32px;
+  }
+
+  .filters {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .list {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   }
 }

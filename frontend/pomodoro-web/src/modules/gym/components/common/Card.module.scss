@@ -1,9 +1,17 @@
 .card {
+  width: 100%;
   border: 1px solid var(--border, #e3e3e3);
   border-radius: 16px;
-  padding: 20px;
+  padding: 16px;
   background: #fff;
   color: #0f172a;
   --muted: #64748b;
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .card {
+    padding: 20px;
+  }
 }

@@ -1,5 +1,5 @@
 .page {
-  padding: 32px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -12,9 +12,13 @@
 
 .cardHeader {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
+}
+
+.cardHeader > * {
+  width: 100%;
 }
 
 .weekBlock {
@@ -25,8 +29,9 @@
 
 .dayRow {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   font-size: 14px;
 }
 
@@ -34,12 +39,24 @@
   color: var(--muted, #64748b);
 }
 
-@media (max-width: 720px) {
+@media (min-width: 768px) {
   .page {
-    padding: 20px;
+    padding: 32px;
   }
+
   .cardHeader {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cardHeader > * {
+    width: auto;
+  }
+
+  .dayRow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 }

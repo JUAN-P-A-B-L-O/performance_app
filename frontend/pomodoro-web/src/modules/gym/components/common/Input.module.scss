@@ -1,5 +1,7 @@
 .input {
   width: 100%;
+  min-width: 0;
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid var(--border, #e2e8f0);

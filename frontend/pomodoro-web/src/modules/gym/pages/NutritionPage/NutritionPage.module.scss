@@ -1,5 +1,5 @@
 .page {
-  padding: 32px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -12,9 +12,15 @@
 
 .formGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
   margin-bottom: 16px;
+}
+
+.formGrid label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 
 .templateList {
@@ -24,14 +30,18 @@
 
 .templateRow {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
+}
+
+.templateRow > * {
+  width: 100%;
 }
 
 .averageGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
@@ -40,12 +50,28 @@
   font-size: 14px;
 }
 
-@media (max-width: 720px) {
-  .page {
-    padding: 20px;
+@media (min-width: 640px) {
+  .averageGrid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   }
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: 32px;
+  }
+
+  .formGrid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
   .templateRow {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .templateRow > * {
+    width: auto;
   }
 }

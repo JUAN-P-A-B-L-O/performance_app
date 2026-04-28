@@ -1,14 +1,11 @@
 package com.juan.performanceApp.pomodoro.infrastructure.persistence.mapper;
 
 import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
-import com.juan.performanceApp.pomodoro.domain.model.PomodoroGroupId;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroEntity;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroGroupEntity;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class PomodoroEntityMapper {
@@ -27,7 +24,7 @@ public class PomodoroEntityMapper {
         }
 
         return  Pomodoro.from(
-                entity.getGroup().getId(),
+                entity.getId(),
                 entity.getMinutes(),
                 entity.getType(),
                 entity.get_createdAt(),

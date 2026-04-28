@@ -1,13 +1,13 @@
 .page {
-  padding: 32px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 
@@ -18,24 +18,29 @@
 
 .rowBetween {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 16px;
+}
+
+.rowBetween > * {
+  width: 100%;
 }
 
 .summaryGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 
 .nutritionGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 
 .navCard {
+  display: block;
   text-decoration: none;
   color: inherit;
 }
@@ -52,20 +57,43 @@
 
 .chartLegend {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-direction: column;
   gap: 8px;
   margin-top: 8px;
 }
 
-@media (max-width: 720px) {
-  .page {
-    padding: 20px;
+@media (min-width: 640px) {
+  .summaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .rowBetween {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+
   .nutritionGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: 32px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+
+  .rowBetween {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .rowBetween > * {
+    width: auto;
+  }
+
+  .chartLegend {
+    flex-direction: row;
+    align-items: center;
   }
 }

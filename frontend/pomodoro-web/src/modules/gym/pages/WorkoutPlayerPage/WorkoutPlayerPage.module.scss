@@ -1,14 +1,18 @@
 .page {
-  padding: 32px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
 .actionsRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 8px;
+}
+
+.actionsRow > * {
+  width: 100%;
 }
 
 .exerciseGrid {
@@ -23,10 +27,24 @@
 
 .addSet {
   margin-top: 8px;
+  width: 100%;
 }
 
-@media (max-width: 720px) {
+@media (min-width: 768px) {
   .page {
-    padding: 20px;
+    padding: 32px;
+  }
+
+  .actionsRow {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .actionsRow > * {
+    width: auto;
+  }
+
+  .addSet {
+    width: auto;
   }
 }

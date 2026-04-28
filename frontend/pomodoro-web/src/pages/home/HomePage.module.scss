@@ -1,32 +1,23 @@
-// .container {
-//     // display: block;
-//   max-width: 720px;
-//   // width: 1720px;
-//   margin: 0 auto;
-//   padding: 18px;
-//   // background-color: pink;
-// }
-
-
 .container {
   width: 100%;
   max-width: 720px;
-  padding: 18px;
+  padding: 16px;
   margin: 0 auto;
 }
 
 
 .topbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
-  padding: 10px 0 18px;
+  padding: 8px 0 18px;
   border-bottom: 1px solid var(--border);
 }
 
 .brand {
   font-weight: 800;
+  font-size: 1.125rem;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -34,18 +25,23 @@
 
 .actions {
   display: flex;
+  width: 100%;
   gap: 10px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .pill {
+  flex: 1 1 calc(50% - 5px);
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid var(--border);
   color: var(--text);
+  min-height: 44px;
   padding: 7px 10px;
   border-radius: 8px;
   font-size: 13px;
   cursor: pointer;
+  text-align: center;
 
   &:hover {
     background: rgba(255, 255, 255, 0.18);
@@ -69,8 +65,9 @@
 
 .sectionHeader {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .sectionTitle {
@@ -86,7 +83,8 @@
 
 .input {
   flex: 1;
-  min-width: 260px;
+  width: 100%;
+  min-width: 0;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid var(--border);
   color: var(--text);
@@ -117,6 +115,8 @@
 }
 
 .select {
+  width: 100%;
+  min-width: 0;
   height: 42px;
   border-radius: 12px;
   padding: 0 12px;
@@ -132,7 +132,7 @@
 }
 
 .smallBtn {
-  height: 28px;
+  min-height: 36px;
   padding: 0 10px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -142,5 +142,32 @@
 
   &:hover {
     background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+@media (min-width: 640px) {
+  .container {
+    padding: 24px 18px;
+  }
+
+  .topbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .actions {
+    width: auto;
+    justify-content: flex-end;
+  }
+
+  .pill {
+    flex: 0 0 auto;
+  }
+
+  .sectionHeader {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 }

@@ -1,9 +1,15 @@
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   border: 1px solid transparent;
+  min-height: 44px;
   padding: 8px 16px;
   font-size: 14px;
   font-weight: 600;
+  text-align: center;
+  white-space: normal;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }

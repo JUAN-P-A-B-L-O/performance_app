@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 16px;
   z-index: 9999;
 }
 
@@ -80,14 +80,15 @@
 
 .actions {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column-reverse;
   gap: 10px;
   margin-top: 2px;
 }
 
 .primary,
 .secondary {
-  height: 38px;
+  width: 100%;
+  min-height: 44px;
   border-radius: 12px;
   padding: 0 14px;
   cursor: pointer;
@@ -103,4 +104,20 @@
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.92);
+}
+
+@media (min-width: 520px) {
+  .modal {
+    padding: 18px;
+  }
+
+  .actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .primary,
+  .secondary {
+    width: auto;
+  }
 }

@@ -1,6 +1,6 @@
 .card {
   margin-top: 22px;
-  padding: 18px;
+  padding: 16px;
 
   background: var(--panel);
   border: 1px solid var(--border);
@@ -9,18 +9,18 @@
 }
 
 .tabs {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
 .tab {
-  border: none;
+  width: 100%;
   background: transparent;
   color: var(--muted);
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
   border-radius: 8px;
   cursor: pointer;
   font-size: 14px;
@@ -36,20 +36,24 @@
 }
 
 .time {
-  font-size: 92px;
+  font-size: clamp(3rem, 18vw, 5.75rem);
   font-weight: 800;
   text-align: center;
-  letter-spacing: 2px;
+  line-height: 1;
+  letter-spacing: 0.08em;
   margin: 12px 0 18px;
 }
 
 .startButton {
   display: block;
   margin: 0 auto;
+  width: 100%;
+  max-width: 16rem;
 
   border: none;
   border-radius: 8px;
-  padding: 12px 46px;
+  min-height: 52px;
+  padding: 12px 24px;
 
   background: var(--btnBg);
   color: var(--btnText);
@@ -64,4 +68,16 @@
   text-align: center;
   font-size: 13px;
   color: var(--muted);
+}
+
+@media (min-width: 520px) {
+  .tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: 18px;
+  }
 }

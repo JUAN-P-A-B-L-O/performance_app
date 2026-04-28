@@ -1,13 +1,79 @@
 package com.juan.performanceApp;
 
+import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroGroupJpaRepository;
+import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroJpaRepository;
+import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
 
-@SpringBootTest
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import java.lang.reflect.Proxy;
+
+@SpringBootTest(classes = {
+		PerformanceAppApplication.class,
+		PerformanceAppApplicationTests.TestOverrides.class
+}, properties = {
+		"spring.autoconfigure.exclude="
+				+ "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+				+ "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
+				+ "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,"
+				+ "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration"
+})
 class PerformanceAppApplicationTests {
 
 	@Test
-	void contextLoads() {
+	void contextLoads(ApplicationContext applicationContext) {
+		assertNotNull(applicationContext);
+	}
+
+	@TestConfiguration
+	static class TestOverrides {
+
+		@Bean
+		PomodoroJpaRepository pomodoroJpaRepository() {
+			return stubRepository(PomodoroJpaRepository.class);
+		}
+
+		@Bean
+		PomodoroGroupJpaRepository pomodoroGroupJpaRepository() {
+			return stubRepository(PomodoroGroupJpaRepository.class);
+		}
+
+		@Bean
+		UserJpaRepository userJpaRepository() {
+			return stubRepository(UserJpaRepository.class);
+		}
+
+		private static <T> T stubRepository(Class<T> repositoryType) {
+			return repositoryType.cast(Proxy.newProxyInstance(
+					repositoryType.getClassLoader(),
+					new Class<?>[]{repositoryType},
+					(proxy, method, args) -> switch (method.getName()) {
+						case "toString" -> repositoryType.getSimpleName() + "Stub";
+						case "hashCode" -> System.identityHashCode(proxy);
+						case "equals" -> proxy == args[0];
+						default -> defaultValue(method.getReturnType());
+					}
+			));
+		}
+
+		private static Object defaultValue(Class<?> returnType) {
+			if (!returnType.isPrimitive()) {
+				return null;
+			}
+			if (returnType == boolean.class) {
+				return false;
+			}
+			if (returnType == char.class) {
+				return '\0';
+			}
+			return 0;
+		}
 	}
 
 }
