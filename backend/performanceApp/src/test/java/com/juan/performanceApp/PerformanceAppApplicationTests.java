@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -29,6 +28,9 @@ class PerformanceAppApplicationTests {
 	@Test
 	void contextLoads(ApplicationContext applicationContext) {
 		assertNotNull(applicationContext);
+		assertNotNull(applicationContext.getBean(PomodoroJpaRepository.class));
+		assertNotNull(applicationContext.getBean(PomodoroGroupJpaRepository.class));
+		assertNotNull(applicationContext.getBean(UserJpaRepository.class));
 	}
 
 	@TestConfiguration
