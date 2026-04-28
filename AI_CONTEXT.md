@@ -12,7 +12,7 @@
 ## Backend Stack
 - Java 17
 - Spring Boot `4.0.0`
-- Starters: Web MVC, Data JPA, Validation, Security, Flyway
+- Dependencies: Web, Data JPA, Validation, Security, Flyway
 - DB runtime: PostgreSQL at `jdbc:postgresql://localhost:5432/performance_app_db`
 - ORM mode: `spring.jpa.hibernate.ddl-auto=validate`
 - Flyway migrations live in `src/main/resources/db/migration`

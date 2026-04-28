@@ -51,7 +51,6 @@ You MUST follow the project context strictly as defined in AI_CONTEXT.md.
 
 - Assume JWT is required for protected endpoints.
 - Do NOT remove or weaken authentication.
-- Respect role-based restrictions (`MANAGER`, `WORKER`).
 
 ---
 
@@ -59,7 +58,7 @@ You MUST follow the project context strictly as defined in AI_CONTEXT.md.
 
 When implementing a feature:
 
-1. Identify the correct module (animals, feeding, production, etc.)
+1. Identify the correct module 
 2. Modify only the necessary files
 3. Reuse existing services whenever possible
 4. Keep changes minimal and consistent
