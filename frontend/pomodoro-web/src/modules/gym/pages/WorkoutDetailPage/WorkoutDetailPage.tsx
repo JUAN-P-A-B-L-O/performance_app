@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./WorkoutDetailPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import { Exercise, WorkoutSession } from "../../domain/types";
@@ -10,6 +11,7 @@ import { Badge } from "../../components/common/Badge";
 import { Button } from "../../components/common/Button";
 
 export function WorkoutDetailPage() {
+  const { t, formatDateTime, formatNumber, translateValue } = useI18n();
   const { workoutId } = useParams();
   const navigate = useNavigate();
   const [workout, setWorkout] = useState<WorkoutSession | null>(null);
@@ -62,7 +64,10 @@ export function WorkoutDetailPage() {
   if (!workout) {
     return (
       <main className={styles.page}>
-        <SectionHeader title="Workout" subtitle="Loading workout..." />
+        <SectionHeader
+          title={t("gym.nav.workouts")}
+          subtitle={t("gym.workout.loadingWorkout")}
+        />
       </main>
     );
   }
@@ -70,11 +75,11 @@ export function WorkoutDetailPage() {
   return (
     <main className={styles.page}>
       <SectionHeader
-        title="Workout Details"
-        subtitle={new Date(workout.startedAt).toLocaleString()}
+        title={t("gym.detail.title")}
+        subtitle={formatDateTime(workout.startedAt)}
         actions={
           <Link to="/gym/workouts">
-            <Button variant="ghost">Back to history</Button>
+            <Button variant="ghost">{t("gym.detail.backToHistory")}</Button>
           </Link>
         }
       />
@@ -82,43 +87,54 @@ export function WorkoutDetailPage() {
       <Card>
         <div className={styles.metaGrid}>
           <div>
-            <p className={styles.muted}>Duration</p>
+            <p className={styles.muted}>{t("gym.detail.duration")}</p>
             <h3>{workout.durationMin ?? "-"} min</h3>
           </div>
           <div>
-            <p className={styles.muted}>Total volume</p>
-            <h3>{Math.round(calcWorkoutVolume(workout))}</h3>
+            <p className={styles.muted}>{t("gym.detail.totalVolume")}</p>
+            <h3>{formatNumber(Math.round(calcWorkoutVolume(workout)))}</h3>
           </div>
           <div>
-            <p className={styles.muted}>Program Day</p>
-            <h3>{workout.programDayId ?? "Custom"}</h3>
+            <p className={styles.muted}>{t("gym.detail.programDay")}</p>
+            <h3>{workout.programDayId ?? t("gym.detail.customProgramDay")}</h3>
           </div>
         </div>
-        <p className={styles.muted}>{workout.notes ?? "No notes yet."}</p>
+        <p className={styles.muted}>
+          {workout.notes
+            ? translateValue("workout_note", workout.notes)
+            : t("gym.detail.noNotes")}
+        </p>
         <div className={styles.badges}>
           {prBadges.map((badge) => (
             <Badge key={badge} variant="good">
-              {badge}
+              {translateValue("pr_badge", badge)}
             </Badge>
           ))}
         </div>
         <Button variant="secondary" onClick={handleRepeat}>
-          Repeat this workout
+          {t("gym.detail.repeat")}
         </Button>
       </Card>
 
       <section className={styles.exerciseList}>
         {workout.exercises.map((exercise) => (
           <Card key={exercise.exerciseId}>
-            <h4>{exerciseLookup.get(exercise.exerciseId)?.name ?? "Exercise"}</h4>
-            <p className={styles.muted}>Target: {exercise.target}</p>
+            <h4>
+              {exerciseLookup.get(exercise.exerciseId)
+                ? translateValue(
+                    "exercise",
+                    exerciseLookup.get(exercise.exerciseId)!.name
+                  )
+                : t("gym.workout.defaultExercise")}
+            </h4>
+            <p className={styles.muted}>{t("gym.workout.target", { target: exercise.target })}</p>
             <div className={styles.setTable}>
               {exercise.sets.map((set) => (
                 <div key={set.setNumber} className={styles.setRow}>
-                  <span>Set {set.setNumber}</span>
-                  <span>{set.weight}kg</span>
-                  <span>{set.reps} reps</span>
-                  <span>RPE {set.rpe ?? "-"}</span>
+                  <span>{t("gym.workout.set", { number: set.setNumber })}</span>
+                  <span>{formatNumber(set.weight, { maximumFractionDigits: 1 })}kg</span>
+                  <span>{t("gym.detail.reps", { count: set.reps })}</span>
+                  <span>{`RPE ${set.rpe ?? "-"}`}</span>
                 </div>
               ))}
             </div>

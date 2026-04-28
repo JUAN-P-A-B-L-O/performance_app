@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./BodyMetricsPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import { BodyWeightEntry } from "../../domain/types";
@@ -10,6 +11,7 @@ import { Button } from "../../components/common/Button";
 import { MiniBarChart } from "../../components/charts/MiniBarChart";
 
 export function BodyMetricsPage() {
+  const { t, formatDate, formatNumber } = useI18n();
   const [entries, setEntries] = useState<BodyWeightEntry[]>([]);
   const [date, setDate] = useState("");
   const [weight, setWeight] = useState(0);
@@ -44,28 +46,28 @@ export function BodyMetricsPage() {
 
   return (
     <main className={styles.page}>
-      <SectionHeader title="Body Metrics" subtitle="Track weight and trends." />
+      <SectionHeader title={t("gym.body.title")} subtitle={t("gym.body.subtitle")} />
 
       <section className={styles.grid}>
         <Card>
-          <h3>Add entry</h3>
+          <h3>{t("gym.body.addEntry")}</h3>
           <div className={styles.formRow}>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             <Input
               type="number"
               value={weight}
               onChange={(e) => setWeight(Number(e.target.value))}
-              placeholder="Weight"
+              placeholder={t("gym.body.weightPlaceholder")}
             />
-            <Button onClick={handleAdd}>Add</Button>
+            <Button onClick={handleAdd}>{t("gym.body.add")}</Button>
           </div>
         </Card>
 
         <Card>
-          <h3>Moving average</h3>
+          <h3>{t("gym.body.movingAverage")}</h3>
           <MiniBarChart
             data={movingAverage.map((item) => ({
-              label: item.date.slice(5),
+              label: formatDate(item.date, { month: "short", day: "numeric" }),
               value: item.avg,
             }))}
           />
@@ -73,12 +75,12 @@ export function BodyMetricsPage() {
       </section>
 
       <Card>
-        <h3>Entries</h3>
+        <h3>{t("gym.body.entries")}</h3>
         <div className={styles.list}>
           {entries.map((entry) => (
             <div key={entry.id} className={styles.row}>
-              <span>{entry.date}</span>
-              <strong>{entry.weight} kg</strong>
+              <span>{formatDate(entry.date, { dateStyle: "medium" })}</span>
+              <strong>{formatNumber(entry.weight, { maximumFractionDigits: 1 })} kg</strong>
             </div>
           ))}
         </div>

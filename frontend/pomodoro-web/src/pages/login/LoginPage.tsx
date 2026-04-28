@@ -2,31 +2,32 @@ import { FormEvent, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { AuthServiceError, login } from "@/services/authService";
 import { getAuth, setAuth } from "@/services/authStorage";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./LoginPage.module.scss";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function getEmailError(email: string) {
+function getEmailError(email: string, t: (key: string) => string) {
   const value = email.trim();
 
   if (!value) {
-    return "Informe o e-mail.";
+    return t("login.errors.emailRequired");
   }
 
   if (!emailRegex.test(value)) {
-    return "Informe um e-mail valido.";
+    return t("login.errors.emailInvalid");
   }
 
   return "";
 }
 
-function getPasswordError(password: string) {
+function getPasswordError(password: string, t: (key: string) => string) {
   if (!password) {
-    return "Informe a senha.";
+    return t("login.errors.passwordRequired");
   }
 
   if (password.length < 6) {
-    return "A senha precisa ter no minimo 6 caracteres.";
+    return t("login.errors.passwordShort");
   }
 
   return "";
@@ -34,14 +35,15 @@ function getPasswordError(password: string) {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const auth = getAuth();
 
-  const emailError = useMemo(() => getEmailError(email), [email]);
-  const passwordError = useMemo(() => getPasswordError(password), [password]);
+  const emailError = useMemo(() => getEmailError(email, t), [email, t]);
+  const passwordError = useMemo(() => getPasswordError(password, t), [password, t]);
 
   const isFormValid = !emailError && !passwordError;
 
@@ -61,9 +63,9 @@ export function LoginPage() {
       navigate("/", { replace: true });
     } catch (error) {
       if (error instanceof AuthServiceError && error.code === "INVALID_CREDENTIALS") {
-        setSubmitError("Credenciais invalidas. Verifique e tente novamente.");
+        setSubmitError(t("login.errors.invalidCredentials"));
       } else {
-        setSubmitError("Erro de rede. Tente novamente.");
+        setSubmitError(t("login.errors.network"));
       }
     } finally {
       setIsSubmitting(false);
@@ -77,19 +79,19 @@ export function LoginPage() {
   return (
     <main className={styles.page}>
       <section className={styles.card}>
-        <h1 className={styles.title}>Entrar</h1>
-        <p className={styles.subtitle}>Acesse sua conta para continuar.</p>
+        <h1 className={styles.title}>{t("login.title")}</h1>
+        <p className={styles.subtitle}>{t("login.subtitle")}</p>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <label className={styles.field}>
-            <span className={styles.label}>E-mail</span>
+            <span className={styles.label}>{t("login.email")}</span>
             <input
               className={styles.input}
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
-              placeholder="voce@exemplo.com"
+              placeholder={t("login.emailPlaceholder")}
               aria-invalid={Boolean(emailError)}
               required
             />
@@ -97,14 +99,14 @@ export function LoginPage() {
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>Senha</span>
+            <span className={styles.label}>{t("login.password")}</span>
             <input
               className={styles.input}
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
-              placeholder="********"
+              placeholder={t("login.passwordPlaceholder")}
               aria-invalid={Boolean(passwordError)}
               required
             />
@@ -114,7 +116,7 @@ export function LoginPage() {
           {submitError ? <p className={styles.errorText}>{submitError}</p> : null}
 
           <button className={styles.submit} type="submit" disabled={!isFormValid || isSubmitting}>
-            {isSubmitting ? "Entrando..." : "Entrar"}
+            {isSubmitting ? t("login.submitting") : t("login.submit")}
           </button>
         </form>
       </section>

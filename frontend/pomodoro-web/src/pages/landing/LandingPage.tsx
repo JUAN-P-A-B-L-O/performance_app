@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 import { clearAuth, getAuth } from "@/services/authStorage";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./LandingPage.module.scss";
 
 export function LandingPage() {
   const navigate = useNavigate();
   const auth = getAuth();
+  const { t } = useI18n();
 
   function handleLogout() {
     clearAuth();
@@ -14,24 +16,26 @@ export function LandingPage() {
   return (
     <main className={styles.page}>
       <section className={styles.card}>
-        <h1 className={styles.title}>Escolha seu modulo</h1>
-        <p className={styles.subtitle}>Selecione o que voce quer usar agora.</p>
+        <h1 className={styles.title}>{t("landing.title")}</h1>
+        <p className={styles.subtitle}>{t("landing.subtitle")}</p>
 
         <div className={styles.actions}>
           <Link to="/pomodoro" className={styles.button}>
-            Pomodoro
+            {t("landing.pomodoro")}
           </Link>
 
           <Link to="/gym" className={styles.button}>
-            Gym Control
+            {t("landing.gym")}
           </Link>
         </div>
 
         {auth?.token ? (
           <div className={styles.footer}>
-            <p className={styles.loggedText}>Conectado como {auth.user.email}</p>
+            <p className={styles.loggedText}>
+              {t("landing.connectedAs", { email: auth.user.email })}
+            </p>
             <button type="button" className={styles.logoutButton} onClick={handleLogout}>
-              Sair
+              {t("landing.logout")}
             </button>
           </div>
         ) : null}

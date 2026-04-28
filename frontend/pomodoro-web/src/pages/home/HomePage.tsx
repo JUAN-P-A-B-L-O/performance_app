@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./HomePage.module.scss";
 import { TimerCard } from "../../features/timer/TimerCard/TimeCard";
 import { CreateGroupModal } from "../../features/groups/CreateGroupModal";
@@ -23,6 +24,7 @@ function saveGroups(groups: PomodoroGroup[]) {
 }
 
 export function HomePage() {
+  const { t } = useI18n();
   const [groupId, setGroupId] = useState<string | null>(null);
 
   const [groups, setGroups] = useState<PomodoroGroup[]>(() => loadGroups());
@@ -52,15 +54,15 @@ export function HomePage() {
 
         <div className={styles.actions}>
           <button className={styles.pill} type="button">
-            Report
+            {t("pomodoro.header.report")}
           </button>
           <button className={styles.pill} type="button">
-            Setting
+            {t("pomodoro.header.settings")}
           </button>
           <button className={styles.pill} type="button">
-            Sign In
+            {t("pomodoro.header.signIn")}
           </button>
-          <button className={styles.pill} type="button" aria-label="More">
+          <button className={styles.pill} type="button" aria-label={t("pomodoro.header.more")}>
             ⋮
           </button>
         </div>
@@ -70,14 +72,14 @@ export function HomePage() {
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <div className={styles.sectionTitle}>Group</div>
+          <div className={styles.sectionTitle}>{t("pomodoro.group.title")}</div>
 
           <button
             className={styles.smallBtn}
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
           >
-            + Novo
+            {t("pomodoro.group.new")}
           </button>
         </div>
 
@@ -87,7 +89,7 @@ export function HomePage() {
             value={groupId ?? ""}
             onChange={(e) => setGroupId(e.target.value || null)}
           >
-            <option value="">Nenhum grupo selecionado</option>
+            <option value="">{t("pomodoro.group.none")}</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -97,7 +99,7 @@ export function HomePage() {
 
           {selectedGroup && (
             <div className={styles.selectedHint}>
-              Selecionado: <b>{selectedGroup.name}</b>
+              {t("pomodoro.group.selected", { name: selectedGroup.name })}
             </div>
           )}
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./ExerciseDetailPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import { Exercise, WorkoutSession } from "../../domain/types";
@@ -10,6 +11,7 @@ import { Badge } from "../../components/common/Badge";
 import { MiniBarChart } from "../../components/charts/MiniBarChart";
 
 export function ExerciseDetailPage() {
+  const { t, formatDate, formatNumber, translateValue } = useI18n();
   const { exerciseId } = useParams();
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
@@ -64,16 +66,16 @@ export function ExerciseDetailPage() {
         0
       );
       return {
-        label: new Date(workout.startedAt).toLocaleDateString().slice(0, 5),
+        label: formatDate(workout.startedAt, { month: "short", day: "numeric" }),
         value: Number(topE1rm.toFixed(1)),
       };
     });
-  }, [relatedWorkouts, exerciseId]);
+  }, [relatedWorkouts, exerciseId, formatDate]);
 
   if (!exercise) {
     return (
       <main className={styles.page}>
-        <SectionHeader title="Exercise" subtitle="Loading details..." />
+        <SectionHeader title={t("gym.nav.exercises")} subtitle={t("gym.exercise.loading")} />
       </main>
     );
   }
@@ -81,49 +83,66 @@ export function ExerciseDetailPage() {
   return (
     <main className={styles.page}>
       <SectionHeader
-        title={exercise.name}
-        subtitle={exercise.category}
+        title={translateValue("exercise", exercise.name)}
+        subtitle={translateValue("category", exercise.category)}
         actions={
-          <Link to="/gym/exercises">Back to library</Link>
+          <Link to="/gym/exercises">{t("gym.exercise.backToLibrary")}</Link>
         }
       />
 
       <section className={styles.grid}>
         <Card>
-          <h3>Exercise info</h3>
-          <p className={styles.muted}>Equipment: {exercise.equipment}</p>
+          <h3>{t("gym.exercise.info")}</h3>
           <p className={styles.muted}>
-            Primary: {exercise.primaryMuscles.join(", ")}
+            {t("gym.exercise.equipment", {
+              value: translateValue("equipment", exercise.equipment),
+            })}
           </p>
           <p className={styles.muted}>
-            Secondary: {exercise.secondaryMuscles.join(", ")}
+            {t("gym.exercise.primary", {
+              value: exercise.primaryMuscles
+                .map((item) => translateValue("muscle", item))
+                .join(", "),
+            })}
+          </p>
+          <p className={styles.muted}>
+            {t("gym.exercise.secondary", {
+              value: exercise.secondaryMuscles
+                .map((item) => translateValue("muscle", item))
+                .join(", "),
+            })}
           </p>
           <ul>
             {exercise.cues.map((cue) => (
-              <li key={cue}>{cue}</li>
+              <li key={cue}>{translateValue("cue", cue)}</li>
             ))}
           </ul>
+          {exercise.variations.length > 0 ? (
+            <p className={styles.muted}>
+              {exercise.variations.map((item) => translateValue("variation", item)).join(", ")}
+            </p>
+          ) : null}
           {exercise.mediaUrl ? (
             <a href={exercise.mediaUrl} target="_blank" rel="noreferrer">
-              Watch demo
+              {t("gym.exercise.watchDemo")}
             </a>
           ) : null}
         </Card>
 
         <Card>
-          <h3>PR summary</h3>
+          <h3>{t("gym.exercise.prSummary")}</h3>
           <div className={styles.prGrid}>
             <div>
-              <p className={styles.muted}>Weight PR</p>
-              <h4>{prSummary.weightPR} kg</h4>
+              <p className={styles.muted}>{t("gym.exercise.weightPr")}</p>
+              <h4>{formatNumber(prSummary.weightPR, { maximumFractionDigits: 1 })} kg</h4>
             </div>
             <div>
-              <p className={styles.muted}>Rep PR</p>
-              <h4>{prSummary.repPR}</h4>
+              <p className={styles.muted}>{t("gym.exercise.repPr")}</p>
+              <h4>{formatNumber(prSummary.repPR)}</h4>
             </div>
             <div>
-              <p className={styles.muted}>e1RM PR</p>
-              <h4>{prSummary.e1RMPR} kg</h4>
+              <p className={styles.muted}>{t("gym.exercise.e1rmPr")}</p>
+              <h4>{formatNumber(prSummary.e1RMPR, { maximumFractionDigits: 1 })} kg</h4>
             </div>
           </div>
           <MiniBarChart data={e1rmTrend} />
@@ -132,26 +151,33 @@ export function ExerciseDetailPage() {
 
       <section className={styles.grid}>
         <Card>
-          <h3>Last sets</h3>
+          <h3>{t("gym.exercise.lastSets")}</h3>
           <div className={styles.setList}>
             {lastSets.map((set) => (
               <div key={`${set.setNumber}-${set.weight}-${set.reps}`}>
-                <Badge>{set.weight}kg</Badge> · {set.reps} reps (RPE {set.rpe ?? "-"})
+                <Badge>{formatNumber(set.weight, { maximumFractionDigits: 1 })}kg</Badge> ·{" "}
+                {t("gym.exercise.lastSetLine", {
+                  weight: formatNumber(set.weight, { maximumFractionDigits: 1 }),
+                  reps: formatNumber(set.reps),
+                  rpe: set.rpe ?? "-",
+                })}
               </div>
             ))}
           </div>
         </Card>
 
         <Card>
-          <h3>Recent sessions</h3>
+          <h3>{t("gym.exercise.recentSessions")}</h3>
           <div className={styles.sessionList}>
             {relatedWorkouts.slice(-3).map((workout) => (
               <div key={workout.id} className={styles.sessionRow}>
-                <strong>{new Date(workout.startedAt).toLocaleDateString()}</strong>
+                <strong>{formatDate(workout.startedAt, { dateStyle: "medium" })}</strong>
                 <span className={styles.muted}>
-                  {workout.exercises.find((item) => item.exerciseId === exerciseId)
-                    ?.sets.length ?? 0}
-                  {" "}sets
+                  {t("gym.exercise.sessionSets", {
+                    count:
+                      workout.exercises.find((item) => item.exerciseId === exerciseId)?.sets
+                        .length ?? 0,
+                  })}
                 </span>
               </div>
             ))}

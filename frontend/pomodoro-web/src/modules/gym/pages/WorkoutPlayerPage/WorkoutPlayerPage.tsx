@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./WorkoutPlayerPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import {
@@ -26,6 +27,7 @@ function buildExerciseSets(programExercise: ProgramExercise) {
 }
 
 export function WorkoutPlayerPage() {
+  const { t, translateValue } = useI18n();
   const { programDayId } = useParams();
   const navigate = useNavigate();
   const [programDay, setProgramDay] = useState<ProgramDay | null>(null);
@@ -179,7 +181,10 @@ export function WorkoutPlayerPage() {
   if (!programDay || !session) {
     return (
       <main className={styles.page}>
-        <SectionHeader title="Workout" subtitle="Loading session..." />
+        <SectionHeader
+          title={t("gym.nav.workouts")}
+          subtitle={t("gym.workout.loadingSession")}
+        />
       </main>
     );
   }
@@ -187,11 +192,11 @@ export function WorkoutPlayerPage() {
   return (
     <main className={styles.page}>
       <SectionHeader
-        title={`Workout: ${programDay.name}`}
-        subtitle="Log your sets and track progress."
+        title={`${t("gym.nav.workouts")}: ${translateValue("program_day", programDay.name)}`}
+        subtitle={t("gym.workout.logProgress")}
         actions={
           <Link to="/gym">
-            <Button variant="ghost">Back to dashboard</Button>
+            <Button variant="ghost">{t("gym.workout.backToDashboard")}</Button>
           </Link>
         }
       />
@@ -199,12 +204,12 @@ export function WorkoutPlayerPage() {
       <Card>
         <div className={styles.actionsRow}>
           <Button variant="secondary" onClick={handleAutoFill}>
-            Auto-fill last session
+            {t("gym.workout.autoFill")}
           </Button>
           <Button variant="secondary" onClick={handleCopyLastSession}>
-            Copy last session
+            {t("gym.workout.copyLast")}
           </Button>
-          <Button onClick={handleFinish}>Finish workout</Button>
+          <Button onClick={handleFinish}>{t("gym.workout.finish")}</Button>
         </div>
       </Card>
 
@@ -216,7 +221,11 @@ export function WorkoutPlayerPage() {
           return (
             <WorkoutExerciseCard
               key={exercise.exerciseId}
-              name={info?.name ?? "Exercise"}
+              name={
+                info
+                  ? translateValue("exercise", info.name)
+                  : t("gym.workout.defaultExercise")
+              }
               exercise={exercise}
             >
               <div className={styles.setList}>
@@ -236,7 +245,7 @@ export function WorkoutPlayerPage() {
                 className={styles.addSet}
                 onClick={() => handleAddSet(exercise.exerciseId)}
               >
-                + Add set
+                {t("gym.workout.addSet")}
               </Button>
             </WorkoutExerciseCard>
           );

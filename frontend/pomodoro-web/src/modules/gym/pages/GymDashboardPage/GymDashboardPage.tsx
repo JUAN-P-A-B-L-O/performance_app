@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./GymDashboardPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import {
@@ -22,6 +23,7 @@ function getTodayDate() {
 }
 
 export function GymDashboardPage() {
+  const { t, formatDate, formatNumber, translateValue } = useI18n();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [programs, setPrograms] = useState<ProgramTemplate[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
@@ -72,36 +74,52 @@ export function GymDashboardPage() {
       .slice(-14);
     const moving = calc7DayMovingAverage(sorted);
     return sorted.map((entry, index) => ({
-      label: entry.date.slice(5),
+      label: formatDate(entry.date, { month: "short", day: "numeric" }),
       value: entry.weight,
       avg: moving[index]?.avg ?? entry.weight,
     }));
-  }, [bodyWeight]);
+  }, [bodyWeight, formatDate]);
+
+  const subtitleSuffix = user ? `, ${user.nickname}` : "";
+  const navItems = [
+    { label: t("gym.nav.workouts"), path: "/gym/workouts" },
+    { label: t("gym.nav.exercises"), path: "/gym/exercises" },
+    { label: t("gym.nav.nutrition"), path: "/gym/nutrition" },
+    { label: t("gym.nav.body"), path: "/gym/body" },
+    { label: t("gym.nav.recovery"), path: "/gym/recovery" },
+    { label: t("gym.nav.programs"), path: "/gym/programs" },
+    { label: t("gym.nav.settings"), path: "/gym/settings" },
+  ];
 
   return (
     <main className={styles.page}>
       <SectionHeader
-        title="Gym Dashboard"
-        subtitle={`Welcome back${user ? `, ${user.nickname}` : ""}.`}
+        title={t("gym.dashboard.title")}
+        subtitle={t("gym.dashboard.subtitle", { suffix: subtitleSuffix })}
         actions={
           <Link to="/gym/workouts">
-            <Button variant="secondary">View History</Button>
+            <Button variant="secondary">{t("gym.dashboard.viewHistory")}</Button>
           </Link>
         }
       />
 
       <section className={styles.grid}>
         <Card>
-          <SectionHeader title="Next workout" subtitle="Pick a day to start." />
+          <SectionHeader
+            title={t("gym.dashboard.nextWorkout")}
+            subtitle={t("gym.dashboard.pickDay")}
+          />
           <div className={styles.listStack}>
             {nextProgramDays.map((day) => (
               <div key={day.id} className={styles.rowBetween}>
                 <div>
-                  <strong>{day.name}</strong>
-                  <p className={styles.muted}>{day.exercises.length} exercises</p>
+                  <strong>{translateValue("program_day", day.name)}</strong>
+                  <p className={styles.muted}>
+                    {t("gym.dashboard.exercisesCount", { count: day.exercises.length })}
+                  </p>
                 </div>
                 <Link to={`/gym/workout/start/${day.id}`}>
-                  <Button>Start</Button>
+                  <Button>{t("gym.dashboard.start")}</Button>
                 </Link>
               </div>
             ))}
@@ -109,21 +127,24 @@ export function GymDashboardPage() {
         </Card>
 
         <Card>
-          <SectionHeader title="Weekly summary" />
+          <SectionHeader title={t("gym.dashboard.weeklySummary")} />
           <div className={styles.summaryGrid}>
             <div>
-              <p className={styles.muted}>Workouts</p>
+              <p className={styles.muted}>{t("gym.dashboard.workouts")}</p>
               <h3>{weeklySummary.workouts}</h3>
             </div>
             <div>
-              <p className={styles.muted}>Total volume</p>
+              <p className={styles.muted}>{t("gym.dashboard.totalVolume")}</p>
               <h3>{weeklySummary.volume}</h3>
             </div>
           </div>
         </Card>
 
         <Card>
-          <SectionHeader title="Weight trend" subtitle="Last 14 entries" />
+          <SectionHeader
+            title={t("gym.dashboard.weightTrend")}
+            subtitle={t("gym.dashboard.last14Entries")}
+          />
           <MiniBarChart
             data={weightChart.map((entry) => ({
               label: entry.label,
@@ -131,54 +152,58 @@ export function GymDashboardPage() {
             }))}
           />
           <div className={styles.chartLegend}>
-            <Badge variant="neutral">Avg 7d</Badge>
+            <Badge variant="neutral">{t("gym.dashboard.avg7d")}</Badge>
             <span className={styles.muted}>
-              {weightChart[weightChart.length - 1]?.avg ?? "-"} kg
+              {weightChart[weightChart.length - 1]
+                ? `${formatNumber(weightChart[weightChart.length - 1].avg, {
+                    maximumFractionDigits: 1,
+                  })} kg`
+                : "-"}
             </span>
           </div>
         </Card>
 
         <Card>
-          <SectionHeader title="Nutrition today" />
+          <SectionHeader title={t("gym.dashboard.nutritionToday")} />
           {nutritionToday ? (
             <div className={styles.nutritionGrid}>
               <div>
-                <p className={styles.muted}>Calories</p>
-                <h3>{nutritionToday.calories}</h3>
+                <p className={styles.muted}>{t("gym.dashboard.calories")}</p>
+                <h3>{formatNumber(nutritionToday.calories)}</h3>
               </div>
               <div>
-                <p className={styles.muted}>Protein</p>
-                <h3>{nutritionToday.protein}g</h3>
+                <p className={styles.muted}>{t("gym.dashboard.protein")}</p>
+                <h3>{formatNumber(nutritionToday.protein)}g</h3>
               </div>
               <div>
-                <p className={styles.muted}>Water</p>
-                <h3>{nutritionToday.waterL}L</h3>
+                <p className={styles.muted}>{t("gym.dashboard.water")}</p>
+                <h3>{formatNumber(nutritionToday.waterL, { maximumFractionDigits: 1 })}L</h3>
               </div>
               <p className={styles.mutedSmall}>
-                Target: {user?.settings?.calorieTarget ?? "-"} kcal ·{" "}
-                {user?.settings?.proteinTarget ?? "-"}g protein
+                {t("gym.dashboard.target", {
+                  calories:
+                    user?.settings?.calorieTarget !== undefined
+                      ? formatNumber(user.settings.calorieTarget)
+                      : "-",
+                  protein:
+                    user?.settings?.proteinTarget !== undefined
+                      ? formatNumber(user.settings.proteinTarget)
+                      : "-",
+                })}
               </p>
             </div>
           ) : (
-            <p className={styles.muted}>No nutrition data for today yet.</p>
+            <p className={styles.muted}>{t("gym.dashboard.noNutrition")}</p>
           )}
         </Card>
       </section>
 
       <section className={styles.grid}>
-        {[
-          { label: "Workouts", path: "/gym/workouts" },
-          { label: "Exercises", path: "/gym/exercises" },
-          { label: "Nutrition", path: "/gym/nutrition" },
-          { label: "Body", path: "/gym/body" },
-          { label: "Recovery", path: "/gym/recovery" },
-          { label: "Programs", path: "/gym/programs" },
-          { label: "Settings", path: "/gym/settings" },
-        ].map((item) => (
+        {navItems.map((item) => (
           <Link key={item.label} to={item.path} className={styles.navCard}>
             <Card>
               <h3>{item.label}</h3>
-              <p className={styles.muted}>Open {item.label} module</p>
+              <p className={styles.muted}>{t("gym.nav.openModule", { label: item.label })}</p>
             </Card>
           </Link>
         ))}

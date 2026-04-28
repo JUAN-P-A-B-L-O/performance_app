@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./NutritionPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import { MealTemplate, NutritionDaySummary } from "../../domain/types";
@@ -12,6 +13,7 @@ function getTodayDate() {
 }
 
 export function NutritionPage() {
+  const { t, formatNumber, translateValue } = useI18n();
   const [day, setDay] = useState<NutritionDaySummary | null>(null);
   const [templates, setTemplates] = useState<MealTemplate[]>([]);
   const [weekly, setWeekly] = useState<NutritionDaySummary[]>([]);
@@ -88,21 +90,21 @@ export function NutritionPage() {
   if (!day) {
     return (
       <main className={styles.page}>
-        <SectionHeader title="Nutrition" subtitle="Loading..." />
+        <SectionHeader title={t("gym.nutrition.title")} subtitle={t("gym.nutrition.loading")} />
       </main>
     );
   }
 
   return (
     <main className={styles.page}>
-      <SectionHeader title="Nutrition" subtitle="Track today and apply templates." />
+      <SectionHeader title={t("gym.nutrition.title")} subtitle={t("gym.nutrition.subtitle")} />
 
       <section className={styles.grid}>
         <Card>
-          <h3>Today</h3>
+          <h3>{t("gym.nutrition.today")}</h3>
           <div className={styles.formGrid}>
             <label>
-              Calories
+              {t("gym.nutrition.calories")}
               <Input
                 type="number"
                 value={day.calories}
@@ -112,7 +114,7 @@ export function NutritionPage() {
               />
             </label>
             <label>
-              Protein (g)
+              {t("gym.nutrition.protein")}
               <Input
                 type="number"
                 value={day.protein}
@@ -122,7 +124,7 @@ export function NutritionPage() {
               />
             </label>
             <label>
-              Carbs (g)
+              {t("gym.nutrition.carbs")}
               <Input
                 type="number"
                 value={day.carbs}
@@ -132,7 +134,7 @@ export function NutritionPage() {
               />
             </label>
             <label>
-              Fat (g)
+              {t("gym.nutrition.fat")}
               <Input
                 type="number"
                 value={day.fat}
@@ -142,7 +144,7 @@ export function NutritionPage() {
               />
             </label>
             <label>
-              Water (L)
+              {t("gym.nutrition.water")}
               <Input
                 type="number"
                 value={day.waterL}
@@ -152,7 +154,7 @@ export function NutritionPage() {
               />
             </label>
             <label>
-              Fiber (g)
+              {t("gym.nutrition.fiber")}
               <Input
                 type="number"
                 value={day.fiber ?? 0}
@@ -162,23 +164,23 @@ export function NutritionPage() {
               />
             </label>
           </div>
-          <Button onClick={handleSave}>Save day</Button>
+          <Button onClick={handleSave}>{t("gym.nutrition.save")}</Button>
         </Card>
 
         <Card>
-          <h3>Quick meal templates</h3>
+          <h3>{t("gym.nutrition.templates")}</h3>
           <div className={styles.templateList}>
             {templates.map((template) => (
               <div key={template.id} className={styles.templateRow}>
                 <div>
-                  <strong>{template.name}</strong>
+                  <strong>{translateValue("meal_template", template.name)}</strong>
                   <p className={styles.muted}>
-                    {template.calories} kcal · P{template.protein} C
-                    {template.carbs} F{template.fat}
+                    {formatNumber(template.calories)} kcal · P{formatNumber(template.protein)} C
+                    {formatNumber(template.carbs)} F{formatNumber(template.fat)}
                   </p>
                 </div>
                 <Button variant="secondary" onClick={() => applyTemplate(template)}>
-                  Apply
+                  {t("gym.nutrition.apply")}
                 </Button>
               </div>
             ))}
@@ -186,28 +188,28 @@ export function NutritionPage() {
         </Card>
 
         <Card>
-          <h3>Weekly averages</h3>
+          <h3>{t("gym.nutrition.weeklyAverages")}</h3>
           {weeklyAverage ? (
             <div className={styles.averageGrid}>
               <div>
-                <p className={styles.muted}>Calories</p>
-                <strong>{weeklyAverage.calories}</strong>
+                <p className={styles.muted}>{t("gym.nutrition.calories")}</p>
+                <strong>{formatNumber(weeklyAverage.calories)}</strong>
               </div>
               <div>
-                <p className={styles.muted}>Protein</p>
-                <strong>{weeklyAverage.protein}g</strong>
+                <p className={styles.muted}>{t("gym.dashboard.protein")}</p>
+                <strong>{formatNumber(weeklyAverage.protein)}g</strong>
               </div>
               <div>
-                <p className={styles.muted}>Carbs</p>
-                <strong>{weeklyAverage.carbs}g</strong>
+                <p className={styles.muted}>{t("gym.nutrition.carbs")}</p>
+                <strong>{formatNumber(weeklyAverage.carbs)}g</strong>
               </div>
               <div>
-                <p className={styles.muted}>Fat</p>
-                <strong>{weeklyAverage.fat}g</strong>
+                <p className={styles.muted}>{t("gym.nutrition.fat")}</p>
+                <strong>{formatNumber(weeklyAverage.fat)}g</strong>
               </div>
             </div>
           ) : (
-            <p className={styles.muted}>No weekly data yet.</p>
+            <p className={styles.muted}>{t("gym.nutrition.noWeeklyData")}</p>
           )}
         </Card>
       </section>

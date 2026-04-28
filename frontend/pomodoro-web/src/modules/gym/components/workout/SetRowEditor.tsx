@@ -1,4 +1,5 @@
 import styles from "./SetRowEditor.module.scss";
+import { useI18n } from "@/i18n/useI18n";
 import { SetEntry } from "../../domain/types";
 import { Input } from "../common/Input";
 
@@ -9,16 +10,18 @@ type SetRowEditorProps = {
 };
 
 export function SetRowEditor({ entry, onChange, onSave }: SetRowEditorProps) {
+  const { t } = useI18n();
+
   return (
     <div className={styles.row}>
-      <span className={styles.index}>Set {entry.setNumber}</span>
+      <span className={styles.index}>{t("gym.workout.set", { number: entry.setNumber })}</span>
       <Input
         type="number"
         value={entry.weight}
         onChange={(event) =>
           onChange({ ...entry, weight: Number(event.target.value) })
         }
-        placeholder="Weight"
+        placeholder={t("gym.workout.weightPlaceholder")}
       />
       <Input
         type="number"
@@ -26,7 +29,7 @@ export function SetRowEditor({ entry, onChange, onSave }: SetRowEditorProps) {
         onChange={(event) =>
           onChange({ ...entry, reps: Number(event.target.value) })
         }
-        placeholder="Reps"
+        placeholder={t("gym.workout.repsPlaceholder")}
       />
       <Input
         type="number"
@@ -34,10 +37,10 @@ export function SetRowEditor({ entry, onChange, onSave }: SetRowEditorProps) {
         onChange={(event) =>
           onChange({ ...entry, rpe: Number(event.target.value) })
         }
-        placeholder="RPE"
+        placeholder={t("gym.workout.rpePlaceholder")}
       />
       <button type="button" className={styles.save} onClick={onSave}>
-        Save set
+        {t("gym.workout.saveSet")}
       </button>
     </div>
   );

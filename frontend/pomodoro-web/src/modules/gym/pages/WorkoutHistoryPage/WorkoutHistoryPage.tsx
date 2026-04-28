@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./WorkoutHistoryPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import { WorkoutSession } from "../../domain/types";
@@ -16,6 +17,7 @@ const rangeOptions = [
 ];
 
 export function WorkoutHistoryPage() {
+  const { t, formatDate, formatNumber, translateValue } = useI18n();
   const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
   const [range, setRange] = useState(30);
 
@@ -35,11 +37,11 @@ export function WorkoutHistoryPage() {
   return (
     <main className={styles.page}>
       <SectionHeader
-        title="Workout History"
-        subtitle="Track your last sessions and PRs."
+        title={t("gym.history.title")}
+        subtitle={t("gym.history.subtitle")}
         actions={
           <Link to="/gym">
-            <Button variant="ghost">Back</Button>
+            <Button variant="ghost">{t("gym.history.back")}</Button>
           </Link>
         }
       />
@@ -68,10 +70,12 @@ export function WorkoutHistoryPage() {
                 className={styles.row}
               >
                 <div>
-                  <strong>{new Date(workout.startedAt).toLocaleDateString()}</strong>
+                  <strong>{formatDate(workout.startedAt, { dateStyle: "medium" })}</strong>
                   <p className={styles.muted}>
-                    Duration {workout.durationMin ?? "-"} min · Volume{" "}
-                    {Math.round(calcWorkoutVolume(workout))}
+                    {t("gym.history.durationVolume", {
+                      duration: workout.durationMin ?? "-",
+                      volume: formatNumber(Math.round(calcWorkoutVolume(workout))),
+                    })}
                   </p>
                 </div>
                 <div className={styles.badges}>
@@ -79,7 +83,7 @@ export function WorkoutHistoryPage() {
                     ? ""
                     : badges.map((badge) => (
                         <Badge key={badge} variant="good">
-                          {badge}
+                          {translateValue("pr_badge", badge)}
                         </Badge>
                       ))}
                 </div>
