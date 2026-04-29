@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { BackButton } from "@/components/navigation/BackButton";
 import { CreateGroupModal } from "@/features/groups/CreateGroupModal";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { useI18n } from "@/i18n/useI18n";
@@ -100,6 +102,21 @@ describe("i18n UI wiring", () => {
     expect(markup).toContain(">Novo grupo<");
     expect(markup).toContain('aria-label="Fechar"');
     expect(markup).toContain('placeholder="Exemplo: Estudos, Trabalho..."');
+  });
+
+  it("localizes the shared back button label and accessible name", () => {
+    mockWindow({ browserLanguage: "pt-BR" });
+
+    const markup = renderToStaticMarkup(
+      <I18nProvider>
+        <MemoryRouter>
+          <BackButton fallbackTo="/" />
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+
+    expect(markup).toContain('aria-label="Voltar"');
+    expect(markup).toContain(">Voltar<");
   });
 
   it("exposes the new duration and list formatting helpers to UI consumers", () => {
