@@ -11,7 +11,7 @@ import { Button } from "../../components/common/Button";
 import { MiniBarChart } from "../../components/charts/MiniBarChart";
 
 export function BodyMetricsPage() {
-  const { t, formatDate, formatNumber } = useI18n();
+  const { t, formatDate, formatNumber, translateValue } = useI18n();
   const [entries, setEntries] = useState<BodyWeightEntry[]>([]);
   const [date, setDate] = useState("");
   const [weight, setWeight] = useState(0);
@@ -80,7 +80,9 @@ export function BodyMetricsPage() {
           {entries.map((entry) => (
             <div key={entry.id} className={styles.row}>
               <span>{formatDate(entry.date, { dateStyle: "medium" })}</span>
-              <strong>{formatNumber(entry.weight, { maximumFractionDigits: 1 })} kg</strong>
+              <strong>
+                {formatNumber(entry.weight, { maximumFractionDigits: 1 })} {translateValue("unit", "kg")}
+              </strong>
             </div>
           ))}
         </div>

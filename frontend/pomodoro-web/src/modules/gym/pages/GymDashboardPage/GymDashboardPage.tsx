@@ -157,7 +157,7 @@ export function GymDashboardPage() {
               {weightChart[weightChart.length - 1]
                 ? `${formatNumber(weightChart[weightChart.length - 1].avg, {
                     maximumFractionDigits: 1,
-                  })} kg`
+                  })} ${translateValue("unit", "kg")}`
                 : "-"}
             </span>
           </div>
@@ -173,11 +173,14 @@ export function GymDashboardPage() {
               </div>
               <div>
                 <p className={styles.muted}>{t("gym.dashboard.protein")}</p>
-                <h3>{formatNumber(nutritionToday.protein)}g</h3>
+                <h3>{formatNumber(nutritionToday.protein)} {translateValue("unit", "g")}</h3>
               </div>
               <div>
                 <p className={styles.muted}>{t("gym.dashboard.water")}</p>
-                <h3>{formatNumber(nutritionToday.waterL, { maximumFractionDigits: 1 })}L</h3>
+                <h3>
+                  {formatNumber(nutritionToday.waterL, { maximumFractionDigits: 1 })}{" "}
+                  {translateValue("unit", "L")}
+                </h3>
               </div>
               <p className={styles.mutedSmall}>
                 {t("gym.dashboard.target", {

@@ -17,7 +17,7 @@ const rangeOptions = [
 ];
 
 export function WorkoutHistoryPage() {
-  const { t, formatDate, formatNumber, translateValue } = useI18n();
+  const { t, formatDate, formatDuration, formatNumber, translateValue } = useI18n();
   const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
   const [range, setRange] = useState(30);
 
@@ -73,7 +73,8 @@ export function WorkoutHistoryPage() {
                   <strong>{formatDate(workout.startedAt, { dateStyle: "medium" })}</strong>
                   <p className={styles.muted}>
                     {t("gym.history.durationVolume", {
-                      duration: workout.durationMin ?? "-",
+                      duration:
+                        workout.durationMin == null ? "-" : formatDuration(workout.durationMin),
                       volume: formatNumber(Math.round(calcWorkoutVolume(workout))),
                     })}
                   </p>

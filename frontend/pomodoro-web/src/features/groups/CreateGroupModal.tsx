@@ -16,7 +16,6 @@ export function CreateGroupModal({ isOpen, onClose, onCreate }: Props) {
 
   useEffect(() => {
     if (!isOpen) return;
-    setName("");
     // foco no input ao abrir
     setTimeout(() => inputRef.current?.focus(), 0);
   }, [isOpen]);
@@ -31,14 +30,19 @@ export function CreateGroupModal({ isOpen, onClose, onCreate }: Props) {
     try {
       setIsSaving(true);
       await onCreate(trimmed);
-      onClose();
+      handleClose();
     } finally {
       setIsSaving(false);
     }
   }
 
+  function handleClose() {
+    setName("");
+    onClose();
+  }
+
   function handleOverlayMouseDown(e: React.MouseEvent<HTMLDivElement>) {
-    if (e.target === e.currentTarget) onClose();
+    if (e.target === e.currentTarget) handleClose();
   }
 
   return (
@@ -46,7 +50,7 @@ export function CreateGroupModal({ isOpen, onClose, onCreate }: Props) {
       <div className={styles.modal} role="dialog" aria-modal="true" aria-label={t("pomodoro.modal.aria")}>
         <div className={styles.header}>
           <h3 className={styles.title}>{t("pomodoro.modal.title")}</h3>
-          <button className={styles.iconBtn} type="button" onClick={onClose} aria-label={t("pomodoro.modal.close")}>
+          <button className={styles.iconBtn} type="button" onClick={handleClose} aria-label={t("pomodoro.modal.close")}>
             ✕
           </button>
         </div>
@@ -65,7 +69,7 @@ export function CreateGroupModal({ isOpen, onClose, onCreate }: Props) {
           </label>
 
           <div className={styles.actions}>
-            <button className={styles.secondary} type="button" onClick={onClose} disabled={isSaving}>
+            <button className={styles.secondary} type="button" onClick={handleClose} disabled={isSaving}>
               {t("pomodoro.modal.cancel")}
             </button>
             <button className={styles.primary} type="submit" disabled={isSaving || !name.trim()}>

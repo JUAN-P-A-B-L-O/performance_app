@@ -1,21 +1,10 @@
-import { createContext, ReactNode, useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
+import { I18nContext, type I18nContextValue } from "./I18nContext";
 import { DEFAULT_LANGUAGE, Language, messages } from "./messages";
 
 const LANGUAGE_STORAGE_KEY = "app.language";
 
 type TranslationParams = Record<string, string | number>;
-
-export type I18nContextValue = {
-  language: Language;
-  setLanguage: (language: Language) => void;
-  t: (key: string, params?: TranslationParams) => string;
-  formatDate: (value: string | number | Date, options?: Intl.DateTimeFormatOptions) => string;
-  formatDateTime: (value: string | number | Date, options?: Intl.DateTimeFormatOptions) => string;
-  formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
-  translateValue: (scope: string, value: string) => string;
-};
-
-export const I18nContext = createContext<I18nContextValue | null>(null);
 
 function getInitialLanguage(): Language {
   if (typeof window === "undefined") {
@@ -82,6 +71,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       return interpolate(template, params);
     };
 
+    const formatNumberValue = (value: number, options?: Intl.NumberFormatOptions) =>
+      new Intl.NumberFormat(locale, options).format(value);
+
     return {
       language,
       setLanguage,
@@ -94,8 +86,31 @@ export function I18nProvider({ children }: { children: ReactNode }) {
           timeStyle: "short",
           ...options,
         }).format(new Date(value)),
-      formatNumber: (value, options) =>
-        new Intl.NumberFormat(locale, options).format(value),
+      formatNumber: formatNumberValue,
+      formatDuration: (minutes) => {
+        const totalMinutes = Math.max(0, Math.round(minutes));
+        const hours = Math.floor(totalMinutes / 60);
+        const remainingMinutes = totalMinutes % 60;
+
+        if (hours === 0) {
+          return translate("common.duration.minutes", {
+            value: formatNumberValue(totalMinutes),
+          });
+        }
+
+        if (remainingMinutes === 0) {
+          return translate("common.duration.hours", {
+            value: formatNumberValue(hours),
+          });
+        }
+
+        return translate("common.duration.hoursMinutes", {
+          hours: formatNumberValue(hours),
+          minutes: formatNumberValue(remainingMinutes),
+        });
+      },
+      formatList: (values, options) =>
+        new Intl.ListFormat(locale, options).format(values),
       translateValue: (scope, rawValue) => {
         const key = `value.${scope}.${normalizeValue(rawValue)}`;
         const translated =

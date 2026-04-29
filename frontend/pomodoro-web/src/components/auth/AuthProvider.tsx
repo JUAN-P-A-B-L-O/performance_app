@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { AuthContext } from "./AuthContext";
 import {
   AUTH_CHANGED_EVENT,
   clearAuth,
@@ -6,15 +7,6 @@ import {
   setAuth,
   type AuthPayload,
 } from "@/services/authStorage";
-
-type AuthContextValue = {
-  auth: AuthPayload | null;
-  isAuthenticated: boolean;
-  saveAuth: (payload: AuthPayload) => void;
-  logout: () => void;
-};
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 type AuthProviderProps = {
   children: ReactNode;
@@ -57,14 +49,4 @@ export function AuthProvider({ children }: AuthProviderProps) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (context == null) {
-    throw new Error("useAuth must be used within AuthProvider");
-  }
-
-  return context;
 }

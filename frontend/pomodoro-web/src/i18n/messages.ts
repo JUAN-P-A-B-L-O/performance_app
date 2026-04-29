@@ -14,6 +14,9 @@ export const messages: Record<Language, Messages> = {
     "language.label": "Language",
     "language.english": "English",
     "language.portuguese": "Portuguese (Brazil)",
+    "common.duration.minutes": "{{value}}m",
+    "common.duration.hours": "{{value}}h",
+    "common.duration.hoursMinutes": "{{hours}}h {{minutes}}m",
 
     "errorBoundary.title": "Something went wrong",
     "errorBoundary.body": "Refresh the page. If this keeps happening, check the browser console.",
@@ -40,6 +43,7 @@ export const messages: Record<Language, Messages> = {
     "login.errors.invalidCredentials": "Invalid credentials. Check them and try again.",
     "login.errors.network": "Network error. Try again.",
 
+    "pomodoro.header.brand": "Focus Console",
     "pomodoro.header.report": "Report",
     "pomodoro.header.settings": "Settings",
     "pomodoro.header.signIn": "Sign In",
@@ -171,7 +175,7 @@ export const messages: Record<Language, Messages> = {
     "gym.history.title": "Workout History",
     "gym.history.subtitle": "Track your last sessions and PRs.",
     "gym.history.back": "Back",
-    "gym.history.durationVolume": "Duration {{duration}} min · Volume {{volume}}",
+    "gym.history.durationVolume": "Duration {{duration}} · Volume {{volume}}",
 
     "gym.detail.title": "Workout Details",
     "gym.detail.backToHistory": "Back to history",
@@ -182,6 +186,7 @@ export const messages: Record<Language, Messages> = {
     "gym.detail.noNotes": "No notes yet.",
     "gym.detail.repeat": "Repeat this workout",
     "gym.detail.reps": "{{count}} reps",
+    "gym.detail.rpe": "RPE {{value}}",
 
     "gym.library.title": "Exercise Library",
     "gym.library.subtitle": "Browse and filter the exercise database.",
@@ -202,7 +207,7 @@ export const messages: Record<Language, Messages> = {
     "gym.exercise.repPr": "Rep PR",
     "gym.exercise.e1rmPr": "e1RM PR",
     "gym.exercise.lastSets": "Last sets",
-    "gym.exercise.lastSetLine": "{{weight}}kg · {{reps}} reps (RPE {{rpe}})",
+    "gym.exercise.lastSetLine": "{{reps}} reps (RPE {{rpe}})",
     "gym.exercise.recentSessions": "Recent sessions",
     "gym.exercise.sessionSets": "{{count}} sets",
 
@@ -225,6 +230,7 @@ export const messages: Record<Language, Messages> = {
     "gym.nutrition.save": "Save day",
     "gym.nutrition.templates": "Quick meal templates",
     "gym.nutrition.apply": "Apply",
+    "gym.nutrition.templateSummary": "{{calories}} {{energy}} · Protein {{protein}} · Carbs {{carbs}} · Fat {{fat}}",
     "gym.nutrition.weeklyAverages": "Weekly averages",
     "gym.nutrition.noWeeklyData": "No weekly data yet.",
 
@@ -281,6 +287,14 @@ export const messages: Record<Language, Messages> = {
     "value.category.isolation": "Isolation",
 
     "value.energy.calories": "Calories",
+    "value.unit.kg": "kg",
+    "value.unit.lb": "lb",
+    "value.unit.cm": "cm",
+    "value.unit.ft": "ft",
+    "value.unit.kj": "kJ",
+    "value.unit.g": "g",
+    "value.unit.l": "L",
+    "value.unit.kcal": "kcal",
 
     "value.muscle.chest": "Chest",
     "value.muscle.triceps": "Triceps",
@@ -390,6 +404,9 @@ export const messages: Record<Language, Messages> = {
     "language.label": "Idioma",
     "language.english": "Inglês",
     "language.portuguese": "Português (Brasil)",
+    "common.duration.minutes": "{{value}}min",
+    "common.duration.hours": "{{value}}h",
+    "common.duration.hoursMinutes": "{{hours}}h {{minutes}}min",
 
     "errorBoundary.title": "Algo deu errado",
     "errorBoundary.body": "Atualize a página. Se isso continuar, verifique o console do navegador.",
@@ -399,7 +416,7 @@ export const messages: Record<Language, Messages> = {
     "landing.connectedAs": "Conectado como {{email}}",
     "landing.logout": "Sair",
     "landing.pomodoro": "Pomodoro",
-    "landing.gym": "Gym Control",
+    "landing.gym": "Controle da Academia",
 
     "login.title": "Entrar",
     "login.subtitle": "Acesse sua conta para continuar.",
@@ -416,6 +433,7 @@ export const messages: Record<Language, Messages> = {
     "login.errors.invalidCredentials": "Credenciais inválidas. Verifique e tente novamente.",
     "login.errors.network": "Erro de rede. Tente novamente.",
 
+    "pomodoro.header.brand": "Console de Foco",
     "pomodoro.header.report": "Relatório",
     "pomodoro.header.settings": "Configurações",
     "pomodoro.header.signIn": "Entrar",
@@ -547,7 +565,7 @@ export const messages: Record<Language, Messages> = {
     "gym.history.title": "Histórico de treinos",
     "gym.history.subtitle": "Acompanhe suas últimas sessões e PRs.",
     "gym.history.back": "Voltar",
-    "gym.history.durationVolume": "Duração {{duration}} min · Volume {{volume}}",
+    "gym.history.durationVolume": "Duração {{duration}} · Volume {{volume}}",
 
     "gym.detail.title": "Detalhes do treino",
     "gym.detail.backToHistory": "Voltar ao histórico",
@@ -558,6 +576,7 @@ export const messages: Record<Language, Messages> = {
     "gym.detail.noNotes": "Ainda sem observações.",
     "gym.detail.repeat": "Repetir este treino",
     "gym.detail.reps": "{{count}} repetições",
+    "gym.detail.rpe": "RPE {{value}}",
 
     "gym.library.title": "Biblioteca de exercícios",
     "gym.library.subtitle": "Navegue e filtre a base de exercícios.",
@@ -578,7 +597,7 @@ export const messages: Record<Language, Messages> = {
     "gym.exercise.repPr": "PR de repetições",
     "gym.exercise.e1rmPr": "PR de e1RM",
     "gym.exercise.lastSets": "Últimas séries",
-    "gym.exercise.lastSetLine": "{{weight}}kg · {{reps}} repetições (RPE {{rpe}})",
+    "gym.exercise.lastSetLine": "{{reps}} repetições (RPE {{rpe}})",
     "gym.exercise.recentSessions": "Sessões recentes",
     "gym.exercise.sessionSets": "{{count}} séries",
 
@@ -601,6 +620,7 @@ export const messages: Record<Language, Messages> = {
     "gym.nutrition.save": "Salvar dia",
     "gym.nutrition.templates": "Templates rápidos de refeição",
     "gym.nutrition.apply": "Aplicar",
+    "gym.nutrition.templateSummary": "{{calories}} {{energy}} · Proteína {{protein}} · Carboidratos {{carbs}} · Gordura {{fat}}",
     "gym.nutrition.weeklyAverages": "Médias semanais",
     "gym.nutrition.noWeeklyData": "Ainda não há dados semanais.",
 
@@ -657,6 +677,14 @@ export const messages: Record<Language, Messages> = {
     "value.category.isolation": "Isolado",
 
     "value.energy.calories": "Calorias",
+    "value.unit.kg": "kg",
+    "value.unit.lb": "lb",
+    "value.unit.cm": "cm",
+    "value.unit.ft": "ft",
+    "value.unit.kj": "kJ",
+    "value.unit.g": "g",
+    "value.unit.l": "L",
+    "value.unit.kcal": "kcal",
 
     "value.muscle.chest": "Peito",
     "value.muscle.triceps": "Tríceps",

@@ -175,8 +175,13 @@ export function NutritionPage() {
                 <div>
                   <strong>{translateValue("meal_template", template.name)}</strong>
                   <p className={styles.muted}>
-                    {formatNumber(template.calories)} kcal · P{formatNumber(template.protein)} C
-                    {formatNumber(template.carbs)} F{formatNumber(template.fat)}
+                    {t("gym.nutrition.templateSummary", {
+                      calories: formatNumber(template.calories),
+                      energy: translateValue("unit", "kcal"),
+                      protein: `${formatNumber(template.protein)} ${translateValue("unit", "g")}`,
+                      carbs: `${formatNumber(template.carbs)} ${translateValue("unit", "g")}`,
+                      fat: `${formatNumber(template.fat)} ${translateValue("unit", "g")}`,
+                    })}
                   </p>
                 </div>
                 <Button variant="secondary" onClick={() => applyTemplate(template)}>
@@ -197,15 +202,15 @@ export function NutritionPage() {
               </div>
               <div>
                 <p className={styles.muted}>{t("gym.dashboard.protein")}</p>
-                <strong>{formatNumber(weeklyAverage.protein)}g</strong>
+                <strong>{formatNumber(weeklyAverage.protein)} {translateValue("unit", "g")}</strong>
               </div>
               <div>
                 <p className={styles.muted}>{t("gym.nutrition.carbs")}</p>
-                <strong>{formatNumber(weeklyAverage.carbs)}g</strong>
+                <strong>{formatNumber(weeklyAverage.carbs)} {translateValue("unit", "g")}</strong>
               </div>
               <div>
                 <p className={styles.muted}>{t("gym.nutrition.fat")}</p>
-                <strong>{formatNumber(weeklyAverage.fat)}g</strong>
+                <strong>{formatNumber(weeklyAverage.fat)} {translateValue("unit", "g")}</strong>
               </div>
             </div>
           ) : (

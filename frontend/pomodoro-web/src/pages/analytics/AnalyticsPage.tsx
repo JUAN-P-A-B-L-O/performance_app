@@ -22,25 +22,6 @@ function getDateDaysAgo(days: number) {
   return value.toISOString().slice(0, 10);
 }
 
-function formatDuration(minutes: number) {
-  if (minutes === 0) {
-    return "0m";
-  }
-
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-
-  if (hours === 0) {
-    return `${remainingMinutes}m`;
-  }
-
-  if (remainingMinutes === 0) {
-    return `${hours}h`;
-  }
-
-  return `${hours}h ${remainingMinutes}m`;
-}
-
 function getEffectiveRange(preset: RangePreset, customStartDate: string, customEndDate: string) {
   if (preset === "CUSTOM") {
     return {
@@ -74,7 +55,7 @@ function buildTrendPath(values: number[]) {
 }
 
 export function AnalyticsPage() {
-  const { t, formatDate, formatNumber } = useI18n();
+  const { t, formatDate, formatDuration, formatNumber } = useI18n();
   const [preset, setPreset] = useState<RangePreset>("LAST_30_DAYS");
   const [grouping, setGrouping] = useState<AnalyticsGrouping>("DAY");
   const [customStartDate, setCustomStartDate] = useState(getDateDaysAgo(29));
@@ -303,7 +284,7 @@ export function AnalyticsPage() {
                           <div className={styles.distributionTrack}>
                             <div className={styles.distributionBar} style={{ width: `${width}%` }} />
                           </div>
-                          <div className={styles.distributionValue}>{item.sessions}</div>
+                          <div className={styles.distributionValue}>{formatNumber(item.sessions)}</div>
                         </div>
                       );
                     })}

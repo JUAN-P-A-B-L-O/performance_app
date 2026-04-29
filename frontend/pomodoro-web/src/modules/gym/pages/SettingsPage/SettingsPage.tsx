@@ -50,8 +50,8 @@ export function SettingsPage() {
                   })
                 }
               >
-                <option value="kg">kg</option>
-                <option value="lb">lb</option>
+                <option value="kg">{translateValue("unit", "kg")}</option>
+                <option value="lb">{translateValue("unit", "lb")}</option>
               </select>
             </label>
             <label>
@@ -65,8 +65,8 @@ export function SettingsPage() {
                   })
                 }
               >
-                <option value="cm">cm</option>
-                <option value="ft">ft</option>
+                <option value="cm">{translateValue("unit", "cm")}</option>
+                <option value="ft">{translateValue("unit", "ft")}</option>
               </select>
             </label>
             <label>
@@ -81,7 +81,7 @@ export function SettingsPage() {
                 }
               >
                 <option value="calories">{translateValue("energy", "calories")}</option>
-                <option value="kJ">kJ</option>
+                <option value="kJ">{translateValue("unit", "kJ")}</option>
               </select>
             </label>
           </div>

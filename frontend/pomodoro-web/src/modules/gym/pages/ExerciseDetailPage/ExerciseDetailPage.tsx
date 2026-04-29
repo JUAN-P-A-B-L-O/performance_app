@@ -11,7 +11,7 @@ import { Badge } from "../../components/common/Badge";
 import { MiniBarChart } from "../../components/charts/MiniBarChart";
 
 export function ExerciseDetailPage() {
-  const { t, formatDate, formatNumber, translateValue } = useI18n();
+  const { t, formatDate, formatList, formatNumber, translateValue } = useI18n();
   const { exerciseId } = useParams();
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
@@ -100,16 +100,24 @@ export function ExerciseDetailPage() {
           </p>
           <p className={styles.muted}>
             {t("gym.exercise.primary", {
-              value: exercise.primaryMuscles
-                .map((item) => translateValue("muscle", item))
-                .join(", "),
+              value:
+                exercise.primaryMuscles.length === 0
+                  ? "-"
+                  : formatList(
+                      exercise.primaryMuscles.map((item) => translateValue("muscle", item)),
+                      { style: "long", type: "conjunction" }
+                    ),
             })}
           </p>
           <p className={styles.muted}>
             {t("gym.exercise.secondary", {
-              value: exercise.secondaryMuscles
-                .map((item) => translateValue("muscle", item))
-                .join(", "),
+              value:
+                exercise.secondaryMuscles.length === 0
+                  ? "-"
+                  : formatList(
+                      exercise.secondaryMuscles.map((item) => translateValue("muscle", item)),
+                      { style: "long", type: "conjunction" }
+                    ),
             })}
           </p>
           <ul>
@@ -119,7 +127,10 @@ export function ExerciseDetailPage() {
           </ul>
           {exercise.variations.length > 0 ? (
             <p className={styles.muted}>
-              {exercise.variations.map((item) => translateValue("variation", item)).join(", ")}
+              {formatList(
+                exercise.variations.map((item) => translateValue("variation", item)),
+                { style: "long", type: "conjunction" }
+              )}
             </p>
           ) : null}
           {exercise.mediaUrl ? (
@@ -134,7 +145,10 @@ export function ExerciseDetailPage() {
           <div className={styles.prGrid}>
             <div>
               <p className={styles.muted}>{t("gym.exercise.weightPr")}</p>
-              <h4>{formatNumber(prSummary.weightPR, { maximumFractionDigits: 1 })} kg</h4>
+              <h4>
+                {formatNumber(prSummary.weightPR, { maximumFractionDigits: 1 })}{" "}
+                {translateValue("unit", "kg")}
+              </h4>
             </div>
             <div>
               <p className={styles.muted}>{t("gym.exercise.repPr")}</p>
@@ -142,7 +156,10 @@ export function ExerciseDetailPage() {
             </div>
             <div>
               <p className={styles.muted}>{t("gym.exercise.e1rmPr")}</p>
-              <h4>{formatNumber(prSummary.e1RMPR, { maximumFractionDigits: 1 })} kg</h4>
+              <h4>
+                {formatNumber(prSummary.e1RMPR, { maximumFractionDigits: 1 })}{" "}
+                {translateValue("unit", "kg")}
+              </h4>
             </div>
           </div>
           <MiniBarChart data={e1rmTrend} />
@@ -155,9 +172,12 @@ export function ExerciseDetailPage() {
           <div className={styles.setList}>
             {lastSets.map((set) => (
               <div key={`${set.setNumber}-${set.weight}-${set.reps}`}>
-                <Badge>{formatNumber(set.weight, { maximumFractionDigits: 1 })}kg</Badge> ·{" "}
+                <Badge>
+                  {formatNumber(set.weight, { maximumFractionDigits: 1 })}{" "}
+                  {translateValue("unit", "kg")}
+                </Badge>{" "}
+                ·{" "}
                 {t("gym.exercise.lastSetLine", {
-                  weight: formatNumber(set.weight, { maximumFractionDigits: 1 }),
                   reps: formatNumber(set.reps),
                   rpe: set.rpe ?? "-",
                 })}

@@ -11,7 +11,7 @@ import { Badge } from "../../components/common/Badge";
 import { Button } from "../../components/common/Button";
 
 export function WorkoutDetailPage() {
-  const { t, formatDateTime, formatNumber, translateValue } = useI18n();
+  const { t, formatDateTime, formatDuration, formatNumber, translateValue } = useI18n();
   const { workoutId } = useParams();
   const navigate = useNavigate();
   const [workout, setWorkout] = useState<WorkoutSession | null>(null);
@@ -88,7 +88,7 @@ export function WorkoutDetailPage() {
         <div className={styles.metaGrid}>
           <div>
             <p className={styles.muted}>{t("gym.detail.duration")}</p>
-            <h3>{workout.durationMin ?? "-"} min</h3>
+            <h3>{workout.durationMin == null ? "-" : formatDuration(workout.durationMin)}</h3>
           </div>
           <div>
             <p className={styles.muted}>{t("gym.detail.totalVolume")}</p>
@@ -132,9 +132,12 @@ export function WorkoutDetailPage() {
               {exercise.sets.map((set) => (
                 <div key={set.setNumber} className={styles.setRow}>
                   <span>{t("gym.workout.set", { number: set.setNumber })}</span>
-                  <span>{formatNumber(set.weight, { maximumFractionDigits: 1 })}kg</span>
+                  <span>
+                    {formatNumber(set.weight, { maximumFractionDigits: 1 })}{" "}
+                    {translateValue("unit", "kg")}
+                  </span>
                   <span>{t("gym.detail.reps", { count: set.reps })}</span>
-                  <span>{`RPE ${set.rpe ?? "-"}`}</span>
+                  <span>{t("gym.detail.rpe", { value: set.rpe ?? "-" })}</span>
                 </div>
               ))}
             </div>

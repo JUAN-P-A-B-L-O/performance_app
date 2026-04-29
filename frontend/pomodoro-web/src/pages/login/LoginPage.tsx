@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/components/auth/useAuth";
 import { AuthServiceError, login } from "@/services/authService";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./LoginPage.module.scss";

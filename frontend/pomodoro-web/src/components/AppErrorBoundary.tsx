@@ -1,5 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from "react";
-import { I18nContext, type I18nContextValue } from "@/i18n/I18nProvider";
+import { I18nContext, type I18nContextValue } from "@/i18n/I18nContext";
 
 type Props = {
   children: ReactNode;

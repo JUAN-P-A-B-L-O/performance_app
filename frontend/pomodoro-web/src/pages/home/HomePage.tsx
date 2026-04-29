@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/components/auth/useAuth";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./HomePage.module.scss";
 import { TimerCard } from "../../features/timer/TimerCard/TimeCard";
@@ -80,7 +80,7 @@ export function HomePage() {
     <div className={styles.container}>
       <header className={styles.topbar}>
         <div>
-          <div className={styles.brand}>Focus Console</div>
+          <div className={styles.brand}>{t("pomodoro.header.brand")}</div>
           <p className={styles.subtitle}>
             {isAuthenticated
               ? t("pomodoro.header.synced")
