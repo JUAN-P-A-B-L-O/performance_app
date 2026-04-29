@@ -55,6 +55,8 @@ class CurrentAuthenticatedUserProviderTest {
                 )
         );
 
+        assertEquals(java.util.Optional.empty(), provider.currentUserId());
+
         AuthenticationCredentialsNotFoundException exception = assertThrows(
                 AuthenticationCredentialsNotFoundException.class,
                 provider::requireUserId

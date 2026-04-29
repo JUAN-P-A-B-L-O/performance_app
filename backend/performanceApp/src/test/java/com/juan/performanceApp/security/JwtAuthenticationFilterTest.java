@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -65,6 +66,31 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void treatsNullValidationResultAsInvalidTokenAndClearsExistingAuthentication() throws ServletException, IOException {
+        RecordingTokenService tokenService = new RecordingTokenService();
+        tokenService.valid = null;
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(tokenService);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer token-with-null-validation");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        RecordingFilterChain chain = new RecordingFilterChain();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("stale-user", null, List.of())
+        );
+
+        filter.doFilter(request, response, chain);
+
+        assertTrue(chain.invoked);
+        assertEquals("token-with-null-validation", tokenService.lastValidatedToken);
+        assertEquals(0, tokenService.parseCalls);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        assertEquals(
+                JwtAuthenticationFilter.INVALID_TOKEN_MESSAGE,
+                request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE)
+        );
+    }
+
+    @Test
     void authenticatesRequestsWithAValidBearerToken() throws ServletException, IOException {
         UUID userId = UUID.randomUUID();
         RecordingTokenService tokenService = new RecordingTokenService();
@@ -97,6 +123,9 @@ class JwtAuthenticationFilterTest {
         request.addHeader("Authorization", "Bearer valid-but-unparseable-token");
         MockHttpServletResponse response = new MockHttpServletResponse();
         RecordingFilterChain chain = new RecordingFilterChain();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("stale-user", null, List.of())
+        );
 
         filter.doFilter(request, response, chain);
 
@@ -120,7 +149,7 @@ class JwtAuthenticationFilterTest {
     }
 
     private static final class RecordingTokenService implements TokenService {
-        private boolean valid;
+        private Boolean valid;
         private int validateCalls;
         private int parseCalls;
         private String lastValidatedToken;
