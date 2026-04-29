@@ -1,6 +1,7 @@
 package com.juan.performanceApp.pomodoro.infrastructure.persistence.mapper;
 
 import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
+import com.juan.performanceApp.pomodoro.domain.model.PomodoroStatus;
 import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroEntity;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroGroupEntity;
@@ -30,7 +31,9 @@ class PomodoroEntityMapperTest {
                 groupEntity,
                 null,
                 createdAt,
-                finishedAt
+                finishedAt,
+                1500,
+                PomodoroStatus.COMPLETED
         );
         entity.set_createdAt(createdAt);
         entity.setFinishedAt(finishedAt);
@@ -41,6 +44,8 @@ class PomodoroEntityMapperTest {
         assertEquals(groupId, pomodoro.getPomodoroGroupId().value());
         assertEquals(createdAt, pomodoro.get_createdAt());
         assertEquals(finishedAt, pomodoro.get_finishedAt());
+        assertEquals(1500, pomodoro.getElapsedSeconds());
+        assertEquals(PomodoroStatus.COMPLETED, pomodoro.getStatus());
     }
 
     @Test
@@ -56,7 +61,9 @@ class PomodoroEntityMapperTest {
                 PomodoroType.BREAK,
                 createdAt,
                 finishedAt,
-                groupId
+                groupId,
+                900,
+                PomodoroStatus.COMPLETED
         );
 
         PomodoroGroupEntity groupEntity = new PomodoroGroupEntity(groupId, "Break", "Quick reset", null);
@@ -69,5 +76,7 @@ class PomodoroEntityMapperTest {
         assertEquals(groupId, entity.getGroup().getId());
         assertEquals(createdAt, entity.get_createdAt());
         assertEquals(finishedAt, entity.getFinishedAt());
+        assertEquals(900, entity.getElapsedSeconds());
+        assertEquals(PomodoroStatus.COMPLETED, entity.getStatus());
     }
 }

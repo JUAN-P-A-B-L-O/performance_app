@@ -1,6 +1,6 @@
 package com.juan.performanceApp.pomodoro.infrastructure.persistence.entity;
 
-import com.juan.performanceApp.pomodoro.domain.model.PomodoroGroup;
+import com.juan.performanceApp.pomodoro.domain.model.PomodoroStatus;
 import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
 import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import jakarta.persistence.*;
@@ -38,6 +38,12 @@ public class PomodoroEntity {
     @Column(name = "finished_at")
     private Instant finishedAt;
 
+    @Column(name = "elapsed_seconds")
+    private Integer elapsedSeconds;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
+    private PomodoroStatus status;
 
 
     // JPA only
@@ -50,7 +56,9 @@ public class PomodoroEntity {
             PomodoroGroupEntity pomodoroGroupEntity,
             UserEntity user,
             Instant createdAt,
-            Instant finishedAt
+            Instant finishedAt,
+            Integer elapsedSeconds,
+            PomodoroStatus status
     ) {
         this.id = id;
         this.minutes = minutes;
@@ -59,6 +67,8 @@ public class PomodoroEntity {
         this.user = user;
         this._createdAt = createdAt;
         this.finishedAt = finishedAt;
+        this.elapsedSeconds = elapsedSeconds;
+        this.status = status;
     }
 
     // getters and setters
@@ -119,13 +129,20 @@ public class PomodoroEntity {
         this.finishedAt = finishedAt;
     }
 
-    //    public PomodoroGroup getGroup() {
-//        return group;
-//    }
-//
-//    public void setGroup(PomodoroGroup group) {
-//        this.group = group;
-//    }
+    public Integer getElapsedSeconds() {
+        return elapsedSeconds;
+    }
 
+    public void setElapsedSeconds(Integer elapsedSeconds) {
+        this.elapsedSeconds = elapsedSeconds;
+    }
+
+    public PomodoroStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(PomodoroStatus status) {
+        this.status = status;
+    }
 
 }

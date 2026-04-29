@@ -2,6 +2,7 @@ import axios from "axios";
 import { http } from "./httpClient";
 import type {
   PomodoroSession,
+  PomodoroSessionStatus,
   PomodoroType,
 } from "@/domain/pomodoro/pomodoroTypes";
 
@@ -13,6 +14,9 @@ type BackendPomodoroSession = {
   type: BackendPomodoroType;
   date: string;
   pomodoroGroupId: string;
+  finishedAt: string | null;
+  elapsedSeconds: number | null;
+  status: PomodoroSessionStatus | null;
 };
 
 type BackendErrorResponse = {
@@ -148,7 +152,9 @@ function mapSession(session: BackendPomodoroSession): PomodoroSession {
     groupId: session.pomodoroGroupId,
     type: mapBackendType(session.type, session.minutes),
     startedAt: session.date,
-    finishedAt: undefined,
+    finishedAt: session.finishedAt ?? undefined,
+    elapsedSeconds: session.elapsedSeconds ?? undefined,
+    status: session.status ?? undefined,
   };
 }
 

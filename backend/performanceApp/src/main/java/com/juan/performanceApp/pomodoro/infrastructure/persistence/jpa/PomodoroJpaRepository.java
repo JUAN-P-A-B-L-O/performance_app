@@ -1,5 +1,6 @@
 package com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa;
 
+import com.juan.performanceApp.pomodoro.domain.model.PomodoroStatus;
 import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -64,12 +65,14 @@ public interface PomodoroJpaRepository extends JpaRepository<PomodoroEntity, UUI
             from PomodoroEntity p
             where p.user.id = :userId
               and p.type = :type
+              and p.status = :status
               and p.finishedAt >= :startInclusive
               and p.finishedAt < :endExclusive
             """)
     long countCompletedByUserIdAndTypeAndFinishedBetween(
             UUID userId,
             PomodoroType type,
+            PomodoroStatus status,
             Instant startInclusive,
             Instant endExclusive
     );

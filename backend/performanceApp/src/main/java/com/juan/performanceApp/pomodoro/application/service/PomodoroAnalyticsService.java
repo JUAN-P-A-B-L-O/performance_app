@@ -56,9 +56,12 @@ public class PomodoroAnalyticsService {
 
         Map<LocalDate, DayStats> byDay = new LinkedHashMap<>();
         for (Pomodoro pomodoro : rangePomodoros) {
+            if (!pomodoro.isFinished()) {
+                continue;
+            }
             LocalDate activityDate = pomodoro.get_createdAt().atZone(zoneId).toLocalDate();
             DayStats dayStats = byDay.computeIfAbsent(activityDate, ignored -> new DayStats());
-            dayStats.focusMinutes += pomodoro.getMinutes();
+            dayStats.focusMinutes += pomodoro.getElapsedMinutes();
             dayStats.sessions += 1;
         }
 
@@ -231,17 +234,20 @@ public class PomodoroAnalyticsService {
         LocalDate monthStart = endDate.withDayOfMonth(1);
 
         for (Pomodoro pomodoro : pomodorosUntilEnd) {
+            if (!pomodoro.isFinished()) {
+                continue;
+            }
             LocalDate activityDate = pomodoro.get_createdAt().atZone(zoneId).toLocalDate();
             activeDates.add(activityDate);
 
             if (activityDate.isEqual(endDate)) {
-                todayFocusMinutes += pomodoro.getMinutes();
+                todayFocusMinutes += pomodoro.getElapsedMinutes();
             }
             if (!activityDate.isBefore(weekStart) && !activityDate.isAfter(endDate)) {
-                thisWeekFocusMinutes += pomodoro.getMinutes();
+                thisWeekFocusMinutes += pomodoro.getElapsedMinutes();
             }
             if (!activityDate.isBefore(monthStart) && !activityDate.isAfter(endDate)) {
-                thisMonthFocusMinutes += pomodoro.getMinutes();
+                thisMonthFocusMinutes += pomodoro.getElapsedMinutes();
             }
         }
 

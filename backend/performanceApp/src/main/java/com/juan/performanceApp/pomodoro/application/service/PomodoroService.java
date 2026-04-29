@@ -4,9 +4,9 @@ import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
 import com.juan.performanceApp.pomodoro.domain.repository.IPomodoroRepository;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.time.Instant;
 
 @Service
 public class PomodoroService {

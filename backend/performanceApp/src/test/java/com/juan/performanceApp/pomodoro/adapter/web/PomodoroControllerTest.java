@@ -5,6 +5,7 @@ import com.juan.performanceApp.pomodoro.adapter.web.dto.CreatePomodoroDto;
 import com.juan.performanceApp.pomodoro.adapter.web.dto.PomodoroResponseDto;
 import com.juan.performanceApp.pomodoro.application.service.PomodoroService;
 import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
+import com.juan.performanceApp.pomodoro.domain.model.PomodoroStatus;
 import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
 import com.juan.performanceApp.pomodoro.domain.repository.IPomodoroRepository;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,7 @@ class PomodoroControllerTest {
         assertEquals(groupId, repository.lastSavedPomodoro.getPomodoroGroupId().value());
         assertEquals(repository.lastSavedPomodoro.getId(), response.getBody().id());
         assertEquals(groupId, response.getBody().pomodoroGroupId());
+        assertEquals(null, response.getBody().status());
     }
 
     private static final class StubCurrentAuthenticatedUserProvider extends CurrentAuthenticatedUserProvider {
@@ -74,7 +76,9 @@ class PomodoroControllerTest {
                     pomodoro.getType(),
                     pomodoro.get_createdAt(),
                     pomodoro.get_finishedAt(),
-                    pomodoro.getPomodoroGroupId().value()
+                    pomodoro.getPomodoroGroupId().value(),
+                    pomodoro.getElapsedSeconds(),
+                    pomodoro.getStatus()
             );
         }
 
@@ -85,7 +89,16 @@ class PomodoroControllerTest {
 
         @Override
         public Pomodoro finish(UUID id, UUID userId) {
-            return null;
+            return Pomodoro.from(
+                    id,
+                    25,
+                    PomodoroType.POMODORO,
+                    Instant.parse("2026-04-28T12:00:00Z"),
+                    Instant.parse("2026-04-28T12:00:37Z"),
+                    UUID.randomUUID(),
+                    37,
+                    PomodoroStatus.PARTIAL
+            );
         }
 
         @Override

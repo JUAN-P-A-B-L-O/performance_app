@@ -3,6 +3,7 @@ package com.juan.performanceApp.pomodoro.domain.model;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -11,22 +12,52 @@ public class PomodoroTest {
 
 
     @Test
-    @DisplayName("testing the test haha")
-    void firstTest() {
+    @DisplayName("finish marks a full pomodoro as completed")
+    void finishMarksSessionAsCompleted() {
+            UUID groupId = UUID.randomUUID();
+            Instant createdAt = Instant.parse("2026-04-28T12:00:00Z");
+            Instant finishedAt = createdAt.plusSeconds(25 * 60L);
+            Pomodoro pomodoro = Pomodoro.from(
+                    UUID.randomUUID(),
+                    25,
+                    PomodoroType.POMODORO,
+                    createdAt,
+                    null,
+                    groupId,
+                    null,
+                    null
+            );
 
-            Pomodoro pomodoro = Pomodoro.start(UUID.randomUUID(),PomodoroType.POMODORO, 25);
+            pomodoro.finish(finishedAt);
 
-            assertFalse(pomodoro.isFinished());
-            assertNull(pomodoro.get_finishedAt());
-
-            //when
-
-            pomodoro.finish();
-
-            //then
             assertTrue(pomodoro.isFinished());
-            assertNotNull(pomodoro.get_finishedAt());
+            assertEquals(finishedAt, pomodoro.get_finishedAt());
+            assertEquals(25 * 60, pomodoro.getElapsedSeconds());
+            assertEquals(PomodoroStatus.COMPLETED, pomodoro.getStatus());
+    }
 
+    @Test
+    @DisplayName("finish marks a short session as partial")
+    void finishMarksSessionAsPartial() {
+            UUID groupId = UUID.randomUUID();
+            Instant createdAt = Instant.parse("2026-04-28T12:00:00Z");
+            Instant finishedAt = createdAt.plusSeconds(37);
+            Pomodoro pomodoro = Pomodoro.from(
+                    UUID.randomUUID(),
+                    25,
+                    PomodoroType.POMODORO,
+                    createdAt,
+                    null,
+                    groupId,
+                    null,
+                    null
+            );
+
+            pomodoro.finish(finishedAt);
+
+            assertTrue(pomodoro.isFinished());
+            assertEquals(37, pomodoro.getElapsedSeconds());
+            assertEquals(PomodoroStatus.PARTIAL, pomodoro.getStatus());
     }
 
 }

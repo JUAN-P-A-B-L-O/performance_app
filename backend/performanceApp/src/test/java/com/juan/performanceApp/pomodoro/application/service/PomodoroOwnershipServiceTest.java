@@ -24,7 +24,9 @@ class PomodoroOwnershipServiceTest {
                 PomodoroType.POMODORO,
                 Instant.parse("2026-04-28T12:00:00Z"),
                 null,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                null,
+                null
         );
         RecordingPomodoroRepository repository = new RecordingPomodoroRepository(List.of(pomodoro), pomodoro);
         PomodoroService service = new PomodoroService(repository);
@@ -45,7 +47,9 @@ class PomodoroOwnershipServiceTest {
                 PomodoroType.POMODORO,
                 Instant.parse("2026-04-28T12:00:00Z"),
                 null,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                null,
+                null
         );
         RecordingPomodoroRepository repository = new RecordingPomodoroRepository(List.of(), pomodoro);
         PomodoroService service = new PomodoroService(repository);

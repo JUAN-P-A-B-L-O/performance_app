@@ -10,7 +10,11 @@ import {
   startPomodoro as startPomodoroApi,
   type StartPomodoroDTO,
 } from "@/api/pomodoros.api";
-import type { PomodoroSession } from "@/domain/pomodoro/pomodoroTypes";
+import type {
+  PomodoroSession,
+  PomodoroSessionStatus,
+  PomodoroType,
+} from "@/domain/pomodoro/pomodoroTypes";
 import { getAuth } from "@/services/authStorage";
 
 export type PomodoroPersistenceMode = "anonymous" | "authenticated";
@@ -76,6 +80,8 @@ export async function startPomodoroSession(
     groupId: body.pomodoroGroupId,
     type: body.type,
     startedAt: new Date().toISOString(),
+    status: undefined,
+    elapsedSeconds: undefined,
   };
 
   const sessions = readAnonymousSessions();
@@ -99,10 +105,17 @@ export async function finishPomodoroSession(
     throw new Error("Pomodoro session not found");
   }
 
+  const finishedAt = session.finishedAt ?? new Date().toISOString();
+
   const finishedSession: PomodoroSession = {
     ...session,
-    finishedAt: session.finishedAt ?? new Date().toISOString(),
+    finishedAt,
+    elapsedSeconds: calculateElapsedSeconds(session.startedAt, finishedAt),
   };
+  finishedSession.status = getSessionStatus(
+    finishedSession.type,
+    finishedSession.elapsedSeconds ?? 0
+  );
 
   writeAnonymousSessions(
     sessions.map((item) => (item.id === sessionId ? finishedSession : item))
@@ -123,7 +136,11 @@ export async function getCompletedPomodorosTodayCount(
   const today = getCurrentPomodoroDateKey(timezone);
 
   return readAnonymousSessions().filter((session) => {
-    if (session.type !== "POMODORO" || session.finishedAt == null) {
+    if (
+      session.type !== "POMODORO" ||
+      session.finishedAt == null ||
+      session.status !== "COMPLETED"
+    ) {
       return false;
     }
 
@@ -133,6 +150,43 @@ export async function getCompletedPomodorosTodayCount(
 
 function createId() {
   return crypto.randomUUID();
+}
+
+function calculateElapsedSeconds(startedAt: string, finishedAt: string) {
+  const startedAtDate = new Date(startedAt);
+  const finishedAtDate = new Date(finishedAt);
+
+  if (
+    Number.isNaN(startedAtDate.getTime()) ||
+    Number.isNaN(finishedAtDate.getTime())
+  ) {
+    return 0;
+  }
+
+  return Math.max(
+    0,
+    Math.floor((finishedAtDate.getTime() - startedAtDate.getTime()) / 1000)
+  );
+}
+
+function getSessionStatus(
+  type: PomodoroType,
+  elapsedSeconds: number
+): PomodoroSessionStatus {
+  return elapsedSeconds >= getPlannedDurationSeconds(type)
+    ? "COMPLETED"
+    : "PARTIAL";
+}
+
+function getPlannedDurationSeconds(type: PomodoroType) {
+  switch (type) {
+    case "POMODORO":
+      return 25 * 60;
+    case "SHORT_BREAK":
+      return 5 * 60;
+    case "LONG_BREAK":
+      return 15 * 60;
+  }
 }
 
 function readAnonymousGroups(): PomodoroGroup[] {

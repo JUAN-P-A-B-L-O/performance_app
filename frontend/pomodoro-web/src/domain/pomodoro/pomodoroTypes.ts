@@ -7,6 +7,10 @@ export type PomodoroType =
   | "SHORT_BREAK"
   | "LONG_BREAK";
 
+export type PomodoroSessionStatus =
+  | "COMPLETED"
+  | "PARTIAL";
+
 /**
  * Representa uma sessão de Pomodoro iniciada no backend
  * É um "Aggregate Root" simples do domínio
@@ -17,4 +21,6 @@ export type PomodoroSession = {
   type: PomodoroType;
   startedAt: string;   // ISO string
   finishedAt?: string; // ISO string | undefined
+  elapsedSeconds?: number;
+  status?: PomodoroSessionStatus;
 };

@@ -28,7 +28,9 @@ class PomodoroAnalyticsServiceTest {
                 PomodoroType.POMODORO,
                 Instant.parse("2026-04-26T12:00:00Z"),
                 Instant.parse("2026-04-26T12:25:00Z"),
-                groupId
+                groupId,
+                null,
+                null
         );
         Pomodoro rangeTwo = Pomodoro.from(
                 UUID.randomUUID(),
@@ -36,7 +38,9 @@ class PomodoroAnalyticsServiceTest {
                 PomodoroType.POMODORO,
                 Instant.parse("2026-04-27T12:00:00Z"),
                 Instant.parse("2026-04-27T12:30:00Z"),
-                groupId
+                groupId,
+                null,
+                null
         );
         Pomodoro rangeThree = Pomodoro.from(
                 UUID.randomUUID(),
@@ -44,7 +48,9 @@ class PomodoroAnalyticsServiceTest {
                 PomodoroType.POMODORO,
                 Instant.parse("2026-04-28T12:00:00Z"),
                 Instant.parse("2026-04-28T12:20:00Z"),
-                groupId
+                groupId,
+                null,
+                null
         );
 
         PomodoroService pomodoroService = new PomodoroService(new StubPomodoroRepository(

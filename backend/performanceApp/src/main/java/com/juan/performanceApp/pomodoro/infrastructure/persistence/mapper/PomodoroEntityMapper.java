@@ -30,7 +30,9 @@ public class PomodoroEntityMapper {
                 entity.getType(),
                 entity.get_createdAt(),
                 entity.getFinishedAt(),
-                entity.getGroup().getId()
+                entity.getGroup().getId(),
+                entity.getElapsedSeconds(),
+                entity.getStatus()
         );
     }
 
@@ -64,7 +66,9 @@ public class PomodoroEntityMapper {
                groupEntity,
                userEntity,
                domain.get_createdAt(),
-               domain.get_finishedAt()
+               domain.get_finishedAt(),
+               domain.getElapsedSeconds(),
+               domain.getStatus()
         );
 
         return entity;

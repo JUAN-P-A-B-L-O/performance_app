@@ -2,6 +2,7 @@ package com.juan.performanceApp.pomodoro.infrastructure.persistence;
 
 import com.juan.performanceApp.pomodoro.domain.exception.ResourceNotFoundException;
 import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
+import com.juan.performanceApp.pomodoro.domain.model.PomodoroStatus;
 import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
 import com.juan.performanceApp.pomodoro.domain.repository.IPomodoroRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroEntity;
@@ -72,7 +73,11 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
         PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pomodoro", id));
 
-        pomodoroEntity.setFinishedAt(Instant.now());
+        Pomodoro pomodoro = PomodoroEntityMapper.toDomain(pomodoroEntity);
+        pomodoro.finish(Instant.now());
+        pomodoroEntity.setFinishedAt(pomodoro.get_finishedAt());
+        pomodoroEntity.setElapsedSeconds(pomodoro.getElapsedSeconds());
+        pomodoroEntity.setStatus(pomodoro.getStatus());
 
         return PomodoroEntityMapper.toDomain(pomodoroJpaRepository.save(pomodoroEntity));
     }
@@ -105,6 +110,7 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
         return pomodoroJpaRepository.countCompletedByUserIdAndTypeAndFinishedBetween(
                 userId,
                 PomodoroType.POMODORO,
+                PomodoroStatus.COMPLETED,
                 startInclusive,
                 endExclusive
         );

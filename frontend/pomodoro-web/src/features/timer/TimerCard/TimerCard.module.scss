@@ -70,6 +70,21 @@
   color: var(--muted);
 }
 
+.sessionStatus {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.partial {
+  color: var(--muted);
+}
+
+.completed {
+  color: var(--text);
+}
+
 @media (min-width: 520px) {
   .tabs {
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -3,7 +3,7 @@ import { useI18n } from "@/i18n/useI18n";
 import styles from "./TimerCard.module.scss";
 import { MODE_MINUTES, MODE_TO_TYPE, formatMMSS } from "../../../domain/pomodoro/timer/timerMachine";
 import type { Mode } from "../../../domain/pomodoro/timer/timerMachine";
-import type { PomodoroType } from "@/domain/pomodoro/pomodoroTypes";
+import type { PomodoroSessionStatus, PomodoroType } from "@/domain/pomodoro/pomodoroTypes";
 import {
   finishPomodoroSession,
   getPomodoroPersistenceMode,
@@ -21,11 +21,23 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   const [mode, setMode] = useState<Mode>("pomodoro");
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(MODE_MINUTES.pomodoro * 60);
-  const sessionIdRef = useRef<string | null>(null);
-  const sessionModeRef = useRef<PomodoroPersistenceMode | null>(null);
-  const sessionTypeRef = useRef<PomodoroType | null>(null);
+  const [lastSavedStatus, setLastSavedStatus] = useState<PomodoroSessionStatus | null>(null);
+  const [lastSavedElapsedSeconds, setLastSavedElapsedSeconds] = useState<number | null>(null);
+  const activeSessionRef = useRef<{
+    id: string;
+    mode: PomodoroPersistenceMode;
+    type: PomodoroType;
+  } | null>(null);
+  const runningRef = useRef(running);
+  const pendingModeRef = useRef<Mode | null>(null);
+  const stopAfterStartRef = useRef(false);
+  const startTokenRef = useRef(0);
 
   const theme = useMemo(() => (mode === "pomodoro" ? "pomodoro" : mode), [mode]);
+
+  useEffect(() => {
+    runningRef.current = running;
+  }, [running]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -44,24 +56,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           setRunning(false);
-          if (sessionIdRef.current) {
-            const finishedSessionId = sessionIdRef.current;
-            const finishedSessionMode = sessionModeRef.current;
-            const finishedSessionType = sessionTypeRef.current;
-            sessionIdRef.current = null;
-            sessionModeRef.current = null;
-            sessionTypeRef.current = null;
-            finishPomodoroSession(
-              finishedSessionId,
-              finishedSessionMode ?? getPomodoroPersistenceMode()
-            )
-              .then(() => {
-                if (finishedSessionType === "POMODORO") {
-                  onPomodoroCompleted?.();
-                }
-              })
-              .catch(() => {});
-          }
+          void persistActiveSession("completed");
           return 0;
         }
         return prev - 1;
@@ -82,6 +77,10 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
         setSecondsLeft(MODE_MINUTES[mode] * 60);
       }
       setRunning(true);
+      setLastSavedStatus(null);
+      setLastSavedElapsedSeconds(null);
+      stopAfterStartRef.current = false;
+      const startToken = ++startTokenRef.current;
       const persistenceMode = getPomodoroPersistenceMode();
       try {
         const sessionType = MODE_TO_TYPE[mode];
@@ -90,25 +89,111 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
           type: sessionType,
           minutes: MODE_MINUTES[mode],
         }, persistenceMode);
-        sessionIdRef.current = session.id;
-        sessionModeRef.current = persistenceMode;
-        sessionTypeRef.current = sessionType;
+
+        if (startToken !== startTokenRef.current) {
+          void finishPomodoroSession(session.id, persistenceMode);
+          return;
+        }
+
+        activeSessionRef.current = {
+          id: session.id,
+          mode: persistenceMode,
+          type: sessionType,
+        };
+
+        if (!runningRef.current || stopAfterStartRef.current || pendingModeRef.current != null) {
+          stopAfterStartRef.current = false;
+          void persistActiveSession("partial");
+        }
       } catch (error) {
+        if (startToken !== startTokenRef.current) {
+          return;
+        }
+
         setRunning(false);
-        sessionModeRef.current = null;
-        sessionTypeRef.current = null;
+        activeSessionRef.current = null;
+        if (pendingModeRef.current != null) {
+          const nextMode = pendingModeRef.current;
+          pendingModeRef.current = null;
+          applyMode(nextMode);
+        }
         alert(error instanceof Error ? error.message : t("pomodoro.timer.alert.startError"));
       }
       return;
     }
 
     setRunning(false);
+    stopAfterStartRef.current = true;
+    void persistActiveSession("partial");
   }
 
   function selectMode(nextMode: Mode) {
-    if (running) return;
+    if (nextMode === mode) {
+      return;
+    }
+
+    if (running) {
+      pendingModeRef.current = nextMode;
+      setRunning(false);
+      stopAfterStartRef.current = true;
+      void persistActiveSession("partial");
+      return;
+    }
+    applyMode(nextMode);
+  }
+
+  function applyMode(nextMode: Mode) {
     setMode(nextMode);
     setSecondsLeft(MODE_MINUTES[nextMode] * 60);
+  }
+
+  async function persistActiveSession(outcome: "completed" | "partial") {
+    const activeSession = activeSessionRef.current;
+
+    if (activeSession == null) {
+      if (pendingModeRef.current != null) {
+        const nextMode = pendingModeRef.current;
+        pendingModeRef.current = null;
+        applyMode(nextMode);
+      } else if (outcome === "partial") {
+        setSecondsLeft(MODE_MINUTES[mode] * 60);
+      }
+      return;
+    }
+
+    activeSessionRef.current = null;
+
+    try {
+      const savedSession = await finishPomodoroSession(
+        activeSession.id,
+        activeSession.mode
+      );
+
+      setLastSavedStatus(savedSession.status ?? null);
+      setLastSavedElapsedSeconds(savedSession.elapsedSeconds ?? null);
+
+      if (
+        savedSession.status === "COMPLETED" &&
+        activeSession.type === "POMODORO"
+      ) {
+        onPomodoroCompleted?.();
+      }
+    } catch {
+      setLastSavedStatus(null);
+      setLastSavedElapsedSeconds(null);
+    } finally {
+      const nextMode = pendingModeRef.current;
+      pendingModeRef.current = null;
+
+      if (nextMode != null) {
+        applyMode(nextMode);
+        return;
+      }
+
+      if (outcome === "partial") {
+        setSecondsLeft(MODE_MINUTES[mode] * 60);
+      }
+    }
   }
 
   return (
@@ -134,6 +219,20 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       <div className={styles.hint}>
         {groupId ? t("pomodoro.timer.linked") : t("pomodoro.timer.unlinked")}
       </div>
+
+      {lastSavedStatus ? (
+        <div
+          className={`${styles.sessionStatus} ${
+            lastSavedStatus === "PARTIAL" ? styles.partial : styles.completed
+          }`}
+        >
+          {lastSavedStatus === "PARTIAL"
+            ? t("pomodoro.timer.saved.partial", {
+                time: formatMMSS(lastSavedElapsedSeconds ?? 0),
+              })
+            : t("pomodoro.timer.saved.completed")}
+        </div>
+      ) : null}
     </div>
   );
 }
