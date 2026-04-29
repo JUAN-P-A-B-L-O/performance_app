@@ -104,7 +104,27 @@ class SecurityConfigIntegrationTest {
                                 """.formatted(groupId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.pomodoroGroupId").value(groupId.toString()))
-                .andExpect(jsonPath("$.type").value("POMODORO"));
+                .andExpect(jsonPath("$.type").value("POMODORO"))
+                .andExpect(jsonPath("$.date").isNotEmpty());
+    }
+
+    @Test
+    void missingPomodoroGroupIdReturnsValidationErrorInsteadOfServerError() throws Exception {
+        UUID userId = UUID.randomUUID();
+        String accessToken = jwtTokenService.generateAccessToken(new AuthenticatedUser(userId, List.of("USER")));
+
+        mockMvc.perform(post("/pomodoros/start")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "minutes": 25,
+                                  "type": "POMODORO"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("pomodoroGroupId"));
     }
 
     private static UserEntity userEntity(UUID userId) throws ReflectiveOperationException {

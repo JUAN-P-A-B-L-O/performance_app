@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class PomodoroEntityMapperTest {
 
@@ -23,7 +24,15 @@ class PomodoroEntityMapperTest {
         Instant finishedAt = Instant.parse("2026-04-28T12:25:00Z");
 
         PomodoroGroupEntity groupEntity = new PomodoroGroupEntity(groupId, "Focus", "Deep work", null);
-        PomodoroEntity entity = new PomodoroEntity(pomodoroId, 25, PomodoroType.POMODORO, groupEntity, null);
+        PomodoroEntity entity = new PomodoroEntity(
+                pomodoroId,
+                25,
+                PomodoroType.POMODORO,
+                groupEntity,
+                null,
+                createdAt,
+                finishedAt
+        );
         entity.set_createdAt(createdAt);
         entity.setFinishedAt(finishedAt);
 
@@ -33,5 +42,32 @@ class PomodoroEntityMapperTest {
         assertEquals(groupId, pomodoro.getPomodoroGroupId().value());
         assertEquals(createdAt, pomodoro.get_createdAt());
         assertEquals(finishedAt, pomodoro.get_finishedAt());
+    }
+
+    @Test
+    @DisplayName("toEntity preserves pomodoro ownership-independent fields before flush")
+    void toEntityPreservesPomodoroFields() {
+        UUID pomodoroId = UUID.randomUUID();
+        UUID groupId = UUID.randomUUID();
+        Instant createdAt = Instant.parse("2026-04-28T14:00:00Z");
+        Pomodoro domain = Pomodoro.from(
+                pomodoroId,
+                15,
+                PomodoroType.BREAK,
+                createdAt,
+                null,
+                groupId
+        );
+
+        PomodoroGroupEntity groupEntity = new PomodoroGroupEntity(groupId, "Break", "Quick reset", null);
+
+        PomodoroEntity entity = PomodoroEntityMapper.toEntity(domain, groupEntity, null);
+
+        assertEquals(pomodoroId, entity.getId());
+        assertEquals(15, entity.getMinutes());
+        assertEquals(PomodoroType.BREAK, entity.getType());
+        assertEquals(groupId, entity.getGroup().getId());
+        assertEquals(createdAt, entity.get_createdAt());
+        assertNull(entity.getFinishedAt());
     }
 }

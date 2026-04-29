@@ -48,13 +48,17 @@ public class PomodoroEntity {
             int minutes,
             PomodoroType type,
             PomodoroGroupEntity pomodoroGroupEntity,
-            UserEntity user
+            UserEntity user,
+            Instant createdAt,
+            Instant finishedAt
     ) {
         this.id = id;
         this.minutes = minutes;
         this.type = type;
         this.group = pomodoroGroupEntity;
         this.user = user;
+        this._createdAt = createdAt;
+        this.finishedAt = finishedAt;
     }
 
     // getters and setters

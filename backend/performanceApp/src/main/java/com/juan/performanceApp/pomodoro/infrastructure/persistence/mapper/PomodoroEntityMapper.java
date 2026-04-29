@@ -58,7 +58,13 @@ public class PomodoroEntityMapper {
         }
 
         PomodoroEntity entity = new PomodoroEntity(
-               domain.getId(), domain.getMinutes(),domain.getType(), groupEntity, userEntity
+               domain.getId(),
+               domain.getMinutes(),
+               domain.getType(),
+               groupEntity,
+               userEntity,
+               domain.get_createdAt(),
+               domain.get_finishedAt()
         );
 
         return entity;

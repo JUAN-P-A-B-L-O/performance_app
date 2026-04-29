@@ -13,7 +13,7 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     UUID id;
 
-    @Column
+    @Column(nullable = false)
     String name;
 
     @Column(nullable = false)
