@@ -29,13 +29,14 @@ public class ImplPomodoroGroupRepository implements IPomodoroGroupRepository {
     @Override
     public List<PomodoroGroup> findAll(UUID userId) {
         return PomodoroGroupEntityMapper
-                .toDomainList(pomodoroGroupJpaRepository.findVisibleGroups(userId));
+                .toDomainList(pomodoroGroupJpaRepository.findAllByUserIdOrderByNameAsc(userId));
     }
 
     @Override
     public PomodoroGroup save(PomodoroGroup pomodoroGroup, UUID userId){
         PomodoroGroupEntity groupEntity = PomodoroGroupEntityMapper.toEntity(pomodoroGroup);
-        UserEntity userEntity = userId == null ? null : userJpaRepository.getReferenceById(userId);
+        UserEntity userEntity = userJpaRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", userId));
         groupEntity.setUser(userEntity);
 
         PomodoroGroupEntity savedPomodoroGroupEntity = pomodoroGroupJpaRepository.save(groupEntity);
@@ -44,8 +45,8 @@ public class ImplPomodoroGroupRepository implements IPomodoroGroupRepository {
     }
 
     @Override
-    public PomodoroGroup findById(UUID id) {
-        PomodoroGroupEntity pomodoroGroupEntity =  pomodoroGroupJpaRepository.findById(id)
+    public PomodoroGroup findById(UUID id, UUID userId) {
+        PomodoroGroupEntity pomodoroGroupEntity =  pomodoroGroupJpaRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("PomodoroGroup", id));
 
         return PomodoroGroupEntityMapper.toDomain(pomodoroGroupEntity);

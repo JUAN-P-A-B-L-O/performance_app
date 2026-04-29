@@ -11,12 +11,10 @@ import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroJ
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.mapper.PomodoroEntityMapper;
 import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 @Repository
@@ -37,8 +35,8 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
     }
 
     @Override
-    public List<Pomodoro> findAll() {
-        List<PomodoroEntity> pomodoroEntities = pomodoroJpaRepository.findAll();
+    public List<Pomodoro> findAll(UUID userId) {
+        List<PomodoroEntity> pomodoroEntities = pomodoroJpaRepository.findAllByUserId(userId);
 
         return PomodoroEntityMapper.toDomainList(pomodoroEntities);
     }
@@ -47,14 +45,11 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
     public Pomodoro save(Pomodoro pomodoro, UUID userId){
         UUID groupId = pomodoro.getPomodoroGroupId().value();
 
-        PomodoroGroupEntity groupRef = pomodoroGroupJpaRepository.findById(groupId)
+        PomodoroGroupEntity groupRef = pomodoroGroupJpaRepository.findByIdAndUserId(groupId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("PomodoroGroup", groupId));
 
-        if (groupRef.getUser() != null && !Objects.equals(groupRef.getUser().getId(), userId)) {
-            throw new AccessDeniedException("PomodoroGroup does not belong to the authenticated user");
-        }
-
-        UserEntity userEntity = userId == null ? null : userJpaRepository.getReferenceById(userId);
+        UserEntity userEntity = userJpaRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", userId));
         PomodoroEntity pomodoroEntity = PomodoroEntityMapper.toEntity(pomodoro, groupRef, userEntity);
         PomodoroEntity savedPomodoroEntity = pomodoroJpaRepository.save(pomodoroEntity);
 
@@ -62,8 +57,8 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
     }
 
     @Override
-    public Pomodoro findById(UUID id) {
-        PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findById(id)
+    public Pomodoro findById(UUID id, UUID userId) {
+        PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pomodoro", id));
 
         return PomodoroEntityMapper.toDomain(pomodoroEntity);
@@ -71,12 +66,8 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
 
     @Override
     public Pomodoro finish(UUID id, UUID userId) {
-        PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findById(id)
+        PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pomodoro", id));
-
-        if (pomodoroEntity.getUser() != null && !Objects.equals(pomodoroEntity.getUser().getId(), userId)) {
-            throw new AccessDeniedException("Pomodoro does not belong to the authenticated user");
-        }
 
         pomodoroEntity.setFinishedAt(Instant.now());
 

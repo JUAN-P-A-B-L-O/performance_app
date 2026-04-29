@@ -20,7 +20,11 @@ public class UserService implements IUserService
 
     @Override
     public User findUserByEmail(String email) {
-        return userRepository.findByEmail(email);
+        if (email == null) {
+            return null;
+        }
+
+        return userRepository.findByEmail(email.trim().toLowerCase());
     }
 
     @Override

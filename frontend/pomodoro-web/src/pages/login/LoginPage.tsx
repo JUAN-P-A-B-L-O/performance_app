@@ -1,7 +1,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { AuthServiceError, login } from "@/services/authService";
-import { getAuth, setAuth } from "@/services/authStorage";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./LoginPage.module.scss";
 
@@ -36,11 +36,11 @@ function getPasswordError(password: string, t: (key: string) => string) {
 export function LoginPage() {
   const navigate = useNavigate();
   const { t } = useI18n();
+  const { auth, saveAuth } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const auth = getAuth();
 
   const emailError = useMemo(() => getEmailError(email, t), [email, t]);
   const passwordError = useMemo(() => getPasswordError(password, t), [password, t]);
@@ -59,8 +59,8 @@ export function LoginPage() {
 
     try {
       const payload = await login(email, password);
-      setAuth(payload);
-      navigate("/", { replace: true });
+      saveAuth(payload);
+      navigate("/pomodoro", { replace: true });
     } catch (error) {
       if (error instanceof AuthServiceError && error.code === "INVALID_CREDENTIALS") {
         setSubmitError(t("login.errors.invalidCredentials"));
@@ -72,8 +72,8 @@ export function LoginPage() {
     }
   }
 
-  if (auth?.token) {
-    return <Navigate to="/" replace />;
+  if (auth != null) {
+    return <Navigate to="/pomodoro" replace />;
   }
 
   return (

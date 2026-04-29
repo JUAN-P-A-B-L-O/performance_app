@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./HomePage.module.scss";
 import { TimerCard } from "../../features/timer/TimerCard/TimeCard";
@@ -8,12 +9,11 @@ import {
   createPomodoroGroup,
   listPomodoroGroups,
   type PomodoroGroup,
-} from "@/api/pomodoroGroups.api";
-import { getAuth } from "@/services/authStorage";
+} from "@/services/pomodoroPersistence";
 
 export function HomePage() {
   const { t } = useI18n();
-  const auth = getAuth();
+  const { isAuthenticated } = useAuth();
   const [groupId, setGroupId] = useState<string | null>(null);
   const [groups, setGroups] = useState<PomodoroGroup[]>([]);
   const [groupError, setGroupError] = useState("");
@@ -63,7 +63,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [isAuthenticated, t]);
 
   async function handleCreateGroup(name: string) {
     const createdGroup = await createPomodoroGroup({
@@ -82,18 +82,18 @@ export function HomePage() {
         <div>
           <div className={styles.brand}>Focus Console</div>
           <p className={styles.subtitle}>
-            {auth?.token
+            {isAuthenticated
               ? t("pomodoro.header.synced")
               : t("pomodoro.header.signInHint")}
           </p>
         </div>
 
         <div className={styles.actions}>
-          <Link className={styles.pill} to={auth?.token ? "/pomodoro/analytics" : "/login"}>
+          <Link className={styles.pill} to={isAuthenticated ? "/pomodoro/analytics" : "/login"}>
             {t("pomodoro.header.report")}
           </Link>
-          <Link className={styles.pill} to={auth?.token ? "/" : "/login"}>
-            {auth?.token ? t("pomodoro.header.account") : t("pomodoro.header.signIn")}
+          <Link className={styles.pill} to={isAuthenticated ? "/" : "/login"}>
+            {isAuthenticated ? t("pomodoro.header.account") : t("pomodoro.header.signIn")}
           </Link>
         </div>
       </header>

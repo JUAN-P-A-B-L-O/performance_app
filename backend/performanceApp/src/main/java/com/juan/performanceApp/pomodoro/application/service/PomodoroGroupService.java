@@ -19,8 +19,8 @@ public class PomodoroGroupService {
         return pomodoroGroupRepository.findAll(userId);
     }
 
-    public PomodoroGroup findById(UUID id){
-        return pomodoroGroupRepository.findById(id);
+    public PomodoroGroup findById(UUID id, UUID userId){
+        return pomodoroGroupRepository.findById(id, userId);
     }
 
     public PomodoroGroup createPomodoroGroup(PomodoroGroup pomodoroGroup, UUID userId){

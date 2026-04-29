@@ -1,6 +1,7 @@
 package com.juan.performanceApp.auth.application.service.auth;
 
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -35,6 +36,6 @@ public class CurrentAuthenticatedUserProvider {
 
     public UUID requireUserId() {
         return currentUserId()
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in security context"));
+                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Authentication is required"));
     }
 }

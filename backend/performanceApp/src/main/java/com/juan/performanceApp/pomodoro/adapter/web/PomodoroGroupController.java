@@ -31,7 +31,7 @@ public class PomodoroGroupController {
     @GetMapping
     public ResponseEntity<List<PomodoGroupResponseDto>> findAll(){
         List<PomodoroGroup> pomodoroGroups = pomodoroGroupService.findAll(
-                currentAuthenticatedUserProvider.currentUserId().orElse(null)
+                currentAuthenticatedUserProvider.requireUserId()
         );
 
         return ResponseEntity
@@ -41,7 +41,10 @@ public class PomodoroGroupController {
 
     @GetMapping("/{id}")
     public ResponseEntity<PomodoGroupResponseDto> findById(@PathVariable UUID id) {
-        PomodoroGroup pomodoroGroup = pomodoroGroupService.findById(id);
+        PomodoroGroup pomodoroGroup = pomodoroGroupService.findById(
+                id,
+                currentAuthenticatedUserProvider.requireUserId()
+        );
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PomodoGroupDtoMapper.toDto(pomodoroGroup));
@@ -52,7 +55,7 @@ public class PomodoroGroupController {
         PomodoroGroup createdPomodoroGroup = pomodoroGroupService
                 .createPomodoroGroup(
                         PomodoGroupDtoMapper.toDomain(createPomodoroGroupDto),
-                        currentAuthenticatedUserProvider.currentUserId().orElse(null)
+                        currentAuthenticatedUserProvider.requireUserId()
                 );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(PomodoGroupDtoMapper.toDto(createdPomodoroGroup));

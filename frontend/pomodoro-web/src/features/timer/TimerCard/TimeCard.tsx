@@ -3,7 +3,12 @@ import { useI18n } from "@/i18n/useI18n";
 import styles from "./TimerCard.module.scss";
 import { MODE_MINUTES, MODE_TO_TYPE, formatMMSS } from "../../../domain/pomodoro/timer/timerMachine";
 import type { Mode } from "../../../domain/pomodoro/timer/timerMachine";
-import { finishPomodoro, startPomodoro } from "../../../api/pomodoros.api";
+import {
+  finishPomodoroSession,
+  getPomodoroPersistenceMode,
+  startPomodoroSession,
+  type PomodoroPersistenceMode,
+} from "@/services/pomodoroPersistence";
 
 type Props = {
   groupId: string | null;
@@ -15,6 +20,7 @@ export function TimerCard({ groupId }: Props) {
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(MODE_MINUTES.pomodoro * 60);
   const sessionIdRef = useRef<string | null>(null);
+  const sessionModeRef = useRef<PomodoroPersistenceMode | null>(null);
 
   const theme = useMemo(() => (mode === "pomodoro" ? "pomodoro" : mode), [mode]);
 
@@ -37,8 +43,13 @@ export function TimerCard({ groupId }: Props) {
           setRunning(false);
           if (sessionIdRef.current) {
             const finishedSessionId = sessionIdRef.current;
+            const finishedSessionMode = sessionModeRef.current;
             sessionIdRef.current = null;
-            finishPomodoro(finishedSessionId).catch(() => {});
+            sessionModeRef.current = null;
+            finishPomodoroSession(
+              finishedSessionId,
+              finishedSessionMode ?? getPomodoroPersistenceMode()
+            ).catch(() => {});
           }
           return 0;
         }
@@ -60,15 +71,18 @@ export function TimerCard({ groupId }: Props) {
         setSecondsLeft(MODE_MINUTES[mode] * 60);
       }
       setRunning(true);
+      const persistenceMode = getPomodoroPersistenceMode();
       try {
-        const session = await startPomodoro({
+        const session = await startPomodoroSession({
           pomodoroGroupId: groupId,
           type: MODE_TO_TYPE[mode],
           minutes: MODE_MINUTES[mode],
-        });
+        }, persistenceMode);
         sessionIdRef.current = session.id;
+        sessionModeRef.current = persistenceMode;
       } catch {
         setRunning(false);
+        sessionModeRef.current = null;
         alert(t("pomodoro.timer.alert.startError"));
       }
       return;

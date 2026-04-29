@@ -8,11 +8,11 @@ import java.util.UUID;
 
 public interface IPomodoroRepository {
 
-    public List<Pomodoro> findAll();
+    public List<Pomodoro> findAll(UUID userId);
 
     public Pomodoro save(Pomodoro pomodoro, UUID userId);
 
-    public Pomodoro findById(UUID id);
+    public Pomodoro findById(UUID id, UUID userId);
 
     public Pomodoro finish(UUID id, UUID userId);
 

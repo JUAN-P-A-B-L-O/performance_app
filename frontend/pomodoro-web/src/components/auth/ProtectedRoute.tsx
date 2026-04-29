@@ -1,15 +1,15 @@
 import { Navigate } from "react-router-dom";
 import type { ReactNode } from "react";
-import { getAuth } from "@/services/authStorage";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 type ProtectedRouteProps = {
   children: ReactNode;
 };
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const auth = getAuth();
+  const { isAuthenticated } = useAuth();
 
-  if (!auth?.token) {
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 

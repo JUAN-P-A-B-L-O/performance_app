@@ -1,16 +1,16 @@
 import { Link, useNavigate } from "react-router-dom";
-import { clearAuth, getAuth } from "@/services/authStorage";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./LandingPage.module.scss";
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const auth = getAuth();
+  const { auth, logout } = useAuth();
   const { t } = useI18n();
 
   function handleLogout() {
-    clearAuth();
-    navigate("/login", { replace: true });
+    logout();
+    navigate("/", { replace: true });
   }
 
   return (
@@ -29,7 +29,7 @@ export function LandingPage() {
           </Link>
         </div>
 
-        {auth?.token ? (
+        {auth != null ? (
           <div className={styles.footer}>
             <p className={styles.loggedText}>
               {t("landing.connectedAs", { email: auth.user.email })}

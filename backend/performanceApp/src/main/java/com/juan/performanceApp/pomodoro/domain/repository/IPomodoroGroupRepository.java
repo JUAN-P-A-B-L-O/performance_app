@@ -8,5 +8,5 @@ import java.util.UUID;
 public interface IPomodoroGroupRepository {
     public List<PomodoroGroup> findAll(UUID userId);
     public PomodoroGroup save(PomodoroGroup pomodoroGroup, UUID userId);
-    public PomodoroGroup findById(UUID id);
+    public PomodoroGroup findById(UUID id, UUID userId);
 }

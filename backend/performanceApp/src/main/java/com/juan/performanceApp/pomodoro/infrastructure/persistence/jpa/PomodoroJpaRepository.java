@@ -8,10 +8,27 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface PomodoroJpaRepository extends JpaRepository<PomodoroEntity, UUID> {
+    @Query("""
+            select p
+            from PomodoroEntity p
+            where p.user.id = :userId
+            order by p._createdAt desc
+            """)
+    List<PomodoroEntity> findAllByUserId(UUID userId);
+
+    @Query("""
+            select p
+            from PomodoroEntity p
+            where p.id = :id
+              and p.user.id = :userId
+            """)
+    Optional<PomodoroEntity> findByIdAndUserId(UUID id, UUID userId);
+
     @Query("""
             select p
             from PomodoroEntity p

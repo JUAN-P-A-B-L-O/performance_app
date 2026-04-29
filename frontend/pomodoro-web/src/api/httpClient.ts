@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getAuth } from "@/services/authStorage";
+import { clearAuth, getAuth } from "@/services/authStorage";
 
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8080",
@@ -18,3 +18,14 @@ http.interceptors.request.use((config) => {
 
   return config;
 });
+
+http.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      clearAuth();
+    }
+
+    return Promise.reject(error);
+  }
+);

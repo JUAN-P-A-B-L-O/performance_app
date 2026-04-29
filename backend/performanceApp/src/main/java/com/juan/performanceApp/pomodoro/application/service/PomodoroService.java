@@ -16,12 +16,12 @@ public class PomodoroService {
         this.pomodoroRepository = pomodoroRepository;
     }
 
-    public List<Pomodoro> findAll(){
-        return pomodoroRepository.findAll();
+    public List<Pomodoro> findAll(UUID userId){
+        return pomodoroRepository.findAll(userId);
     }
 
-    public Pomodoro findById(UUID id){
-        return pomodoroRepository.findById(id);
+    public Pomodoro findById(UUID id, UUID userId){
+        return pomodoroRepository.findById(id, userId);
     }
 
     public Pomodoro createPomodoro(Pomodoro pomodoro, UUID userId){

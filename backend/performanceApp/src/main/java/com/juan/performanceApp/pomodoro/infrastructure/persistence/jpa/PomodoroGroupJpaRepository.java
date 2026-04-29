@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -13,8 +14,16 @@ public interface PomodoroGroupJpaRepository extends JpaRepository<PomodoroGroupE
     @Query("""
             select g
             from PomodoroGroupEntity g
-            where (:userId is null and g.user is null) or g.user.id = :userId
+            where g.user.id = :userId
             order by g.name asc
             """)
-    List<PomodoroGroupEntity> findVisibleGroups(UUID userId);
+    List<PomodoroGroupEntity> findAllByUserIdOrderByNameAsc(UUID userId);
+
+    @Query("""
+            select g
+            from PomodoroGroupEntity g
+            where g.id = :id
+              and g.user.id = :userId
+            """)
+    Optional<PomodoroGroupEntity> findByIdAndUserId(UUID id, UUID userId);
 }
