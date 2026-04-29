@@ -31,4 +31,23 @@ class UserSignupDtoValidationTest {
 
         assertEquals(Set.of("email", "password"), invalidFields);
     }
+
+    @Test
+    void rejectsPasswordWithoutLetterOrNumber() {
+        UserSignupDto lettersOnlyDto = new UserSignupDto("user@example.com", "password");
+        UserSignupDto digitsOnlyDto = new UserSignupDto("user@example.com", "12345678");
+
+        Set<String> lettersOnlyInvalidFields = validator.validate(lettersOnlyDto)
+                .stream()
+                .map(violation -> violation.getPropertyPath().toString())
+                .collect(java.util.stream.Collectors.toSet());
+
+        Set<String> digitsOnlyInvalidFields = validator.validate(digitsOnlyDto)
+                .stream()
+                .map(violation -> violation.getPropertyPath().toString())
+                .collect(java.util.stream.Collectors.toSet());
+
+        assertEquals(Set.of("password"), lettersOnlyInvalidFields);
+        assertEquals(Set.of("password"), digitsOnlyInvalidFields);
+    }
 }

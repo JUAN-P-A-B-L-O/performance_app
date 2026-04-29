@@ -13,6 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class UserServiceTest {
 
@@ -42,6 +43,40 @@ class UserServiceTest {
         );
     }
 
+    @Test
+    void rejectsShortPasswordsBeforePersisting() {
+        InMemoryUserRepository repository = new InMemoryUserRepository();
+        UserService userService = new UserService(repository, passwordEncoder);
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> userService.createUser(User.newUser("User", "user@example.com", "short1"))
+        );
+
+        assertEquals("Password must be at least 8 characters long", error.getMessage());
+        assertEquals(0, repository.count());
+    }
+
+    @Test
+    void rejectsPasswordsWithoutLetterOrDigitBeforePersisting() {
+        InMemoryUserRepository repository = new InMemoryUserRepository();
+        UserService userService = new UserService(repository, passwordEncoder);
+
+        IllegalArgumentException lettersOnlyError = assertThrows(
+                IllegalArgumentException.class,
+                () -> userService.createUser(User.newUser("User", "letters@example.com", "password"))
+        );
+
+        IllegalArgumentException digitsOnlyError = assertThrows(
+                IllegalArgumentException.class,
+                () -> userService.createUser(User.newUser("User", "digits@example.com", "12345678"))
+        );
+
+        assertEquals("Password must contain at least one letter and one number", lettersOnlyError.getMessage());
+        assertEquals("Password must contain at least one letter and one number", digitsOnlyError.getMessage());
+        assertEquals(0, repository.count());
+    }
+
     private static final class InMemoryUserRepository implements UserRepositoryI {
         private final Map<String, User> usersByEmail = new HashMap<>();
 
@@ -54,6 +89,10 @@ class UserServiceTest {
         public User create(User user) {
             usersByEmail.put(user.getEmail(), user);
             return user;
+        }
+
+        private int count() {
+            return usersByEmail.size();
         }
     }
 }
