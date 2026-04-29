@@ -8,6 +8,8 @@ import com.juan.performanceApp.user.infrastructure.persistence.mappers.UserEntit
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
+import java.util.UUID;
+
 @Repository
 public class JpaUserRepository implements UserRepositoryI {
     final private UserJpaRepository userJpaRepository;
@@ -21,6 +23,13 @@ public class JpaUserRepository implements UserRepositoryI {
     @Override
     public User findByEmail(String email) {
         return userJpaRepository.findByEmail(email)
+                .map(userEntityMapper::toDomain)
+                .orElse(null);
+    }
+
+    @Override
+    public User findById(UUID id) {
+        return userJpaRepository.findById(id)
                 .map(userEntityMapper::toDomain)
                 .orElse(null);
     }

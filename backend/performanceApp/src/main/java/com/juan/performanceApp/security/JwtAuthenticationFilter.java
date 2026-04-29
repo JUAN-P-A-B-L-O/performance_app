@@ -48,6 +48,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         AuthenticatedUser user = tokenService.parse(token);
 
+        if (user == null) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         var authentication = new UsernamePasswordAuthenticationToken(
                 user.id(),
                 null,

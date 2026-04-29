@@ -1,31 +1,43 @@
 package com.juan.performanceApp.auth.adapter.web.controller;
 
+import com.juan.performanceApp.auth.adapter.web.dto.AuthenticatedUserResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.LoginResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserLoginDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
+import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
 import com.juan.performanceApp.auth.application.service.auth.LoginResult;
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimiter;
+import com.juan.performanceApp.user.application.service.UserService;
+import com.juan.performanceApp.user.domain.model.User;
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
     final private AuthService authService;
     final private SignupRateLimiter signupRateLimiter;
+    final private CurrentAuthenticatedUserProvider currentAuthenticatedUserProvider;
+    final private UserService userService;
 
-    public AuthController(AuthService authService, SignupRateLimiter signupRateLimiter){
+    public AuthController(
+            AuthService authService,
+            SignupRateLimiter signupRateLimiter,
+            CurrentAuthenticatedUserProvider currentAuthenticatedUserProvider,
+            UserService userService
+    ){
         this.authService = authService;
         this.signupRateLimiter = signupRateLimiter;
+        this.currentAuthenticatedUserProvider = currentAuthenticatedUserProvider;
+        this.userService = userService;
     }
 
     @PostMapping()
@@ -60,6 +72,17 @@ public class AuthController {
         );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(loginResponseDto);
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<AuthenticatedUserResponseDto> me() {
+        User user = userService.findUserById(currentAuthenticatedUserProvider.requireUserId());
+
+        return ResponseEntity.ok(new AuthenticatedUserResponseDto(
+                user.getId(),
+                user.getName(),
+                user.getEmail()
+        ));
     }
 
     private String resolveClientKey(HttpServletRequest request) {

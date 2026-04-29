@@ -1,14 +1,21 @@
 package com.juan.performanceApp.auth.adapter.web.controller;
 
+import com.juan.performanceApp.auth.adapter.web.dto.AuthenticatedUserResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.LoginResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
+import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
 import com.juan.performanceApp.auth.application.service.auth.LoginResult;
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimiter;
+import com.juan.performanceApp.user.application.service.UserService;
+import com.juan.performanceApp.user.domain.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.crypto.password.NoOpPasswordEncoder;
+
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -18,7 +25,12 @@ class AuthControllerTest {
     void signupUsesForwardedClientAddressAndReturnsCreatedResponse() {
         RecordingAuthService authService = new RecordingAuthService();
         RecordingSignupRateLimiter signupRateLimiter = new RecordingSignupRateLimiter();
-        AuthController controller = new AuthController(authService, signupRateLimiter);
+        AuthController controller = new AuthController(
+                authService,
+                signupRateLimiter,
+                new StubCurrentAuthenticatedUserProvider(),
+                emptyUserService()
+        );
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-Forwarded-For", "203.0.113.10, 70.41.3.18");
         request.setRemoteAddr("127.0.0.1");
@@ -40,13 +52,61 @@ class AuthControllerTest {
     void signupFallsBackToRemoteAddressWhenForwardedHeaderIsMissing() {
         RecordingAuthService authService = new RecordingAuthService();
         RecordingSignupRateLimiter signupRateLimiter = new RecordingSignupRateLimiter();
-        AuthController controller = new AuthController(authService, signupRateLimiter);
+        AuthController controller = new AuthController(
+                authService,
+                signupRateLimiter,
+                new StubCurrentAuthenticatedUserProvider(),
+                emptyUserService()
+        );
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("198.51.100.25");
 
         controller.signup(new UserSignupDto("user@example.com", "secret123"), request);
 
         assertEquals("198.51.100.25", signupRateLimiter.lastClientKey);
+    }
+
+    @Test
+    void meReturnsAuthenticatedUserProfile() {
+        UUID userId = UUID.randomUUID();
+        RecordingUserService userService = new RecordingUserService(
+                User.existing(userId, "Jane", "jane@example.com", "encoded123")
+        );
+        AuthController controller = new AuthController(
+                new RecordingAuthService(),
+                new RecordingSignupRateLimiter(),
+                new StubCurrentAuthenticatedUserProvider(userId),
+                userService
+        );
+
+        ResponseEntity<AuthenticatedUserResponseDto> response = controller.me();
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(userId, userService.lastRequestedUserId);
+        assertEquals(userId, response.getBody().id());
+        assertEquals("Jane", response.getBody().name());
+        assertEquals("jane@example.com", response.getBody().email());
+    }
+
+    private static UserService emptyUserService() {
+        return new RecordingUserService(null);
+    }
+
+    private static final class StubCurrentAuthenticatedUserProvider extends CurrentAuthenticatedUserProvider {
+        private final UUID userId;
+
+        private StubCurrentAuthenticatedUserProvider() {
+            this(UUID.randomUUID());
+        }
+
+        private StubCurrentAuthenticatedUserProvider(UUID userId) {
+            this.userId = userId;
+        }
+
+        @Override
+        public UUID requireUserId() {
+            return userId;
+        }
     }
 
     private static final class RecordingAuthService implements AuthService {
@@ -72,6 +132,45 @@ class AuthControllerTest {
         @Override
         public void checkLimit(String clientKey) {
             this.lastClientKey = clientKey;
+        }
+    }
+
+    private static final class RecordingUserService extends UserService {
+        private final User user;
+        private UUID lastRequestedUserId;
+
+        private RecordingUserService(User user) {
+            super(new InMemoryUserRepository(user), NoOpPasswordEncoder.getInstance());
+            this.user = user;
+        }
+
+        @Override
+        public User findUserById(UUID userId) {
+            this.lastRequestedUserId = userId;
+            return user;
+        }
+    }
+
+    private static final class InMemoryUserRepository implements com.juan.performanceApp.user.domain.repository.UserRepositoryI {
+        private final User user;
+
+        private InMemoryUserRepository(User user) {
+            this.user = user;
+        }
+
+        @Override
+        public User findByEmail(String email) {
+            return user;
+        }
+
+        @Override
+        public User findById(UUID id) {
+            return user;
+        }
+
+        @Override
+        public User create(User user) {
+            return user;
         }
     }
 }

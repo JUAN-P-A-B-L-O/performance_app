@@ -12,8 +12,6 @@ import {
 import { seedGymDataIfEmpty } from "../mocks/seed";
 import { ensureSeeded, read, write } from "./storage";
 
-ensureSeeded(seedGymDataIfEmpty);
-
 const USER_KEY = "gym:user";
 const EXERCISE_KEY = "gym:exercises";
 const PROGRAM_KEY = "gym:programs";
@@ -25,6 +23,7 @@ const RECOVERY_KEY = "gym:recovery";
 const GOAL_KEY = "gym:goals";
 
 function readList<T>(key: string) {
+  ensureStorageReady();
   const list = read<T[]>(key, []);
   return Array.isArray(list) ? list : [];
 }
@@ -48,8 +47,13 @@ function deleteFromList<T extends { id: string }>(key: string, id: string) {
   );
 }
 
+function ensureStorageReady() {
+  ensureSeeded(seedGymDataIfEmpty);
+}
+
 export const GymRepositoryMock = {
   async getUser() {
+    ensureStorageReady();
     return read<UserProfile>(USER_KEY, {
       id: "",
       name: "",
@@ -62,6 +66,7 @@ export const GymRepositoryMock = {
     });
   },
   async saveUser(user: UserProfile) {
+    ensureStorageReady();
     write(USER_KEY, user);
   },
   async listExercises() {

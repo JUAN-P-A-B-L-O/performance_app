@@ -2,10 +2,13 @@ package com.juan.performanceApp.user.application.service;
 
 import com.juan.performanceApp.user.domain.model.User;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
+import com.juan.performanceApp.pomodoro.domain.exception.ResourceNotFoundException;
 import com.juan.performanceApp.user.domain.repository.UserRepositoryI;
 import com.juan.performanceApp.user.domain.service.IUserService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.UUID;
 
 
 @Service
@@ -47,6 +50,16 @@ public class UserService implements IUserService
         User createdUser = userRepository.create(userToPersist);
 
         return createdUser;
+    }
+
+    public User findUserById(UUID userId) {
+        User user = userRepository.findById(userId);
+
+        if (user == null) {
+            throw new ResourceNotFoundException("User", userId);
+        }
+
+        return user;
     }
 
     private void validatePasswordStrength(String rawPassword) {

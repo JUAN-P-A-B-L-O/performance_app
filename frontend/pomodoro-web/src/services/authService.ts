@@ -1,6 +1,6 @@
 import axios from "axios";
 import { http } from "@/api/httpClient";
-import type { AuthPayload } from "./authStorage";
+import type { AuthPayload, AuthUser } from "./authStorage";
 
 export type AuthErrorCode =
   | "INVALID_CREDENTIALS"
@@ -22,6 +22,8 @@ type LoginResponse = {
   accessToken: string;
   accessTokenExpiresInSeconds: number;
 };
+
+type CurrentUserResponse = AuthUser;
 
 export async function login(email: string, password: string): Promise<AuthPayload> {
   try {
@@ -50,6 +52,17 @@ export async function signup(email: string, password: string): Promise<AuthPaylo
       400: { code: "VALIDATION_ERROR", message: "The submitted data is invalid." },
       409: { code: "EMAIL_ALREADY_IN_USE", message: "An account with this email already exists." },
       429: { code: "RATE_LIMITED", message: "Too many signup attempts. Please try again later." },
+    });
+  }
+}
+
+export async function getCurrentUser(): Promise<AuthUser> {
+  try {
+    const { data } = await http.get<CurrentUserResponse>("/auth/me");
+    return data;
+  } catch (error) {
+    throw mapAuthError(error, {
+      401: { code: "INVALID_CREDENTIALS", message: "Authentication required." },
     });
   }
 }

@@ -4,6 +4,7 @@ import type { AuthPayload } from "@/services/authStorage";
 export type AuthContextValue = {
   auth: AuthPayload | null;
   isAuthenticated: boolean;
+  isHydrating: boolean;
   saveAuth: (payload: AuthPayload) => void;
   logout: () => void;
 };

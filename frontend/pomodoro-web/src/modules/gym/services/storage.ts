@@ -1,9 +1,11 @@
+import { getAuth } from "@/services/authStorage";
+
 export function read<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") {
     return fallback;
   }
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = window.localStorage.getItem(resolveStorageKey(key));
     if (!raw) {
       return fallback;
     }
@@ -19,7 +21,7 @@ export function write<T>(key: string, value: T) {
     return;
   }
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    window.localStorage.setItem(resolveStorageKey(key), JSON.stringify(value));
   } catch (error) {
     console.error("Failed to write storage", error);
   }
@@ -29,9 +31,19 @@ export function ensureSeeded(seedFn: () => void) {
   if (typeof window === "undefined") {
     return;
   }
-  const marker = window.localStorage.getItem("gym:seeded");
+  const markerKey = resolveStorageKey("gym:seeded");
+  const marker = window.localStorage.getItem(markerKey);
   if (!marker) {
     seedFn();
-    window.localStorage.setItem("gym:seeded", "true");
+    window.localStorage.setItem(markerKey, "true");
   }
+}
+
+function resolveStorageKey(key: string) {
+  if (!key.startsWith("gym:")) {
+    return key;
+  }
+
+  const scope = getAuth()?.user.id || "anonymous";
+  return `gym:${scope}:${key.slice(4)}`;
 }

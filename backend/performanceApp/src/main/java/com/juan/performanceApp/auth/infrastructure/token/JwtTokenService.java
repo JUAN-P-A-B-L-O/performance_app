@@ -61,7 +61,8 @@ public class JwtTokenService implements TokenService {
     public Boolean valitadeToken(String token) {
         try {
             TokenPayload payload = readPayload(token);
-            return payload.exp() > Instant.now().getEpochSecond();
+            return payload.exp() > Instant.now().getEpochSecond()
+                    && "access".equals(payload.type());
         } catch (Exception error) {
             return false;
         }
@@ -71,6 +72,11 @@ public class JwtTokenService implements TokenService {
     public AuthenticatedUser parse(String token) {
         try {
             TokenPayload payload = readPayload(token);
+
+            if (!"access".equals(payload.type())) {
+                return null;
+            }
+
             return new AuthenticatedUser(UUID.fromString(payload.sub()), payload.roles());
         } catch (Exception error) {
             return null;
@@ -113,10 +119,11 @@ public class JwtTokenService implements TokenService {
 
         String sub = String.valueOf(payload.get("sub"));
         Number exp = (Number) payload.get("exp");
+        String type = String.valueOf(payload.get("type"));
         @SuppressWarnings("unchecked")
         List<String> roles = (List<String>) payload.getOrDefault("roles", List.of());
 
-        return new TokenPayload(sub, roles, exp.longValue());
+        return new TokenPayload(sub, roles, type, exp.longValue());
     }
 
     private String encodeJson(Map<String, Object> payload) throws Exception {
@@ -129,6 +136,6 @@ public class JwtTokenService implements TokenService {
         return URL_ENCODER.encodeToString(mac.doFinal(value.getBytes(StandardCharsets.UTF_8)));
     }
 
-    private record TokenPayload(String sub, List<String> roles, long exp) {
+    private record TokenPayload(String sub, List<String> roles, String type, long exp) {
     }
 }

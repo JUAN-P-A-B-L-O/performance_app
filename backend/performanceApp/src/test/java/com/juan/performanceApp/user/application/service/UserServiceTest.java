@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -83,6 +84,14 @@ class UserServiceTest {
         @Override
         public User findByEmail(String email) {
             return usersByEmail.get(email);
+        }
+
+        @Override
+        public User findById(UUID id) {
+            return usersByEmail.values().stream()
+                    .filter(user -> id.equals(user.getId()))
+                    .findFirst()
+                    .orElse(null);
         }
 
         @Override
