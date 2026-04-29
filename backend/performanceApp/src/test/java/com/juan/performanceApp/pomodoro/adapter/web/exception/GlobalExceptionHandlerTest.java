@@ -47,4 +47,17 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("SIGNUP_RATE_LIMITED", body.get("errorCode"));
     }
+
+    @Test
+    void mapsIllegalArgumentExceptionsToBadRequestResponse() {
+        ResponseEntity<?> response = handler.handleBadRequest(
+                new IllegalArgumentException("PomodoroGroupId cannot be null")
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("BAD_REQUEST", body.get("errorCode"));
+        assertEquals("PomodoroGroupId cannot be null", body.get("message"));
+    }
 }
