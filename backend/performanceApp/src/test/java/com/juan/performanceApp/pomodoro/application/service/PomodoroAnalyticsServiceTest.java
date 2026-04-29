@@ -98,6 +98,55 @@ class PomodoroAnalyticsServiceTest {
         assertEquals(expectedDate.plusDays(1).atStartOfDay(zoneId).toInstant(), repository.lastCompletedCountEndExclusive);
     }
 
+    @Test
+    @DisplayName("analytics uses elapsed minutes for partial sessions and ignores unfinished ones")
+    void getAnalyticsUsesElapsedMinutesForFinishedSessionsOnly() {
+        UUID userId = UUID.randomUUID();
+        UUID groupId = UUID.randomUUID();
+
+        Pomodoro partialSession = Pomodoro.from(
+                UUID.randomUUID(),
+                25,
+                PomodoroType.POMODORO,
+                Instant.parse("2026-04-28T12:00:00Z"),
+                Instant.parse("2026-04-28T12:05:00Z"),
+                groupId,
+                null,
+                null
+        );
+        Pomodoro unfinishedSession = Pomodoro.from(
+                UUID.randomUUID(),
+                25,
+                PomodoroType.POMODORO,
+                Instant.parse("2026-04-28T13:00:00Z"),
+                null,
+                groupId,
+                null,
+                null
+        );
+
+        PomodoroService pomodoroService = new PomodoroService(new StubPomodoroRepository(
+                List.of(partialSession, unfinishedSession),
+                List.of(partialSession, unfinishedSession)
+        ));
+        PomodoroAnalyticsService analyticsService = new PomodoroAnalyticsService(pomodoroService);
+
+        PomodoroAnalyticsService.Result result = analyticsService.getAnalytics(
+                userId,
+                LocalDate.parse("2026-04-28"),
+                LocalDate.parse("2026-04-28"),
+                PomodoroAnalyticsService.Grouping.DAY,
+                "UTC"
+        );
+
+        assertEquals(5, result.summary().totalFocusMinutes());
+        assertEquals(1, result.summary().totalSessions());
+        assertEquals(5, result.summary().todayFocusMinutes());
+        assertEquals(1, result.periods().size());
+        assertEquals(5, result.periods().get(0).focusMinutes());
+        assertEquals(1, result.periods().get(0).sessions());
+    }
+
     private static final class StubPomodoroRepository implements IPomodoroRepository {
         private final List<Pomodoro> rangePomodoros;
         private final List<Pomodoro> pomodorosUntilEnd;

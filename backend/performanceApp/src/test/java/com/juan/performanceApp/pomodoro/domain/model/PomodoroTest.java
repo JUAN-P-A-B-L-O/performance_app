@@ -60,4 +60,27 @@ public class PomodoroTest {
             assertEquals(PomodoroStatus.PARTIAL, pomodoro.getStatus());
     }
 
+    @Test
+    @DisplayName("legacy finished sessions derive tracking data when persisted fields are missing")
+    void legacyFinishedSessionDerivesTrackingData() {
+            UUID groupId = UUID.randomUUID();
+            Instant createdAt = Instant.parse("2026-04-28T12:00:00Z");
+            Instant finishedAt = createdAt.plusSeconds(5 * 60L);
+            Pomodoro pomodoro = Pomodoro.from(
+                    UUID.randomUUID(),
+                    25,
+                    PomodoroType.POMODORO,
+                    createdAt,
+                    finishedAt,
+                    groupId,
+                    null,
+                    null
+            );
+
+            assertTrue(pomodoro.isFinished());
+            assertEquals(5 * 60, pomodoro.getElapsedSecondsOrZero());
+            assertEquals(5, pomodoro.getElapsedMinutes());
+            assertEquals(PomodoroStatus.PARTIAL, pomodoro.getStatusOrDerived());
+    }
+
 }

@@ -44,6 +44,27 @@ class PomodoroControllerTest {
         assertEquals(null, response.getBody().status());
     }
 
+    @Test
+    void finishPomodoroReturnsTrackedCompletionFields() {
+        UUID userId = UUID.randomUUID();
+        UUID pomodoroId = UUID.randomUUID();
+        RecordingPomodoroRepository repository = new RecordingPomodoroRepository();
+        PomodoroController controller = new PomodoroController(
+                new PomodoroService(repository),
+                new StubCurrentAuthenticatedUserProvider(userId)
+        );
+
+        ResponseEntity<PomodoroResponseDto> response = controller.finishPomodoro(pomodoroId);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(pomodoroId, repository.lastFinishedPomodoroId);
+        assertEquals(userId, repository.lastFinishedUserId);
+        assertEquals(pomodoroId, response.getBody().id());
+        assertEquals(Instant.parse("2026-04-28T12:00:37Z"), response.getBody().finishedAt());
+        assertEquals(37, response.getBody().elapsedSeconds());
+        assertEquals(PomodoroStatus.PARTIAL, response.getBody().status());
+    }
+
     private static final class StubCurrentAuthenticatedUserProvider extends CurrentAuthenticatedUserProvider {
         private final UUID userId;
 
@@ -60,6 +81,8 @@ class PomodoroControllerTest {
     private static final class RecordingPomodoroRepository implements IPomodoroRepository {
         private UUID lastSavedUserId;
         private Pomodoro lastSavedPomodoro;
+        private UUID lastFinishedPomodoroId;
+        private UUID lastFinishedUserId;
 
         @Override
         public List<Pomodoro> findAll(UUID userId) {
@@ -89,6 +112,8 @@ class PomodoroControllerTest {
 
         @Override
         public Pomodoro finish(UUID id, UUID userId) {
+            this.lastFinishedPomodoroId = id;
+            this.lastFinishedUserId = userId;
             return Pomodoro.from(
                     id,
                     25,
