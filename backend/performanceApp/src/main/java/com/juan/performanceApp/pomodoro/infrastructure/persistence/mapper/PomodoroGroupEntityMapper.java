@@ -50,7 +50,7 @@ public class PomodoroGroupEntityMapper {
         }
 
         PomodoroGroupEntity entity = new PomodoroGroupEntity(
-                domain.getId(), domain.getName(), domain.getDescription()
+                domain.getId(), domain.getName(), domain.getDescription(), null
         );
 
         return entity;

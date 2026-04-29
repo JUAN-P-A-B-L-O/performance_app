@@ -22,8 +22,8 @@ class PomodoroEntityMapperTest {
         Instant createdAt = Instant.parse("2026-04-28T12:00:00Z");
         Instant finishedAt = Instant.parse("2026-04-28T12:25:00Z");
 
-        PomodoroGroupEntity groupEntity = new PomodoroGroupEntity(groupId, "Focus", "Deep work");
-        PomodoroEntity entity = new PomodoroEntity(pomodoroId, 25, PomodoroType.POMODORO, groupEntity);
+        PomodoroGroupEntity groupEntity = new PomodoroGroupEntity(groupId, "Focus", "Deep work", null);
+        PomodoroEntity entity = new PomodoroEntity(pomodoroId, 25, PomodoroType.POMODORO, groupEntity, null);
         entity.set_createdAt(createdAt);
         entity.setFinishedAt(finishedAt);
 

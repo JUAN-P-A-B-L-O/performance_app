@@ -36,7 +36,9 @@ export function TimerCard({ groupId }: Props) {
         if (prev <= 1) {
           setRunning(false);
           if (sessionIdRef.current) {
-            finishPomodoro(sessionIdRef.current).catch(() => {});
+            const finishedSessionId = sessionIdRef.current;
+            sessionIdRef.current = null;
+            finishPomodoro(finishedSessionId).catch(() => {});
           }
           return 0;
         }
@@ -54,6 +56,9 @@ export function TimerCard({ groupId }: Props) {
     }
 
     if (!running) {
+      if (secondsLeft === 0) {
+        setSecondsLeft(MODE_MINUTES[mode] * 60);
+      }
       setRunning(true);
       try {
         const session = await startPomodoro({

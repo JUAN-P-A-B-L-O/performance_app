@@ -3,6 +3,7 @@ package com.juan.performanceApp.pomodoro.infrastructure.persistence.mapper;
 import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroEntity;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroGroupEntity;
+import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 
 import java.util.Collections;
 import java.util.List;
@@ -47,13 +48,17 @@ public class PomodoroEntityMapper {
        Domain -> Entity
        ========================= */
 
-    public static PomodoroEntity toEntity(Pomodoro domain, PomodoroGroupEntity groupEntity) {
+    public static PomodoroEntity toEntity(
+            Pomodoro domain,
+            PomodoroGroupEntity groupEntity,
+            UserEntity userEntity
+    ) {
         if (domain == null) {
             return null;
         }
 
         PomodoroEntity entity = new PomodoroEntity(
-               domain.getId(), domain.getMinutes(),domain.getType(), groupEntity
+               domain.getId(), domain.getMinutes(),domain.getType(), groupEntity, userEntity
         );
 
         return entity;

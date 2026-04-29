@@ -3,7 +3,7 @@ package com.juan.performanceApp.user.application.service;
 import com.juan.performanceApp.user.domain.model.User;
 import com.juan.performanceApp.user.domain.repository.UserRepositoryI;
 import com.juan.performanceApp.user.domain.service.IUserService;
-import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 
@@ -11,19 +11,27 @@ import org.springframework.stereotype.Service;
 public class UserService implements IUserService
 {
     final private UserRepositoryI userRepository;
+    final private PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepositoryI userRepositoryI){
+    public UserService(UserRepositoryI userRepositoryI, PasswordEncoder passwordEncoder){
         this.userRepository = userRepositoryI;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     public User findUserByEmail(String email) {
-        return null;
+        return userRepository.findByEmail(email);
     }
 
     @Override
     public User createUser(User user) {
-        User createdUser = userRepository.create(user);
+        User userToPersist = User.newUser(
+                user.getName(),
+                user.getEmail(),
+                passwordEncoder.encode(user.getPasswordHash())
+        );
+
+        User createdUser = userRepository.create(userToPersist);
 
         return createdUser;
     }

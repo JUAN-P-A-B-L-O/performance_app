@@ -4,6 +4,7 @@ import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
 import com.juan.performanceApp.pomodoro.domain.repository.IPomodoroRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,7 +24,19 @@ public class PomodoroService {
         return pomodoroRepository.findById(id);
     }
 
-    public Pomodoro createPomodoro(Pomodoro pomodoro){
-        return pomodoroRepository.save(pomodoro);
+    public Pomodoro createPomodoro(Pomodoro pomodoro, UUID userId){
+        return pomodoroRepository.save(pomodoro, userId);
+    }
+
+    public Pomodoro finishPomodoro(UUID id, UUID userId) {
+        return pomodoroRepository.finish(id, userId);
+    }
+
+    public List<Pomodoro> findAllFocusByUserIdAndCreatedBetween(UUID userId, Instant startInclusive, Instant endExclusive) {
+        return pomodoroRepository.findAllFocusByUserIdAndCreatedBetween(userId, startInclusive, endExclusive);
+    }
+
+    public List<Pomodoro> findAllFocusByUserIdBefore(UUID userId, Instant endExclusive) {
+        return pomodoroRepository.findAllFocusByUserIdBefore(userId, endExclusive);
     }
 }

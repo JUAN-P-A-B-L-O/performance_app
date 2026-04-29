@@ -1,0 +1,113 @@
+package com.juan.performanceApp.pomodoro.application.service;
+
+import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
+import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
+import com.juan.performanceApp.pomodoro.domain.repository.IPomodoroRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class PomodoroAnalyticsServiceTest {
+
+    @Test
+    @DisplayName("analytics aggregates totals, streaks, and grouped periods for the authenticated user")
+    void getAnalyticsBuildsExpectedSummary() {
+        UUID userId = UUID.randomUUID();
+        UUID groupId = UUID.randomUUID();
+
+        Pomodoro rangeOne = Pomodoro.from(
+                UUID.randomUUID(),
+                25,
+                PomodoroType.POMODORO,
+                Instant.parse("2026-04-26T12:00:00Z"),
+                Instant.parse("2026-04-26T12:25:00Z"),
+                groupId
+        );
+        Pomodoro rangeTwo = Pomodoro.from(
+                UUID.randomUUID(),
+                30,
+                PomodoroType.POMODORO,
+                Instant.parse("2026-04-27T12:00:00Z"),
+                Instant.parse("2026-04-27T12:30:00Z"),
+                groupId
+        );
+        Pomodoro rangeThree = Pomodoro.from(
+                UUID.randomUUID(),
+                20,
+                PomodoroType.POMODORO,
+                Instant.parse("2026-04-28T12:00:00Z"),
+                Instant.parse("2026-04-28T12:20:00Z"),
+                groupId
+        );
+
+        PomodoroService pomodoroService = new PomodoroService(new StubPomodoroRepository(
+                List.of(rangeOne, rangeTwo, rangeThree),
+                List.of(rangeOne, rangeTwo, rangeThree)
+        ));
+        PomodoroAnalyticsService analyticsService = new PomodoroAnalyticsService(pomodoroService);
+
+        PomodoroAnalyticsService.Result result = analyticsService.getAnalytics(
+                userId,
+                LocalDate.parse("2026-04-26"),
+                LocalDate.parse("2026-04-28"),
+                PomodoroAnalyticsService.Grouping.DAY,
+                "UTC"
+        );
+
+        assertEquals(75, result.summary().totalFocusMinutes());
+        assertEquals(3, result.summary().totalSessions());
+        assertEquals(25.0, result.summary().averageFocusMinutes());
+        assertEquals(3, result.summary().activeDays());
+        assertEquals(3, result.summary().currentStreakDays());
+        assertEquals(3, result.summary().longestStreakDays());
+        assertEquals(20, result.summary().todayFocusMinutes());
+        assertEquals(3, result.periods().size());
+        assertEquals(30, result.insights().peakPeriodFocusMinutes());
+    }
+
+    private static final class StubPomodoroRepository implements IPomodoroRepository {
+        private final List<Pomodoro> rangePomodoros;
+        private final List<Pomodoro> pomodorosUntilEnd;
+
+        private StubPomodoroRepository(List<Pomodoro> rangePomodoros, List<Pomodoro> pomodorosUntilEnd) {
+            this.rangePomodoros = rangePomodoros;
+            this.pomodorosUntilEnd = pomodorosUntilEnd;
+        }
+
+        @Override
+        public List<Pomodoro> findAll() {
+            return List.of();
+        }
+
+        @Override
+        public Pomodoro save(Pomodoro pomodoro, UUID userId) {
+            return pomodoro;
+        }
+
+        @Override
+        public Pomodoro findById(UUID id) {
+            return null;
+        }
+
+        @Override
+        public Pomodoro finish(UUID id, UUID userId) {
+            return null;
+        }
+
+        @Override
+        public List<Pomodoro> findAllFocusByUserIdAndCreatedBetween(UUID userId, Instant startInclusive, Instant endExclusive) {
+            return rangePomodoros;
+        }
+
+        @Override
+        public List<Pomodoro> findAllFocusByUserIdBefore(UUID userId, Instant endExclusive) {
+            return pomodorosUntilEnd;
+        }
+    }
+}

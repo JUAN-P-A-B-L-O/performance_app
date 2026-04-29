@@ -1,70 +1,100 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./HomePage.module.scss";
 import { TimerCard } from "../../features/timer/TimerCard/TimeCard";
 import { CreateGroupModal } from "../../features/groups/CreateGroupModal";
-
-type PomodoroGroup = { id: string; name: string };
-
-// Fallback local (pra funcionar agora)
-const LS_KEY = "pomodoro_groups_v1";
-
-function loadGroups(): PomodoroGroup[] {
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw) as PomodoroGroup[];
-  } catch {
-    return [];
-  }
-}
-
-function saveGroups(groups: PomodoroGroup[]) {
-  localStorage.setItem(LS_KEY, JSON.stringify(groups));
-}
+import {
+  createPomodoroGroup,
+  listPomodoroGroups,
+  type PomodoroGroup,
+} from "@/api/pomodoroGroups.api";
+import { getAuth } from "@/services/authStorage";
 
 export function HomePage() {
   const { t } = useI18n();
+  const auth = getAuth();
   const [groupId, setGroupId] = useState<string | null>(null);
-
-  const [groups, setGroups] = useState<PomodoroGroup[]>(() => loadGroups());
+  const [groups, setGroups] = useState<PomodoroGroup[]>([]);
+  const [groupError, setGroupError] = useState("");
+  const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const selectedGroup = useMemo(
-    () => groups.find((g) => g.id === groupId) ?? null,
+    () => groups.find((group) => group.id === groupId) ?? null,
     [groups, groupId]
   );
 
-  async function handleCreateGroup(name: string) {
-    const newGroup: PomodoroGroup = {
-      id: crypto.randomUUID(),
-      name,
-    };
+  useEffect(() => {
+    let cancelled = false;
 
-    const next = [newGroup, ...groups];
-    setGroups(next);
-    saveGroups(next);
-    setGroupId(newGroup.id);
+    async function loadGroups() {
+      try {
+        setIsLoadingGroups(true);
+        setGroupError("");
+        const data = await listPomodoroGroups();
+
+        if (cancelled) {
+          return;
+        }
+
+        setGroups(data);
+        setGroupId((currentGroupId) => {
+          if (currentGroupId && data.some((group) => group.id === currentGroupId)) {
+            return currentGroupId;
+          }
+
+          return data[0]?.id ?? null;
+        });
+      } catch {
+        if (!cancelled) {
+          setGroups([]);
+          setGroupError(t("pomodoro.group.loadError"));
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingGroups(false);
+        }
+      }
+    }
+
+    void loadGroups();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  async function handleCreateGroup(name: string) {
+    const createdGroup = await createPomodoroGroup({
+      name,
+      description: name,
+    });
+
+    setGroups((currentGroups) => [createdGroup, ...currentGroups]);
+    setGroupId(createdGroup.id);
+    setGroupError("");
   }
 
   return (
     <div className={styles.container}>
       <header className={styles.topbar}>
-        <div className={styles.brand}>✅ Pomodoro</div>
+        <div>
+          <div className={styles.brand}>Focus Console</div>
+          <p className={styles.subtitle}>
+            {auth?.token
+              ? t("pomodoro.header.synced")
+              : t("pomodoro.header.signInHint")}
+          </p>
+        </div>
 
         <div className={styles.actions}>
-          <button className={styles.pill} type="button">
+          <Link className={styles.pill} to={auth?.token ? "/pomodoro/analytics" : "/login"}>
             {t("pomodoro.header.report")}
-          </button>
-          <button className={styles.pill} type="button">
-            {t("pomodoro.header.settings")}
-          </button>
-          <button className={styles.pill} type="button">
-            {t("pomodoro.header.signIn")}
-          </button>
-          <button className={styles.pill} type="button" aria-label={t("pomodoro.header.more")}>
-            ⋮
-          </button>
+          </Link>
+          <Link className={styles.pill} to={auth?.token ? "/" : "/login"}>
+            {auth?.token ? t("pomodoro.header.account") : t("pomodoro.header.signIn")}
+          </Link>
         </div>
       </header>
 
@@ -87,26 +117,26 @@ export function HomePage() {
           <select
             className={styles.select}
             value={groupId ?? ""}
-            onChange={(e) => setGroupId(e.target.value || null)}
+            onChange={(event) => setGroupId(event.target.value || null)}
+            disabled={isLoadingGroups}
           >
             <option value="">{t("pomodoro.group.none")}</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
               </option>
             ))}
           </select>
 
-          {selectedGroup && (
+          {groupError ? <div className={styles.selectedHint}>{groupError}</div> : null}
+
+          {selectedGroup ? (
             <div className={styles.selectedHint}>
               {t("pomodoro.group.selected", { name: selectedGroup.name })}
             </div>
-          )}
+          ) : null}
         </div>
       </section>
-
-      {/* Suas outras sections (Tasks etc.) continuam abaixo, sem mudar */}
-      {/* ... */}
 
       <CreateGroupModal
         isOpen={isCreateModalOpen}

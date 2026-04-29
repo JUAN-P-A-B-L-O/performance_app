@@ -1,5 +1,6 @@
 package com.juan.performanceApp.pomodoro.infrastructure.persistence.entity;
 
+import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import jakarta.persistence.*;
 
 import java.util.UUID;
@@ -17,14 +18,19 @@ public class PomodoroGroupEntity {
     @Column(nullable = false)
     String description;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    UserEntity user;
+
     public PomodoroGroupEntity(){
 
     }
 
-    public PomodoroGroupEntity(UUID id, String name, String description) {
+    public PomodoroGroupEntity(UUID id, String name, String description, UserEntity user) {
         this.id = id;
         this.name = name;
         this.description = description;
+        this.user = user;
     }
 
     public UUID getId() {
@@ -49,5 +55,13 @@ public class PomodoroGroupEntity {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public UserEntity getUser() {
+        return user;
+    }
+
+    public void setUser(UserEntity user) {
+        this.user = user;
     }
 }

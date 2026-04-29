@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { LanguageSelector } from "./components/LanguageSelector";
 import { GymRoutes } from "./modules/gym";
+import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
 import { HomePage } from "./pages/home/HomePage";
 import { LandingPage } from "./pages/landing/LandingPage";
 import { LoginPage } from "./pages/login/LoginPage";
@@ -13,6 +14,14 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/pomodoro/analytics"
+          element={
+            <ProtectedRoute>
+              <AnalyticsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/pomodoro" element={<HomePage />} />
         <Route
           path="/gym"

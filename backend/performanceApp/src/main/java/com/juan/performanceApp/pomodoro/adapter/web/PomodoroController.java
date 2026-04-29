@@ -1,12 +1,14 @@
 package com.juan.performanceApp.pomodoro.adapter.web;
 
 
+import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
 import com.juan.performanceApp.pomodoro.adapter.web.dto.CreatePomodoroDto;
 import com.juan.performanceApp.pomodoro.adapter.web.dto.PomodoGroupResponseDto;
 import com.juan.performanceApp.pomodoro.adapter.web.dto.PomodoroResponseDto;
 import com.juan.performanceApp.pomodoro.adapter.web.mapper.PomodoroDtoMapper;
 import com.juan.performanceApp.pomodoro.application.service.PomodoroService;
 import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,9 +20,14 @@ import java.util.UUID;
 @RequestMapping("/pomodoros")
 public class PomodoroController {
     PomodoroService pomodoroService;
+    CurrentAuthenticatedUserProvider currentAuthenticatedUserProvider;
 
-    public PomodoroController(PomodoroService pomodoroService) {
+    public PomodoroController(
+            PomodoroService pomodoroService,
+            CurrentAuthenticatedUserProvider currentAuthenticatedUserProvider
+    ) {
         this.pomodoroService = pomodoroService;
+        this.currentAuthenticatedUserProvider = currentAuthenticatedUserProvider;
     }
 
     @GetMapping()
@@ -40,10 +47,23 @@ public class PomodoroController {
     }
 
     @PostMapping("/start")
-    public ResponseEntity<PomodoroResponseDto> createPomodoro(@RequestBody CreatePomodoroDto createPomodoroDto){
+    public ResponseEntity<PomodoroResponseDto> createPomodoro(@RequestBody @Valid CreatePomodoroDto createPomodoroDto){
         Pomodoro createdPomodoro = pomodoroService
-                .createPomodoro(PomodoroDtoMapper.toDomain(createPomodoroDto));
+                .createPomodoro(
+                        PomodoroDtoMapper.toDomain(createPomodoroDto),
+                        currentAuthenticatedUserProvider.currentUserId().orElse(null)
+                );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(PomodoroDtoMapper.toDto(createdPomodoro));
+    }
+
+    @PostMapping("/{id}/finish")
+    public ResponseEntity<PomodoroResponseDto> finishPomodoro(@PathVariable UUID id) {
+        Pomodoro pomodoro = pomodoroService.finishPomodoro(
+                id,
+                currentAuthenticatedUserProvider.currentUserId().orElse(null)
+        );
+
+        return ResponseEntity.status(HttpStatus.OK).body(PomodoroDtoMapper.toDto(pomodoro));
     }
 }

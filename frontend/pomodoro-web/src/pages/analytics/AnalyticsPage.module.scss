@@ -1,0 +1,256 @@
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at top left, rgba(255, 198, 110, 0.28), transparent 34%),
+    radial-gradient(circle at right, rgba(255, 255, 255, 0.12), transparent 32%),
+    rgba(12, 16, 24, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.eyebrow,
+.panelEyebrow {
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 0.94;
+}
+
+.subtitle {
+  max-width: 52ch;
+  margin: 12px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.backLink,
+.filterButton,
+.filterActive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.92);
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.filterActive {
+  background: linear-gradient(135deg, #ff8458, #ffb36a);
+  color: #26140d;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.filters,
+.panel,
+.summaryCard,
+.insightCard,
+.emptyState,
+.loadingCard,
+.errorCard,
+.notice {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 14, 20, 0.72);
+  border-radius: 24px;
+}
+
+.filters {
+  margin-top: 20px;
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+}
+
+.filterGroup,
+.filterDates {
+  display: grid;
+  gap: 12px;
+}
+
+.filterPills {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filterField {
+  display: grid;
+  gap: 8px;
+}
+
+.filterLabel {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.filterField select,
+.filterField input {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.summaryGrid,
+.panelGrid,
+.insightsGrid {
+  margin-top: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.summaryGrid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.summaryCard,
+.insightCard {
+  padding: 18px;
+  display: grid;
+  gap: 8px;
+}
+
+.summaryCard p,
+.insightCard p,
+.panel h2,
+.emptyState h2 {
+  margin: 0;
+}
+
+.summaryCard strong,
+.insightCard strong,
+.panelMetric {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+}
+
+.summaryCard span,
+.insightCard span,
+.periodRow,
+.distributionValue,
+.distributionLabel,
+.notice,
+.loadingCard,
+.errorCard,
+.emptyState p {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.panel {
+  padding: 18px;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panelMetric {
+  font-weight: 700;
+}
+
+.trendChart {
+  width: 100%;
+  height: 180px;
+  margin-top: 18px;
+  padding: 12px 0;
+}
+
+.trendLine {
+  fill: none;
+  stroke: #ffb36a;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.periodList,
+.distributionList {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.periodRow,
+.distributionRow {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+}
+
+.periodRow {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.distributionRow {
+  grid-template-columns: 70px minmax(0, 1fr) 28px;
+}
+
+.distributionTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.distributionBar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff8458, #ffd36c);
+}
+
+.emptyState,
+.loadingCard,
+.errorCard,
+.notice {
+  margin-top: 20px;
+  padding: 20px;
+}
+
+@media (min-width: 800px) {
+  .page {
+    padding: 28px 24px 56px;
+  }
+
+  .hero {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .panelGrid {
+    grid-template-columns: 1.4fr 1fr;
+  }
+
+  .insightsGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .filterDates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

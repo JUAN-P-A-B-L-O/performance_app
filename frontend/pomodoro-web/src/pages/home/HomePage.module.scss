@@ -17,10 +17,18 @@
 
 .brand {
   font-weight: 800;
-  font-size: 1.125rem;
+  font-size: 1.35rem;
   display: flex;
   align-items: center;
   gap: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.92rem;
 }
 
 .actions {
@@ -42,6 +50,7 @@
   font-size: 13px;
   cursor: pointer;
   text-align: center;
+  text-decoration: none;
 
   &:hover {
     background: rgba(255, 255, 255, 0.18);

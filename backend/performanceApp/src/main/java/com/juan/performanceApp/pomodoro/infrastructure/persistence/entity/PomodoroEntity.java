@@ -2,12 +2,11 @@ package com.juan.performanceApp.pomodoro.infrastructure.persistence.entity;
 
 import com.juan.performanceApp.pomodoro.domain.model.PomodoroGroup;
 import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
+import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -29,6 +28,10 @@ public class PomodoroEntity {
     @JoinColumn(name = "group_id", nullable = true)
     private PomodoroGroupEntity group;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private UserEntity user;
+
     @CreationTimestamp
     private Instant _createdAt;
 
@@ -44,12 +47,14 @@ public class PomodoroEntity {
             UUID id,
             int minutes,
             PomodoroType type,
-            PomodoroGroupEntity pomodoroGroupEntity
+            PomodoroGroupEntity pomodoroGroupEntity,
+            UserEntity user
     ) {
         this.id = id;
         this.minutes = minutes;
         this.type = type;
         this.group = pomodoroGroupEntity;
+        this.user = user;
     }
 
     // getters and setters
@@ -84,6 +89,14 @@ public class PomodoroEntity {
 
     public void setGroup(PomodoroGroupEntity group) {
         this.group = group;
+    }
+
+    public UserEntity getUser() {
+        return user;
+    }
+
+    public void setUser(UserEntity user) {
+        this.user = user;
     }
 
     public Instant get_createdAt() {

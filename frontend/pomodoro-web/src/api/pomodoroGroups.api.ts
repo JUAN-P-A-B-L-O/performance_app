@@ -6,7 +6,7 @@ import { http } from "./httpClient";
 export type PomodoroGroup = {
   id: string;
   name: string;
-  createdAt?: string;
+  description: string;
 };
 
 /**
@@ -14,10 +14,12 @@ export type PomodoroGroup = {
  */
 export type CreatePomodoroGroupDTO = {
   name: string;
+  description: string;
 };
 
 export type UpdatePomodoroGroupDTO = {
   name: string;
+  description: string;
 };
 
 /**

@@ -1,12 +1,44 @@
 package com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa;
 
+import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Repository
 public interface PomodoroJpaRepository extends JpaRepository<PomodoroEntity, UUID> {
+    @Query("""
+            select p
+            from PomodoroEntity p
+            where p.user.id = :userId
+              and p.type = :type
+              and p._createdAt >= :startInclusive
+              and p._createdAt < :endExclusive
+            order by p._createdAt asc
+            """)
+    List<PomodoroEntity> findAllByUserIdAndTypeAndCreatedBetween(
+            UUID userId,
+            PomodoroType type,
+            Instant startInclusive,
+            Instant endExclusive
+    );
 
+    @Query("""
+            select p
+            from PomodoroEntity p
+            where p.user.id = :userId
+              and p.type = :type
+              and p._createdAt < :endExclusive
+            order by p._createdAt asc
+            """)
+    List<PomodoroEntity> findAllByUserIdAndTypeBefore(
+            UUID userId,
+            PomodoroType type,
+            Instant endExclusive
+    );
 }

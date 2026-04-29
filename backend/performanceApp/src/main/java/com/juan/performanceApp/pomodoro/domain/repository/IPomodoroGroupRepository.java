@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface IPomodoroGroupRepository {
-    public List<PomodoroGroup> findAll();
-    public PomodoroGroup save(PomodoroGroup pomodoroGroup);
+    public List<PomodoroGroup> findAll(UUID userId);
+    public PomodoroGroup save(PomodoroGroup pomodoroGroup, UUID userId);
     public PomodoroGroup findById(UUID id);
 }

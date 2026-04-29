@@ -18,7 +18,9 @@ public class JpaUserRepository implements UserRepositoryI {
 
     @Override
     public User findByEmail(String email) {
-        return null;
+        return userJpaRepository.findByEmail(email)
+                .map(userEntityMapper::toDomain)
+                .orElse(null);
     }
 
     @Override

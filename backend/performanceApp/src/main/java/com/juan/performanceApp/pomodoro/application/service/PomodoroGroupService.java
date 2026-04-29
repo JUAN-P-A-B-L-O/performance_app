@@ -15,17 +15,17 @@ public class PomodoroGroupService {
         this.pomodoroGroupRepository = pomodoroGroupRepository;
     }
 
-    public List<PomodoroGroup> findAll(){
-        return pomodoroGroupRepository.findAll();
+    public List<PomodoroGroup> findAll(UUID userId){
+        return pomodoroGroupRepository.findAll(userId);
     }
 
     public PomodoroGroup findById(UUID id){
         return pomodoroGroupRepository.findById(id);
     }
 
-    public PomodoroGroup createPomodoroGroup(PomodoroGroup pomodoroGroup){
+    public PomodoroGroup createPomodoroGroup(PomodoroGroup pomodoroGroup, UUID userId){
 
-        PomodoroGroup createdPomodoroGroup = pomodoroGroupRepository.save(pomodoroGroup);
+        PomodoroGroup createdPomodoroGroup = pomodoroGroupRepository.save(pomodoroGroup, userId);
 
         return createdPomodoroGroup;
     }

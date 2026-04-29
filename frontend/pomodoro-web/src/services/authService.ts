@@ -1,3 +1,5 @@
+import axios from "axios";
+import { http } from "@/api/httpClient";
 import type { AuthPayload } from "./authStorage";
 
 export type AuthErrorCode = "INVALID_CREDENTIALS" | "NETWORK_ERROR";
@@ -12,27 +14,27 @@ export class AuthServiceError extends Error {
 }
 
 export async function login(email: string, password: string): Promise<AuthPayload> {
-  const latency = 500 + Math.floor(Math.random() * 401);
-
-  await new Promise((resolve) => setTimeout(resolve, latency));
-
-  if (Math.random() < 0.1) {
-    throw new AuthServiceError("NETWORK_ERROR", "Erro de rede.");
-  }
-
-  // Mock rule: any password different from 123456 is invalid.
-  if (password !== "123456") {
-    throw new AuthServiceError("INVALID_CREDENTIALS", "Credenciais invalidas.");
-  }
-
   const normalizedEmail = email.trim().toLowerCase();
 
-  return {
-    token: "mock-jwt-token",
-    user: {
-      id: "user-1",
-      name: "Usuario Demo",
+  try {
+    const { data } = await http.post<{ accessToken: string }>("/auth", {
       email: normalizedEmail,
-    },
-  };
+      password,
+    });
+
+    return {
+      token: data.accessToken,
+      user: {
+        id: normalizedEmail,
+        name: normalizedEmail.split("@")[0] || normalizedEmail,
+        email: normalizedEmail,
+      },
+    };
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      throw new AuthServiceError("INVALID_CREDENTIALS", "Credenciais invalidas.");
+    }
+
+    throw new AuthServiceError("NETWORK_ERROR", "Erro de rede.");
+  }
 }
