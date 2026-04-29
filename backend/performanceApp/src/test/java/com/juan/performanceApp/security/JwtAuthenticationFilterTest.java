@@ -84,6 +84,24 @@ class JwtAuthenticationFilterTest {
         assertNotNull(authentication.getDetails());
     }
 
+    @Test
+    void skipsAuthenticationWhenValidatedTokenCannotBeParsed() throws ServletException, IOException {
+        RecordingTokenService tokenService = new RecordingTokenService();
+        tokenService.valid = true;
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(tokenService);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer valid-but-unparseable-token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        RecordingFilterChain chain = new RecordingFilterChain();
+
+        filter.doFilter(request, response, chain);
+
+        assertTrue(chain.invoked);
+        assertEquals("valid-but-unparseable-token", tokenService.lastValidatedToken);
+        assertEquals("valid-but-unparseable-token", tokenService.lastParsedToken);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
     private static final class RecordingFilterChain implements FilterChain {
         private boolean invoked;
 

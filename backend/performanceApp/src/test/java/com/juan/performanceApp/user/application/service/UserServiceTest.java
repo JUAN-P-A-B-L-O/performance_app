@@ -1,5 +1,6 @@
 package com.juan.performanceApp.user.application.service;
 
+import com.juan.performanceApp.pomodoro.domain.exception.ResourceNotFoundException;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import com.juan.performanceApp.user.domain.model.User;
 import com.juan.performanceApp.user.domain.repository.UserRepositoryI;
@@ -15,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class UserServiceTest {
 
@@ -78,6 +80,38 @@ class UserServiceTest {
         assertEquals(0, repository.count());
     }
 
+    @Test
+    void findsUsersByIdFromRepository() {
+        InMemoryUserRepository repository = new InMemoryUserRepository();
+        UserService userService = new UserService(repository, passwordEncoder);
+        User existingUser = User.existing(
+                UUID.randomUUID(),
+                "User",
+                "user@example.com",
+                "encoded-password"
+        );
+        repository.store(existingUser);
+
+        User foundUser = userService.findUserById(existingUser.getId());
+
+        assertSame(existingUser, foundUser);
+    }
+
+    @Test
+    void throwsWhenUserIdDoesNotExist() {
+        InMemoryUserRepository repository = new InMemoryUserRepository();
+        UserService userService = new UserService(repository, passwordEncoder);
+        UUID missingUserId = UUID.randomUUID();
+
+        ResourceNotFoundException error = assertThrows(
+                ResourceNotFoundException.class,
+                () -> userService.findUserById(missingUserId)
+        );
+
+        assertEquals("User", error.getResource());
+        assertEquals(missingUserId, error.getIdentifier());
+    }
+
     private static final class InMemoryUserRepository implements UserRepositoryI {
         private final Map<String, User> usersByEmail = new HashMap<>();
 
@@ -98,6 +132,10 @@ class UserServiceTest {
         public User create(User user) {
             usersByEmail.put(user.getEmail(), user);
             return user;
+        }
+
+        private void store(User user) {
+            usersByEmail.put(user.getEmail(), user);
         }
 
         private int count() {
