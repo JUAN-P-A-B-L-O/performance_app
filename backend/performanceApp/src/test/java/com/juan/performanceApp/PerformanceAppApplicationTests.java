@@ -1,5 +1,6 @@
 package com.juan.performanceApp;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroGroupJpaRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroJpaRepository;
 import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
@@ -35,6 +36,11 @@ class PerformanceAppApplicationTests {
 
 	@TestConfiguration
 	static class TestOverrides {
+
+		@Bean
+		ObjectMapper objectMapper() {
+			return new ObjectMapper();
+		}
 
 		@Bean
 		PomodoroJpaRepository pomodoroJpaRepository() {
