@@ -31,7 +31,7 @@ class JacksonConfigTest {
     @Test
     void backsOffWhenObjectMapperBeanAlreadyExists() {
         contextRunner
-                .withUserConfiguration(ExistingObjectMapperConfiguration.class)
+                .withBean("customObjectMapper", ObjectMapper.class, ObjectMapper::new)
                 .run(context -> {
                     assertThat(context).hasSingleBean(ObjectMapper.class);
                     assertThat(context.getBean(ObjectMapper.class))
@@ -46,15 +46,6 @@ class JacksonConfigTest {
         Jackson2ObjectMapperBuilder jackson2ObjectMapperBuilder() {
             return new Jackson2ObjectMapperBuilder()
                     .featuresToEnable(MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES);
-        }
-    }
-
-    @Configuration(proxyBeanMethods = false)
-    static class ExistingObjectMapperConfiguration {
-
-        @Bean
-        ObjectMapper customObjectMapper() {
-            return new ObjectMapper();
         }
     }
 }
