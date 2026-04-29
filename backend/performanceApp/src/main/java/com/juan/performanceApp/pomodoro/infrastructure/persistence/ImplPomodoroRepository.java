@@ -96,4 +96,14 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
                 )
         );
     }
+
+    @Override
+    public long countCompletedFocusByUserIdAndFinishedBetween(UUID userId, Instant startInclusive, Instant endExclusive) {
+        return pomodoroJpaRepository.countCompletedByUserIdAndTypeAndFinishedBetween(
+                userId,
+                PomodoroType.POMODORO,
+                startInclusive,
+                endExclusive
+        );
+    }
 }

@@ -45,4 +45,16 @@ public class PomodoroAnalyticsController {
 
         return ResponseEntity.ok(analytics);
     }
+
+    @GetMapping("/completed-today-count")
+    public ResponseEntity<PomodoroAnalyticsService.CompletedTodayCount> getCompletedTodayCount(
+            @RequestParam(defaultValue = "UTC") String timezone
+    ) {
+        PomodoroAnalyticsService.CompletedTodayCount result = pomodoroAnalyticsService.getCompletedTodayCount(
+                currentAuthenticatedUserProvider.requireUserId(),
+                timezone
+        );
+
+        return ResponseEntity.ok(result);
+    }
 }

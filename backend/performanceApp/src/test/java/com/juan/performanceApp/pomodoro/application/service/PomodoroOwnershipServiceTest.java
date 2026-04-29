@@ -116,6 +116,11 @@ class PomodoroOwnershipServiceTest {
         public List<Pomodoro> findAllFocusByUserIdBefore(UUID userId, Instant endExclusive) {
             return List.of();
         }
+
+        @Override
+        public long countCompletedFocusByUserIdAndFinishedBetween(UUID userId, Instant startInclusive, Instant endExclusive) {
+            return 0;
+        }
     }
 
     private static final class RecordingPomodoroGroupRepository implements IPomodoroGroupRepository {

@@ -1,6 +1,7 @@
 package com.juan.performanceApp.user.application.service;
 
 import com.juan.performanceApp.user.domain.model.User;
+import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import com.juan.performanceApp.user.domain.repository.UserRepositoryI;
 import com.juan.performanceApp.user.domain.service.IUserService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class UserService implements IUserService
 {
+    private static final int MIN_PASSWORD_LENGTH = 8;
+
     final private UserRepositoryI userRepository;
     final private PasswordEncoder passwordEncoder;
 
@@ -29,6 +32,12 @@ public class UserService implements IUserService
 
     @Override
     public User createUser(User user) {
+        validatePasswordStrength(user.getPasswordHash());
+
+        if (findUserByEmail(user.getEmail()) != null) {
+            throw new EmailAlreadyInUseException();
+        }
+
         User userToPersist = User.newUser(
                 user.getName(),
                 user.getEmail(),
@@ -40,5 +49,21 @@ public class UserService implements IUserService
         return createdUser;
     }
 
+    private void validatePasswordStrength(String rawPassword) {
+        if (rawPassword == null || rawPassword.isBlank()) {
+            throw new IllegalArgumentException("Password must not be blank");
+        }
+
+        if (rawPassword.length() < MIN_PASSWORD_LENGTH) {
+            throw new IllegalArgumentException("Password must be at least 8 characters long");
+        }
+
+        boolean containsLetter = rawPassword.chars().anyMatch(Character::isLetter);
+        boolean containsDigit = rawPassword.chars().anyMatch(Character::isDigit);
+
+        if (!containsLetter || !containsDigit) {
+            throw new IllegalArgumentException("Password must contain at least one letter and one number");
+        }
+    }
 
 }

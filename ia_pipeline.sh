@@ -41,10 +41,11 @@ GIT_ADD_SAFE() {
     ':!workspace/error_focus.txt'
 }
 
+
 CHECK_TOKEN_LIMIT() {
   local LOG_FILE="$1"
 
-  if grep -qiE "5h limit|weekly limit|rate limit|quota|tokens.*left|usage limit|limit reached|exceeded" "$LOG_FILE"; then
+  if grep -qiE "rate limit exceeded|usage limit reached|quota exceeded|insufficient quota|you have reached your usage limit|request limit exceeded|too many requests" "$LOG_FILE"; then
     echo "🚫 Token/rate limit detected in $LOG_FILE"
     return 0
   fi

@@ -1,7 +1,9 @@
 package com.juan.performanceApp.pomodoro.adapter.web.exception;
 
 import com.juan.performanceApp.auth.application.service.auth.InvalidCredentialsException;
+import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
 import com.juan.performanceApp.pomodoro.domain.exception.ResourceNotFoundException;
+import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -62,6 +64,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
                 "timestamp", Instant.now().toString(),
                 "errorCode", "INVALID_CREDENTIALS",
+                "message", ex.getMessage()
+        ));
+    }
+
+    @ExceptionHandler(EmailAlreadyInUseException.class)
+    public ResponseEntity<?> handle(EmailAlreadyInUseException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "errorCode", "EMAIL_ALREADY_IN_USE",
+                "message", ex.getMessage()
+        ));
+    }
+
+    @ExceptionHandler(SignupRateLimitExceededException.class)
+    public ResponseEntity<?> handle(SignupRateLimitExceededException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "errorCode", "SIGNUP_RATE_LIMITED",
                 "message", ex.getMessage()
         ));
     }

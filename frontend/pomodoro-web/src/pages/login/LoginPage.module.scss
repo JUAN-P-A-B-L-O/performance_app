@@ -74,6 +74,18 @@
   cursor: not-allowed;
 }
 
+.linkRow {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 @media (min-width: 540px) {
   .page {
     padding: 24px;

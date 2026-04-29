@@ -33,15 +33,46 @@ public class JwtAuthService implements AuthService {
             throw new InvalidCredentialsException();
         }
 
+        return buildLoginResult(user);
+    }
+
+    @Override
+    public LoginResult signup(String email, String password) {
+        User createdUser = userService.createUser(
+                User.newUser(
+                        deriveDisplayName(email),
+                        email,
+                        password
+                )
+        );
+
+        return buildLoginResult(createdUser);
+    }
+
+    private LoginResult buildLoginResult(User user) {
         AuthenticatedUser authenticatedUser = new AuthenticatedUser(user.getId(), List.of("USER"));
 
-        LoginResult loginResult = new LoginResult(
+        return new LoginResult(
                 tokenService.generateAccessToken(authenticatedUser),
                 tokenService.getAccessTokenExpiresInSeconds(),
                 tokenService.generateRefreshToken(authenticatedUser),
                 tokenService.getRefreshTokenExpiresInSeconds()
         );
+    }
 
-        return loginResult;
+    private String deriveDisplayName(String email) {
+        if (email == null) {
+            return "user";
+        }
+
+        String normalizedEmail = email.trim().toLowerCase();
+        int separatorIndex = normalizedEmail.indexOf('@');
+
+        if (separatorIndex <= 0) {
+            return "user";
+        }
+
+        String localPart = normalizedEmail.substring(0, separatorIndex).trim();
+        return localPart.isBlank() ? "user" : localPart;
     }
 }

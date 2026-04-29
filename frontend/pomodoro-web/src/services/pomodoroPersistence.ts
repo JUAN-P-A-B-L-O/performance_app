@@ -6,6 +6,7 @@ import {
 } from "@/api/pomodoroGroups.api";
 import {
   finishPomodoro as finishPomodoroApi,
+  getCompletedTodayCount as getCompletedTodayCountApi,
   startPomodoro as startPomodoroApi,
   type StartPomodoroDTO,
 } from "@/api/pomodoros.api";
@@ -17,6 +18,16 @@ export type { PomodoroGroup } from "@/api/pomodoroGroups.api";
 
 const ANONYMOUS_GROUPS_KEY = "pomodoro.anonymous.groups.v1";
 const ANONYMOUS_SESSIONS_KEY = "pomodoro.anonymous.sessions.v1";
+
+export function getPomodoroTimezone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
+export function getCurrentPomodoroDateKey(
+  timezone: string = getPomodoroTimezone()
+) {
+  return formatDateKey(new Date(), timezone);
+}
 
 export function getPomodoroPersistenceMode(): PomodoroPersistenceMode {
   return getAuth() == null ? "anonymous" : "authenticated";
@@ -100,6 +111,26 @@ export async function finishPomodoroSession(
   return finishedSession;
 }
 
+export async function getCompletedPomodorosTodayCount(
+  mode: PomodoroPersistenceMode = getPomodoroPersistenceMode(),
+  timezone: string = getPomodoroTimezone()
+): Promise<number> {
+  if (mode === "authenticated") {
+    const result = await getCompletedTodayCountApi(timezone);
+    return result.count;
+  }
+
+  const today = getCurrentPomodoroDateKey(timezone);
+
+  return readAnonymousSessions().filter((session) => {
+    if (session.type !== "POMODORO" || session.finishedAt == null) {
+      return false;
+    }
+
+    return formatDateKey(session.finishedAt, timezone) === today;
+  }).length;
+}
+
 function createId() {
   return crypto.randomUUID();
 }
@@ -118,6 +149,35 @@ function readAnonymousSessions(): PomodoroSession[] {
 
 function writeAnonymousSessions(sessions: PomodoroSession[]) {
   writeCollection(ANONYMOUS_SESSIONS_KEY, sessions);
+}
+
+function formatDateKey(value: Date | string, timezone: string) {
+  const date = typeof value === "string" ? new Date(value) : value;
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  try {
+    return buildDateKey(date, timezone);
+  } catch {
+    return buildDateKey(date, "UTC");
+  }
+}
+
+function buildDateKey(date: Date, timezone: string) {
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const year = parts.find((part) => part.type === "year")?.value ?? "0000";
+  const month = parts.find((part) => part.type === "month")?.value ?? "00";
+  const day = parts.find((part) => part.type === "day")?.value ?? "00";
+
+  return `${year}-${month}-${day}`;
 }
 
 function readCollection<T>(key: string): T[] {

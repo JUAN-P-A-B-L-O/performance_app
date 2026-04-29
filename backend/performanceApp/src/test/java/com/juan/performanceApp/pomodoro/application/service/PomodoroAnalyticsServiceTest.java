@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -71,13 +72,41 @@ class PomodoroAnalyticsServiceTest {
         assertEquals(30, result.insights().peakPeriodFocusMinutes());
     }
 
+    @Test
+    @DisplayName("completed today count uses the requested timezone day boundaries")
+    void getCompletedTodayCountUsesRequestedTimezone() {
+        UUID userId = UUID.randomUUID();
+        String timezone = "America/Sao_Paulo";
+        ZoneId zoneId = ZoneId.of(timezone);
+        LocalDate expectedDate = LocalDate.now(zoneId);
+
+        StubPomodoroRepository repository = new StubPomodoroRepository(List.of(), List.of(), 4L);
+        PomodoroAnalyticsService analyticsService = new PomodoroAnalyticsService(new PomodoroService(repository));
+
+        PomodoroAnalyticsService.CompletedTodayCount result = analyticsService.getCompletedTodayCount(userId, timezone);
+
+        assertEquals(timezone, result.timezone());
+        assertEquals(expectedDate, result.date());
+        assertEquals(4L, result.count());
+        assertEquals(expectedDate.atStartOfDay(zoneId).toInstant(), repository.lastCompletedCountStartInclusive);
+        assertEquals(expectedDate.plusDays(1).atStartOfDay(zoneId).toInstant(), repository.lastCompletedCountEndExclusive);
+    }
+
     private static final class StubPomodoroRepository implements IPomodoroRepository {
         private final List<Pomodoro> rangePomodoros;
         private final List<Pomodoro> pomodorosUntilEnd;
+        private final long completedCount;
+        private Instant lastCompletedCountStartInclusive;
+        private Instant lastCompletedCountEndExclusive;
 
         private StubPomodoroRepository(List<Pomodoro> rangePomodoros, List<Pomodoro> pomodorosUntilEnd) {
+            this(rangePomodoros, pomodorosUntilEnd, 0L);
+        }
+
+        private StubPomodoroRepository(List<Pomodoro> rangePomodoros, List<Pomodoro> pomodorosUntilEnd, long completedCount) {
             this.rangePomodoros = rangePomodoros;
             this.pomodorosUntilEnd = pomodorosUntilEnd;
+            this.completedCount = completedCount;
         }
 
         @Override
@@ -108,6 +137,13 @@ class PomodoroAnalyticsServiceTest {
         @Override
         public List<Pomodoro> findAllFocusByUserIdBefore(UUID userId, Instant endExclusive) {
             return pomodorosUntilEnd;
+        }
+
+        @Override
+        public long countCompletedFocusByUserIdAndFinishedBetween(UUID userId, Instant startInclusive, Instant endExclusive) {
+            this.lastCompletedCountStartInclusive = startInclusive;
+            this.lastCompletedCountEndExclusive = endExclusive;
+            return completedCount;
         }
     }
 }

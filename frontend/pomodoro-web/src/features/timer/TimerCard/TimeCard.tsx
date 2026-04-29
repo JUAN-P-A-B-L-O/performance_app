@@ -3,6 +3,7 @@ import { useI18n } from "@/i18n/useI18n";
 import styles from "./TimerCard.module.scss";
 import { MODE_MINUTES, MODE_TO_TYPE, formatMMSS } from "../../../domain/pomodoro/timer/timerMachine";
 import type { Mode } from "../../../domain/pomodoro/timer/timerMachine";
+import type { PomodoroType } from "@/domain/pomodoro/pomodoroTypes";
 import {
   finishPomodoroSession,
   getPomodoroPersistenceMode,
@@ -12,15 +13,17 @@ import {
 
 type Props = {
   groupId: string | null;
+  onPomodoroCompleted?: () => void;
 };
 
-export function TimerCard({ groupId }: Props) {
+export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>("pomodoro");
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(MODE_MINUTES.pomodoro * 60);
   const sessionIdRef = useRef<string | null>(null);
   const sessionModeRef = useRef<PomodoroPersistenceMode | null>(null);
+  const sessionTypeRef = useRef<PomodoroType | null>(null);
 
   const theme = useMemo(() => (mode === "pomodoro" ? "pomodoro" : mode), [mode]);
 
@@ -44,12 +47,20 @@ export function TimerCard({ groupId }: Props) {
           if (sessionIdRef.current) {
             const finishedSessionId = sessionIdRef.current;
             const finishedSessionMode = sessionModeRef.current;
+            const finishedSessionType = sessionTypeRef.current;
             sessionIdRef.current = null;
             sessionModeRef.current = null;
+            sessionTypeRef.current = null;
             finishPomodoroSession(
               finishedSessionId,
               finishedSessionMode ?? getPomodoroPersistenceMode()
-            ).catch(() => {});
+            )
+              .then(() => {
+                if (finishedSessionType === "POMODORO") {
+                  onPomodoroCompleted?.();
+                }
+              })
+              .catch(() => {});
           }
           return 0;
         }
@@ -58,7 +69,7 @@ export function TimerCard({ groupId }: Props) {
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [running]);
+  }, [onPomodoroCompleted, running]);
 
   async function handleToggle() {
     if (!groupId) {
@@ -73,16 +84,19 @@ export function TimerCard({ groupId }: Props) {
       setRunning(true);
       const persistenceMode = getPomodoroPersistenceMode();
       try {
+        const sessionType = MODE_TO_TYPE[mode];
         const session = await startPomodoroSession({
           pomodoroGroupId: groupId,
-          type: MODE_TO_TYPE[mode],
+          type: sessionType,
           minutes: MODE_MINUTES[mode],
         }, persistenceMode);
         sessionIdRef.current = session.id;
         sessionModeRef.current = persistenceMode;
+        sessionTypeRef.current = sessionType;
       } catch {
         setRunning(false);
         sessionModeRef.current = null;
+        sessionTypeRef.current = null;
         alert(t("pomodoro.timer.alert.startError"));
       }
       return;

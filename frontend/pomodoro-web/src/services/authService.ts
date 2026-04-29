@@ -2,7 +2,12 @@ import axios from "axios";
 import { http } from "@/api/httpClient";
 import type { AuthPayload } from "./authStorage";
 
-export type AuthErrorCode = "INVALID_CREDENTIALS" | "NETWORK_ERROR";
+export type AuthErrorCode =
+  | "INVALID_CREDENTIALS"
+  | "EMAIL_ALREADY_IN_USE"
+  | "VALIDATION_ERROR"
+  | "RATE_LIMITED"
+  | "NETWORK_ERROR";
 
 export class AuthServiceError extends Error {
   code: AuthErrorCode;
@@ -19,32 +24,65 @@ type LoginResponse = {
 };
 
 export async function login(email: string, password: string): Promise<AuthPayload> {
-  const normalizedEmail = email.trim().toLowerCase();
-
   try {
-    const { data } = await http.post<LoginResponse>("/auth", {
+    const normalizedEmail = normalizeEmail(email);
+    const { data } = await http.post<LoginResponse>("/auth", { email: normalizedEmail, password });
+
+    return buildAuthPayload(normalizedEmail, data);
+  } catch (error) {
+    throw mapAuthError(error, {
+      401: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." },
+    });
+  }
+}
+
+export async function signup(email: string, password: string): Promise<AuthPayload> {
+  try {
+    const normalizedEmail = normalizeEmail(email);
+    const { data } = await http.post<LoginResponse>("/auth/signup", {
       email: normalizedEmail,
       password,
     });
 
-    return {
-      token: data.accessToken,
-      expiresAt: new Date(
-        Date.now() + data.accessTokenExpiresInSeconds * 1000
-      ).toISOString(),
-      user: {
-        id: readTokenSubject(data.accessToken) ?? normalizedEmail,
-        name: normalizedEmail.split("@")[0] || normalizedEmail,
-        email: normalizedEmail,
-      },
-    };
+    return buildAuthPayload(normalizedEmail, data);
   } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
-      throw new AuthServiceError("INVALID_CREDENTIALS", "Credenciais invalidas.");
-    }
-
-    throw new AuthServiceError("NETWORK_ERROR", "Erro de rede.");
+    throw mapAuthError(error, {
+      400: { code: "VALIDATION_ERROR", message: "The submitted data is invalid." },
+      409: { code: "EMAIL_ALREADY_IN_USE", message: "An account with this email already exists." },
+      429: { code: "RATE_LIMITED", message: "Too many signup attempts. Please try again later." },
+    });
   }
+}
+
+function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
+}
+
+function buildAuthPayload(email: string, response: LoginResponse): AuthPayload {
+  return {
+    token: response.accessToken,
+    expiresAt: new Date(Date.now() + response.accessTokenExpiresInSeconds * 1000).toISOString(),
+    user: {
+      id: readTokenSubject(response.accessToken) ?? email,
+      name: email.split("@")[0] || email,
+      email,
+    },
+  };
+}
+
+function mapAuthError(
+  error: unknown,
+  statusMap: Partial<Record<number, { code: AuthErrorCode; message: string }>>
+) {
+  if (axios.isAxiosError(error)) {
+    const mappedError = error.response?.status != null ? statusMap[error.response.status] : undefined;
+
+    if (mappedError != null) {
+      return new AuthServiceError(mappedError.code, mappedError.message);
+    }
+  }
+
+  return new AuthServiceError("NETWORK_ERROR", "Network error.");
 }
 
 function readTokenSubject(token: string): string | null {

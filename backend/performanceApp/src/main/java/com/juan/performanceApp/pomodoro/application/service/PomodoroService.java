@@ -39,4 +39,8 @@ public class PomodoroService {
     public List<Pomodoro> findAllFocusByUserIdBefore(UUID userId, Instant endExclusive) {
         return pomodoroRepository.findAllFocusByUserIdBefore(userId, endExclusive);
     }
+
+    public long countCompletedFocusByUserIdAndFinishedBetween(UUID userId, Instant startInclusive, Instant endExclusive) {
+        return pomodoroRepository.countCompletedFocusByUserIdAndFinishedBetween(userId, startInclusive, endExclusive);
+    }
 }

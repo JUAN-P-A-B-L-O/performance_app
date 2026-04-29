@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/components/auth/useAuth";
 import { useI18n } from "@/i18n/useI18n";
@@ -7,6 +7,9 @@ import { TimerCard } from "../../features/timer/TimerCard/TimeCard";
 import { CreateGroupModal } from "../../features/groups/CreateGroupModal";
 import {
   createPomodoroGroup,
+  getCompletedPomodorosTodayCount,
+  getCurrentPomodoroDateKey,
+  getPomodoroTimezone,
   listPomodoroGroups,
   type PomodoroGroup,
 } from "@/services/pomodoroPersistence";
@@ -14,11 +17,14 @@ import {
 export function HomePage() {
   const { t } = useI18n();
   const { isAuthenticated } = useAuth();
+  const timezone = getPomodoroTimezone();
   const [groupId, setGroupId] = useState<string | null>(null);
   const [groups, setGroups] = useState<PomodoroGroup[]>([]);
   const [groupError, setGroupError] = useState("");
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [completedTodayCount, setCompletedTodayCount] = useState(0);
+  const currentDateKeyRef = useRef(getCurrentPomodoroDateKey(timezone));
 
   const selectedGroup = useMemo(
     () => groups.find((group) => group.id === groupId) ?? null,
@@ -65,6 +71,49 @@ export function HomePage() {
     };
   }, [isAuthenticated, t]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadCompletedTodayCount() {
+      try {
+        const count = await getCompletedPomodorosTodayCount(undefined, timezone);
+
+        if (!cancelled) {
+          currentDateKeyRef.current = getCurrentPomodoroDateKey(timezone);
+          setCompletedTodayCount(count);
+        }
+      } catch {
+        if (!cancelled) {
+          currentDateKeyRef.current = getCurrentPomodoroDateKey(timezone);
+          setCompletedTodayCount(0);
+        }
+      }
+    }
+
+    void loadCompletedTodayCount();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, timezone]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      const nextDateKey = getCurrentPomodoroDateKey(timezone);
+
+      if (nextDateKey === currentDateKeyRef.current) {
+        return;
+      }
+
+      currentDateKeyRef.current = nextDateKey;
+      void getCompletedPomodorosTodayCount(undefined, timezone)
+        .then((count) => setCompletedTodayCount(count))
+        .catch(() => setCompletedTodayCount(0));
+    }, 60_000);
+
+    return () => window.clearInterval(interval);
+  }, [timezone]);
+
   async function handleCreateGroup(name: string) {
     const createdGroup = await createPomodoroGroup({
       name,
@@ -74,6 +123,12 @@ export function HomePage() {
     setGroups((currentGroups) => [createdGroup, ...currentGroups]);
     setGroupId(createdGroup.id);
     setGroupError("");
+  }
+
+  function handlePomodoroCompleted() {
+    void getCompletedPomodorosTodayCount(undefined, timezone)
+      .then((count) => setCompletedTodayCount(count))
+      .catch(() => setCompletedTodayCount(0));
   }
 
   return (
@@ -98,7 +153,19 @@ export function HomePage() {
         </div>
       </header>
 
-      <TimerCard groupId={groupId} />
+      <section className={styles.summaryCard}>
+        <div>
+          <p className={styles.summaryLabel}>{t("pomodoro.summary.completedToday")}</p>
+          <p className={styles.summaryHint}>
+            {isAuthenticated
+              ? t("pomodoro.summary.completedTodayHint.authenticated")
+              : t("pomodoro.summary.completedTodayHint.anonymous")}
+          </p>
+        </div>
+        <div className={styles.summaryValue}>{completedTodayCount}</div>
+      </section>
+
+      <TimerCard groupId={groupId} onPomodoroCompleted={handlePomodoroCompleted} />
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>

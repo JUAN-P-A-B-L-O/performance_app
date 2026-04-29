@@ -1,9 +1,11 @@
 package com.juan.performanceApp.user.infrastructure.persistence.jpa;
 
 import com.juan.performanceApp.user.domain.model.User;
+import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import com.juan.performanceApp.user.domain.repository.UserRepositoryI;
 import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import com.juan.performanceApp.user.infrastructure.persistence.mappers.UserEntityMapper;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -27,9 +29,33 @@ public class JpaUserRepository implements UserRepositoryI {
     public User create(User user) {
         UserEntity userEntity = this.userEntityMapper.toEntity(user);
 
-        UserEntity savedUser = this.userJpaRepository.save(userEntity);
+        try {
+            UserEntity savedUser = this.userJpaRepository.save(userEntity);
 
-        return this.userEntityMapper
-                .toDomain(savedUser);
+            return this.userEntityMapper
+                    .toDomain(savedUser);
+        } catch (DataIntegrityViolationException error) {
+            if (isEmailConflict(error)) {
+                throw new EmailAlreadyInUseException(error);
+            }
+
+            throw error;
+        }
+    }
+
+    private boolean isEmailConflict(DataIntegrityViolationException error) {
+        Throwable current = error;
+
+        while (current != null) {
+            String message = current.getMessage();
+
+            if (message != null && message.toLowerCase().contains("uk_users_email")) {
+                return true;
+            }
+
+            current = current.getCause();
+        }
+
+        return false;
     }
 }

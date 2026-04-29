@@ -19,4 +19,6 @@ public interface IPomodoroRepository {
     public List<Pomodoro> findAllFocusByUserIdAndCreatedBetween(UUID userId, Instant startInclusive, Instant endExclusive);
 
     public List<Pomodoro> findAllFocusByUserIdBefore(UUID userId, Instant endExclusive);
+
+    public long countCompletedFocusByUserIdAndFinishedBetween(UUID userId, Instant startInclusive, Instant endExclusive);
 }

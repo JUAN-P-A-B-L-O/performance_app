@@ -1,5 +1,7 @@
 package com.juan.performanceApp.pomodoro.adapter.web.exception;
 
+import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
+import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,5 +26,25 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("AUTHENTICATION_REQUIRED", body.get("errorCode"));
         assertEquals("Authentication is required", body.get("message"));
+    }
+
+    @Test
+    void mapsDuplicateEmailToConflictResponse() {
+        ResponseEntity<?> response = handler.handle(new EmailAlreadyInUseException());
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("EMAIL_ALREADY_IN_USE", body.get("errorCode"));
+    }
+
+    @Test
+    void mapsSignupRateLimitToTooManyRequestsResponse() {
+        ResponseEntity<?> response = handler.handle(new SignupRateLimitExceededException());
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("SIGNUP_RATE_LIMITED", body.get("errorCode"));
     }
 }

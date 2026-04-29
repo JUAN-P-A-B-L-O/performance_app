@@ -1,5 +1,5 @@
 import { FormEvent, useMemo, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/components/auth/useAuth";
 import { AuthServiceError, login } from "@/services/authService";
 import { useI18n } from "@/i18n/useI18n";
@@ -119,6 +119,13 @@ export function LoginPage() {
             {isSubmitting ? t("login.submitting") : t("login.submit")}
           </button>
         </form>
+
+        <p className={styles.linkRow}>
+          {t("login.signupPrompt")}{" "}
+          <Link className={styles.link} to="/signup">
+            {t("login.signupLink")}
+          </Link>
+        </p>
       </section>
     </main>
   );

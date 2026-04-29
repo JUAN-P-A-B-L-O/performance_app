@@ -79,6 +79,21 @@ public class PomodoroAnalyticsService {
         );
     }
 
+    public CompletedTodayCount getCompletedTodayCount(UUID userId, String timezone) {
+        ZoneId zoneId = ZoneId.of(timezone);
+        LocalDate today = LocalDate.now(zoneId);
+        Instant startInclusive = today.atStartOfDay(zoneId).toInstant();
+        Instant endExclusive = today.plusDays(1).atStartOfDay(zoneId).toInstant();
+
+        long count = pomodoroService.countCompletedFocusByUserIdAndFinishedBetween(
+                userId,
+                startInclusive,
+                endExclusive
+        );
+
+        return new CompletedTodayCount(timezone, today, count);
+    }
+
     public enum Grouping {
         DAY,
         WEEK,
@@ -110,6 +125,13 @@ public class PomodoroAnalyticsService {
             List<Period> periods,
             List<WeekdayDistribution> weekdayDistribution,
             Insights insights
+    ) {
+    }
+
+    public record CompletedTodayCount(
+            String timezone,
+            LocalDate date,
+            long count
     ) {
     }
 

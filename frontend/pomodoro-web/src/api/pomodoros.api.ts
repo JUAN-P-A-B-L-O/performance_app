@@ -54,6 +54,12 @@ export type PomodoroAnalytics = {
   };
 };
 
+export type CompletedTodayCount = {
+  timezone: string;
+  date: string;
+  count: number;
+};
+
 export type StartPomodoroDTO = {
   pomodoroGroupId: string;
   type: PomodoroType;
@@ -95,6 +101,19 @@ export async function getPomodoroAnalytics(
   const { data } = await http.get<PomodoroAnalytics>("/pomodoros/analytics", {
     params: filters,
   });
+  return data;
+}
+
+export async function getCompletedTodayCount(
+  timezone: string
+): Promise<CompletedTodayCount> {
+  const { data } = await http.get<CompletedTodayCount>(
+    "/pomodoros/analytics/completed-today-count",
+    {
+      params: { timezone },
+    }
+  );
+
   return data;
 }
 

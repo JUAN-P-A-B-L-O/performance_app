@@ -58,4 +58,19 @@ public interface PomodoroJpaRepository extends JpaRepository<PomodoroEntity, UUI
             PomodoroType type,
             Instant endExclusive
     );
+
+    @Query("""
+            select count(p)
+            from PomodoroEntity p
+            where p.user.id = :userId
+              and p.type = :type
+              and p.finishedAt >= :startInclusive
+              and p.finishedAt < :endExclusive
+            """)
+    long countCompletedByUserIdAndTypeAndFinishedBetween(
+            UUID userId,
+            PomodoroType type,
+            Instant startInclusive,
+            Instant endExclusive
+    );
 }
