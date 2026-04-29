@@ -44,4 +44,22 @@ class CurrentAuthenticatedUserProviderTest {
 
         assertEquals(userId, provider.requireUserId());
     }
+
+    @Test
+    void requireUserIdTreatsMalformedPrincipalAsMissingAuthentication() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "not-a-uuid",
+                        null,
+                        AuthorityUtils.NO_AUTHORITIES
+                )
+        );
+
+        AuthenticationCredentialsNotFoundException exception = assertThrows(
+                AuthenticationCredentialsNotFoundException.class,
+                provider::requireUserId
+        );
+
+        assertEquals("Authentication is required", exception.getMessage());
+    }
 }

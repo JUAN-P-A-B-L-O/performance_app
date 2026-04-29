@@ -18,6 +18,8 @@ import java.util.List;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    public static final String AUTH_ERROR_ATTRIBUTE = JwtAuthenticationFilter.class.getName() + ".authError";
+    public static final String INVALID_TOKEN_MESSAGE = "Invalid or expired token";
 
     private final TokenService tokenService;
 
@@ -41,7 +43,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
 
-        if (!tokenService.valitadeToken(token)) {
+        if (!Boolean.TRUE.equals(tokenService.valitadeToken(token))) {
+            SecurityContextHolder.clearContext();
+            request.setAttribute(AUTH_ERROR_ATTRIBUTE, INVALID_TOKEN_MESSAGE);
             filterChain.doFilter(request, response);
             return;
         }
@@ -49,6 +53,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         AuthenticatedUser user = tokenService.parse(token);
 
         if (user == null) {
+            SecurityContextHolder.clearContext();
+            request.setAttribute(AUTH_ERROR_ATTRIBUTE, INVALID_TOKEN_MESSAGE);
             filterChain.doFilter(request, response);
             return;
         }

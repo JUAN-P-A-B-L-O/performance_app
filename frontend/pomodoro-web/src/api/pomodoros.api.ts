@@ -1,3 +1,4 @@
+import axios from "axios";
 import { http } from "./httpClient";
 import type {
   PomodoroSession,
@@ -13,6 +14,22 @@ type BackendPomodoroSession = {
   date: string;
   pomodoroGroupId: string;
 };
+
+type BackendErrorResponse = {
+  errorCode?: string;
+  message?: string;
+};
+
+export class PomodoroApiError extends Error {
+  code: string;
+  status?: number;
+
+  constructor(message: string, code: string, status?: number) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
 
 export type AnalyticsGrouping = "DAY" | "WEEK" | "MONTH";
 
@@ -76,23 +93,31 @@ type AnalyticsFilters = {
 export async function startPomodoro(
   body: StartPomodoroDTO
 ): Promise<PomodoroSession> {
-  const { data } = await http.post<BackendPomodoroSession>(
-    "/pomodoros/start",
-    {
-      ...body,
-      type: body.type === "POMODORO" ? "POMODORO" : "BREAK",
-    }
-  );
-  return mapSession(data);
+  try {
+    const { data } = await http.post<BackendPomodoroSession>(
+      "/pomodoros/start",
+      {
+        ...body,
+        type: body.type === "POMODORO" ? "POMODORO" : "BREAK",
+      }
+    );
+    return mapSession(data);
+  } catch (error) {
+    throw mapPomodoroApiError(error, "Unable to start pomodoro.");
+  }
 }
 
 export async function finishPomodoro(
   sessionId: string
 ): Promise<PomodoroSession> {
-  const { data } = await http.post<BackendPomodoroSession>(
-    `/pomodoros/${sessionId}/finish`
-  );
-  return mapSession(data);
+  try {
+    const { data } = await http.post<BackendPomodoroSession>(
+      `/pomodoros/${sessionId}/finish`
+    );
+    return mapSession(data);
+  } catch (error) {
+    throw mapPomodoroApiError(error, "Unable to finish pomodoro.");
+  }
 }
 
 export async function getPomodoroAnalytics(
@@ -133,4 +158,19 @@ function mapBackendType(type: BackendPomodoroType, minutes: number): PomodoroTyp
   }
 
   return minutes <= 5 ? "SHORT_BREAK" : "LONG_BREAK";
+}
+
+function mapPomodoroApiError(error: unknown, fallbackMessage: string) {
+  if (!axios.isAxiosError(error)) {
+    return new PomodoroApiError(fallbackMessage, "UNKNOWN_ERROR");
+  }
+
+  const status = error.response?.status;
+  const data = error.response?.data as BackendErrorResponse | undefined;
+
+  return new PomodoroApiError(
+    data?.message || fallbackMessage,
+    data?.errorCode || "UNKNOWN_ERROR",
+    status
+  );
 }

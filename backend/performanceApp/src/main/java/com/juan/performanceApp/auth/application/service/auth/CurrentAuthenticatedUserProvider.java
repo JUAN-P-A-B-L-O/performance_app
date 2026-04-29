@@ -28,7 +28,11 @@ public class CurrentAuthenticatedUserProvider {
         }
 
         if (principal instanceof String value && !value.isBlank()) {
-            return Optional.of(UUID.fromString(value));
+            try {
+                return Optional.of(UUID.fromString(value));
+            } catch (IllegalArgumentException ignored) {
+                return Optional.empty();
+            }
         }
 
         return Optional.empty();

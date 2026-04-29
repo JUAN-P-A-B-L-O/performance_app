@@ -9,6 +9,7 @@ import com.juan.performanceApp.pomodoro.infrastructure.persistence.mapper.Pomodo
 import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -33,6 +34,7 @@ public class ImplPomodoroGroupRepository implements IPomodoroGroupRepository {
     }
 
     @Override
+    @Transactional
     public PomodoroGroup save(PomodoroGroup pomodoroGroup, UUID userId){
         PomodoroGroupEntity groupEntity = PomodoroGroupEntityMapper.toEntity(pomodoroGroup);
         UserEntity userEntity = userJpaRepository.findById(userId)

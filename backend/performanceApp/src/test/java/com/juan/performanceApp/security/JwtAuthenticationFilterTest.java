@@ -58,6 +58,10 @@ class JwtAuthenticationFilterTest {
         assertEquals("invalid-token", tokenService.lastValidatedToken);
         assertEquals(0, tokenService.parseCalls);
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        assertEquals(
+                JwtAuthenticationFilter.INVALID_TOKEN_MESSAGE,
+                request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE)
+        );
     }
 
     @Test
@@ -100,6 +104,10 @@ class JwtAuthenticationFilterTest {
         assertEquals("valid-but-unparseable-token", tokenService.lastValidatedToken);
         assertEquals("valid-but-unparseable-token", tokenService.lastParsedToken);
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        assertEquals(
+                JwtAuthenticationFilter.INVALID_TOKEN_MESSAGE,
+                request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE)
+        );
     }
 
     private static final class RecordingFilterChain implements FilterChain {

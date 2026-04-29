@@ -93,11 +93,11 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
         sessionIdRef.current = session.id;
         sessionModeRef.current = persistenceMode;
         sessionTypeRef.current = sessionType;
-      } catch {
+      } catch (error) {
         setRunning(false);
         sessionModeRef.current = null;
         sessionTypeRef.current = null;
-        alert(t("pomodoro.timer.alert.startError"));
+        alert(error instanceof Error ? error.message : t("pomodoro.timer.alert.startError"));
       }
       return;
     }

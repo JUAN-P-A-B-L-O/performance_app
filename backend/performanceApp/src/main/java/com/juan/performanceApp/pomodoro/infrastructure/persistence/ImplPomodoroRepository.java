@@ -12,6 +12,7 @@ import com.juan.performanceApp.pomodoro.infrastructure.persistence.mapper.Pomodo
 import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -42,6 +43,7 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
     }
 
     @Override
+    @Transactional
     public Pomodoro save(Pomodoro pomodoro, UUID userId){
         UUID groupId = pomodoro.getPomodoroGroupId().value();
 
@@ -65,6 +67,7 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
     }
 
     @Override
+    @Transactional
     public Pomodoro finish(UUID id, UUID userId) {
         PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pomodoro", id));
