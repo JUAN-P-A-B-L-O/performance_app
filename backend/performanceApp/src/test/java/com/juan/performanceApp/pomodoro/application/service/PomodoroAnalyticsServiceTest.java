@@ -81,7 +81,7 @@ class PomodoroAnalyticsServiceTest {
         }
 
         @Override
-        public List<Pomodoro> findAll() {
+        public List<Pomodoro> findAll(UUID userId) {
             return List.of();
         }
 
@@ -91,7 +91,7 @@ class PomodoroAnalyticsServiceTest {
         }
 
         @Override
-        public Pomodoro findById(UUID id) {
+        public Pomodoro findById(UUID id, UUID userId) {
             return null;
         }
 
