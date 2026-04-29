@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./ExerciseDetailPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
@@ -85,9 +85,6 @@ export function ExerciseDetailPage() {
       <SectionHeader
         title={translateValue("exercise", exercise.name)}
         subtitle={translateValue("category", exercise.category)}
-        actions={
-          <Link to="/gym/exercises">{t("gym.exercise.backToLibrary")}</Link>
-        }
       />
 
       <section className={styles.grid}>

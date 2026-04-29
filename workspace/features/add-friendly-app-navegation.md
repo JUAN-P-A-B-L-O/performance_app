@@ -1,61 +1,71 @@
-# Feature: fix-authentication-required-on-pomodoro-start
+# Feature: global-back-navigation-button
 
 ## Goal
-Fix the issue where authenticated users receive `"AUTHENTICATION_REQUIRED"` when calling `POST /pomodoros/start`, ensuring the request is properly authenticated and recognized by the backend.
+Ensure users can easily return to previous screens or the home page by introducing a consistent “back” navigation mechanism across the entire application.
 
 ## Scope
 - Affected areas:
-  - frontend (API/auth integration)
-  - backend (security + pomodoro endpoint)
+  - frontend
+  - shared layout/components
+  - routing/navigation system
 - Includes:
-  - Debugging auth flow (token generation → request → validation)
-  - Fixing token propagation and backend recognition
+  - Back button in all relevant screens
+  - Fallback navigation to home when history is unavailable
+  - Consistent navigation behavior across the app
 - Does NOT include:
-  - New auth features
-  - Changes to business rules
+  - Backend changes
+  - New business features
 
 ## Requirements
-- Authenticated requests must:
-  - Include valid token (e.g., `Authorization: Bearer <token>`)
-  - Be correctly parsed by backend security layer
-- Backend must:
-  - Recognize authenticated user from token
-  - Allow access to protected endpoint `/pomodoros/start`
-- Ensure:
-  - Security filter correctly sets authentication context
-  - Endpoint is not incorrectly blocked by config
+- Navigation behavior:
+  - Back button must use navigation history when available
+  - If no history exists → redirect to a safe default (e.g., home/dashboard)
+- UI:
+  - Back button must be visible and consistently placed (e.g., top-left in header)
+  - Must follow mobile-first design (easy thumb reach or clear placement)
+- Coverage:
+  - All pages except root/home must include back navigation
+- Consistency:
+  - Same behavior across all modules and routes
 - Edge cases:
-  - Missing/expired token
-  - Incorrect header format
-  - Token not attached by frontend
+  - Direct access via URL (no history)
+  - Page reloads
+  - Nested navigation flows
 
 ## Constraints
 - Do NOT break existing behavior
-- Keep changes minimal and localized
-- Follow current auth architecture
+- Do NOT change API contracts
+- Keep changes incremental and localized
+- Follow existing architecture and UI patterns
 
 ## Implementation Notes
-- Check:
-  - Frontend API service → is token being sent?
-  - Request headers → `Authorization` present and correct
-  - Backend filter (JWT) → is authentication being set?
-  - SecurityConfig → is endpoint protected correctly?
-- Common fixes:
-  - Attach token globally (interceptor)
-  - Fix header format (`Bearer ` prefix)
-  - Ensure filter runs before security checks
+- Where:
+  - Global layout/header component
+  - Routing layer
+- How:
+  - Use router history API (e.g., navigate(-1))
+  - Implement fallback: if no history → navigate to "/"
+  - Create reusable BackButton component
+- Reuse:
+  - Integrate with existing layout/navigation components
 - Important:
-  - Do not bypass security
-  - Keep auth centralized
+  - Avoid duplicating navigation logic per page
+  - Keep behavior predictable and consistent
+  - Ensure accessibility (click area, visibility)
 
 ## Validation
-- Test:
-  - Logged-in user → `POST /pomodoros/start` succeeds
-  - No token → 401/403
-- Expected:
-  - No `"AUTHENTICATION_REQUIRED"` for valid sessions
+- How to test:
+  - Navigate through multiple pages → back button returns correctly
+  - Open page directly → back button redirects to home
+  - Test on mobile and desktop
+- Expected behavior:
+  - Users can always navigate back safely
+  - No dead-end pages
+- Regression:
+  - Existing navigation must continue working
 
 ## Done Criteria
-- Endpoint works for authenticated users
-- Token is consistently recognized
-- No regression in auth flow
+- Back button is present and functional across the application
+- Fallback navigation works correctly
+- UX is consistent and intuitive
+- No navigation dead-ends remain

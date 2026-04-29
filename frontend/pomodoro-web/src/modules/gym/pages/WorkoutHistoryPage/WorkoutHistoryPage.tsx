@@ -36,15 +36,7 @@ export function WorkoutHistoryPage() {
 
   return (
     <main className={styles.page}>
-      <SectionHeader
-        title={t("gym.history.title")}
-        subtitle={t("gym.history.subtitle")}
-        actions={
-          <Link to="/gym">
-            <Button variant="ghost">{t("gym.history.back")}</Button>
-          </Link>
-        }
-      />
+      <SectionHeader title={t("gym.history.title")} subtitle={t("gym.history.subtitle")} />
 
       <Card>
         <div className={styles.filters}>

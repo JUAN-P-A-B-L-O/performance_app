@@ -2,6 +2,7 @@ import { AuthProvider } from "./components/auth/AuthProvider";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { LanguageSelector } from "./components/LanguageSelector";
+import { AppShell } from "./components/navigation/AppShell";
 import { GymRoutes } from "./modules/gym";
 import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
 import { HomePage } from "./pages/home/HomePage";
@@ -16,33 +17,35 @@ export default function App() {
         <LanguageSelector />
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route
-            path="/pomodoro/analytics"
-            element={
-              <ProtectedRoute>
-                <AnalyticsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/pomodoro" element={<HomePage />} />
-          <Route
-            path="/gym"
-            element={
-              <ProtectedRoute>
-                <GymRoutes />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/gym/*"
-            element={
-              <ProtectedRoute>
-                <GymRoutes />
-              </ProtectedRoute>
-            }
-          />
+          <Route element={<AppShell />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route
+              path="/pomodoro/analytics"
+              element={
+                <ProtectedRoute>
+                  <AnalyticsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/pomodoro" element={<HomePage />} />
+            <Route
+              path="/gym"
+              element={
+                <ProtectedRoute>
+                  <GymRoutes />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/gym/*"
+              element={
+                <ProtectedRoute>
+                  <GymRoutes />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
           <Route path="*" element={<LandingPage />} />
         </Routes>
       </BrowserRouter>

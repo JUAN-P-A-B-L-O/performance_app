@@ -1,0 +1,37 @@
+.shell {
+  min-height: 100vh;
+}
+
+.withBack {
+  --back-button-offset: 5rem;
+}
+
+.backButton {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  left: calc(env(safe-area-inset-left) + 0.75rem);
+  z-index: 1000;
+}
+
+.content {
+  min-height: 100vh;
+}
+
+.withBack .content {
+  padding-top: var(--back-button-offset);
+}
+
+.withBack .content > main {
+  min-height: calc(100vh - var(--back-button-offset));
+}
+
+@media (min-width: 768px) {
+  .withBack {
+    --back-button-offset: 5.75rem;
+  }
+
+  .backButton {
+    top: calc(env(safe-area-inset-top) + 1rem);
+    left: calc(env(safe-area-inset-left) + 1rem);
+  }
+}

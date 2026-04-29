@@ -119,10 +119,6 @@ export function AnalyticsPage() {
           <h1 className={styles.title}>{t("pomodoro.analytics.title")}</h1>
           <p className={styles.subtitle}>{t("pomodoro.analytics.subtitle")}</p>
         </div>
-
-        <Link to="/pomodoro" className={styles.backLink}>
-          {t("pomodoro.analytics.back")}
-        </Link>
       </section>
 
       <section className={styles.filters}>

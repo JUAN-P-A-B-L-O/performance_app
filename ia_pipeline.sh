@@ -24,33 +24,24 @@ TESTER_SKILL=$(cat skills/tester.md)
 FIXER_SKILL=$(cat skills/fixer.md)
 
 MAX_FIX_ATTEMPTS=1
-DIFF_LINES=120
+DIFF_LINES=100
 ERROR_LINES_AROUND=5
 
 SUMMARY_FILE="workspace/pipeline_summary.md"
 
 GIT_ADD_SAFE() {
-  git add -A \
-    ':!workspace/logs' \
-    ':!workspace/failures' \
-    ':!workspace/pipeline_summary.md' \
-    ':!workspace/diff.txt' \
-    ':!workspace/diff_full.txt' \
-    ':!workspace/files.txt' \
-    ':!workspace/mvn.log' \
-    ':!workspace/error_focus.txt'
+  git add -A . \
+    ':!workspace/logs/**' \
+    ':!workspace/failures/**' \
+    ':!workspace/pipeline_summary.md'
 }
 
-
-CHECK_TOKEN_LIMIT() {
+IS_TOKEN_LIMIT_ERROR() {
   local LOG_FILE="$1"
 
-  if grep -qiE "rate limit exceeded|usage limit reached|quota exceeded|insufficient quota|you have reached your usage limit|request limit exceeded|too many requests" "$LOG_FILE"; then
-    echo "🚫 Token/rate limit detected in $LOG_FILE"
-    return 0
-  fi
-
-  return 1
+  grep -qiE \
+    "rate limit exceeded|usage limit reached|quota exceeded|insufficient quota|you have reached your usage limit|request limit exceeded|too many requests" \
+    "$LOG_FILE"
 }
 
 FEATURE_TOKEN_COUNT() {
@@ -90,7 +81,6 @@ for FILE in workspace/features/*.md; do
 
   FEATURE_FAILED=false
   TESTS_PASSED=false
-  STOP_DUE_LIMIT=false
 
   # =====================
   # DEV
@@ -101,24 +91,16 @@ for FILE in workspace/features/*.md; do
   DEV_LOG="$LOG_DIR/${SAFE_NAME}_dev.log"
 
   if ! codex exec "$DEV_PROMPT" > "$DEV_LOG" 2>&1; then
-    if CHECK_TOKEN_LIMIT "$DEV_LOG"; then
-      echo "⏸️ Stopping pipeline due to token/rate limit."
-      echo "- ⏸️ $FEATURE_NAME: stopped due to token/rate limit" >> "$SUMMARY_FILE"
-      STOP_DUE_LIMIT=true
-      break
+    if IS_TOKEN_LIMIT_ERROR "$DEV_LOG"; then
+      echo "⏸️ DEV stopped by token/rate limit for $FEATURE_NAME. Continuing next feature."
+      echo "- ⏸️ $FEATURE_NAME: DEV stopped by token/rate limit" >> "$SUMMARY_FILE"
+    else
+      echo "❌ DEV failed for $FEATURE_NAME"
+      echo "- ❌ $FEATURE_NAME: DEV failed" >> "$SUMMARY_FILE"
     fi
 
-    echo "❌ DEV failed for $FEATURE_NAME"
-    echo "- ❌ $FEATURE_NAME: DEV failed" >> "$SUMMARY_FILE"
     cp "$DEV_LOG" "$FAIL_DIR/${SAFE_NAME}_dev_failed.log" 2>/dev/null || true
     continue
-  fi
-
-  if CHECK_TOKEN_LIMIT "$DEV_LOG"; then
-    echo "⏸️ Stopping pipeline due to token/rate limit."
-    echo "- ⏸️ $FEATURE_NAME: stopped due to token/rate limit" >> "$SUMMARY_FILE"
-    STOP_DUE_LIMIT=true
-    break
   fi
 
   GIT_ADD_SAFE
@@ -160,25 +142,17 @@ Rules:
   TESTER_LOG="$LOG_DIR/${SAFE_NAME}_tester.log"
 
   if ! codex exec "$TESTER_PROMPT" > "$TESTER_LOG" 2>&1; then
-    if CHECK_TOKEN_LIMIT "$TESTER_LOG"; then
-      echo "⏸️ Stopping pipeline due to token/rate limit."
-      echo "- ⏸️ $FEATURE_NAME: stopped during tester due to token/rate limit" >> "$SUMMARY_FILE"
-      STOP_DUE_LIMIT=true
-      break
+    if IS_TOKEN_LIMIT_ERROR "$TESTER_LOG"; then
+      echo "⏸️ TESTER stopped by token/rate limit for $FEATURE_NAME. Continuing validation."
+      echo "- ⏸️ $FEATURE_NAME: tester stopped by token/rate limit" >> "$SUMMARY_FILE"
+    else
+      echo "⚠️ TESTER failed for $FEATURE_NAME, continuing to validation"
     fi
 
-    echo "⚠️ TESTER failed for $FEATURE_NAME, continuing to validation"
     FEATURE_FAILED=true
   else
     GIT_ADD_SAFE
     git commit -m "test(ai): update tests for $FEATURE_NAME" || echo "⚠️ No test changes"
-  fi
-
-  if CHECK_TOKEN_LIMIT "$TESTER_LOG"; then
-    echo "⏸️ Stopping pipeline due to token/rate limit."
-    echo "- ⏸️ $FEATURE_NAME: stopped during tester due to token/rate limit" >> "$SUMMARY_FILE"
-    STOP_DUE_LIMIT=true
-    break
   fi
 
   # =====================
@@ -228,22 +202,14 @@ Rules:
     FIXER_LOG="$LOG_DIR/${SAFE_NAME}_fixer_attempt_${ATTEMPT}.log"
 
     if ! codex exec "$FIXER_PROMPT" > "$FIXER_LOG" 2>&1; then
-      if CHECK_TOKEN_LIMIT "$FIXER_LOG"; then
-        echo "⏸️ Stopping pipeline due to token/rate limit."
-        echo "- ⏸️ $FEATURE_NAME: stopped during fixer due to token/rate limit" >> "$SUMMARY_FILE"
-        STOP_DUE_LIMIT=true
-        break
+      if IS_TOKEN_LIMIT_ERROR "$FIXER_LOG"; then
+        echo "⏸️ FIXER stopped by token/rate limit for $FEATURE_NAME."
+        echo "- ⏸️ $FEATURE_NAME: fixer stopped by token/rate limit" >> "$SUMMARY_FILE"
+      else
+        echo "⚠️ FIXER failed on attempt $ATTEMPT"
       fi
 
-      echo "⚠️ FIXER failed on attempt $ATTEMPT"
       FEATURE_FAILED=true
-      break
-    fi
-
-    if CHECK_TOKEN_LIMIT "$FIXER_LOG"; then
-      echo "⏸️ Stopping pipeline due to token/rate limit."
-      echo "- ⏸️ $FEATURE_NAME: stopped during fixer due to token/rate limit" >> "$SUMMARY_FILE"
-      STOP_DUE_LIMIT=true
       break
     fi
 
@@ -262,13 +228,12 @@ Rules:
     ATTEMPT=$((ATTEMPT + 1))
   done
 
-  if [ "$STOP_DUE_LIMIT" = true ]; then
-    break
-  fi
-
   if [ "$TESTS_PASSED" = true ] && [ "$FEATURE_FAILED" = false ]; then
     echo "✅ Feature completed: $FEATURE_NAME"
     echo "- ✅ $FEATURE_NAME: completed" >> "$SUMMARY_FILE"
+  elif [ "$TESTS_PASSED" = true ]; then
+    echo "⚠️ Feature partially completed: $FEATURE_NAME"
+    echo "- ⚠️ $FEATURE_NAME: tests passed, but one agent reported failure/limit" >> "$SUMMARY_FILE"
   else
     echo "❌ Feature failed but pipeline will continue: $FEATURE_NAME"
     echo "- ❌ $FEATURE_NAME: failed, check $LOG_DIR/${SAFE_NAME}_*" >> "$SUMMARY_FILE"

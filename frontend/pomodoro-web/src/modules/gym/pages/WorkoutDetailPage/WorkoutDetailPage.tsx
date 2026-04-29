@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./WorkoutDetailPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
@@ -74,15 +74,7 @@ export function WorkoutDetailPage() {
 
   return (
     <main className={styles.page}>
-      <SectionHeader
-        title={t("gym.detail.title")}
-        subtitle={formatDateTime(workout.startedAt)}
-        actions={
-          <Link to="/gym/workouts">
-            <Button variant="ghost">{t("gym.detail.backToHistory")}</Button>
-          </Link>
-        }
-      />
+      <SectionHeader title={t("gym.detail.title")} subtitle={formatDateTime(workout.startedAt)} />
 
       <Card>
         <div className={styles.metaGrid}>

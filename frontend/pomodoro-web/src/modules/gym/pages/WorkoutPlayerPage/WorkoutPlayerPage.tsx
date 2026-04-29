@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./WorkoutPlayerPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
@@ -194,11 +194,6 @@ export function WorkoutPlayerPage() {
       <SectionHeader
         title={`${t("gym.nav.workouts")}: ${translateValue("program_day", programDay.name)}`}
         subtitle={t("gym.workout.logProgress")}
-        actions={
-          <Link to="/gym">
-            <Button variant="ghost">{t("gym.workout.backToDashboard")}</Button>
-          </Link>
-        }
       />
 
       <Card>
