@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
-import type { I18nContextValue } from "@/i18n/I18nProvider";
+import type { I18nContextValue } from "@/i18n/I18nContext";
 
 function createContextValue(overrides: Partial<I18nContextValue> = {}): I18nContextValue {
   return {
@@ -22,6 +22,8 @@ function createContextValue(overrides: Partial<I18nContextValue> = {}): I18nCont
     formatDate: () => "",
     formatDateTime: () => "",
     formatNumber: () => "",
+    formatDuration: () => "",
+    formatList: (values) => values.join(", "),
     translateValue: (_, value) => value,
     ...overrides,
   };

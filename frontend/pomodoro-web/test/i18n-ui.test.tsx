@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { CreateGroupModal } from "@/features/groups/CreateGroupModal";
 import { I18nProvider } from "@/i18n/I18nProvider";
+import { useI18n } from "@/i18n/useI18n";
 
 type MockWindowOptions = {
   browserLanguage: string;
@@ -25,6 +26,20 @@ function mockWindow({ browserLanguage, storedLanguage }: MockWindowOptions) {
     },
     writable: true,
   });
+}
+
+function I18nFormattingProbe() {
+  const { formatDuration, formatList } = useI18n();
+
+  return (
+    <div>
+      <span>{formatDuration(45)}</span>
+      <span>{formatDuration(120)}</span>
+      <span>{formatDuration(125.2)}</span>
+      <span>{formatDuration(-2.4)}</span>
+      <span>{formatList(["Chest", "Back"], { type: "conjunction" })}</span>
+    </div>
+  );
 }
 
 afterEach(() => {
@@ -85,5 +100,21 @@ describe("i18n UI wiring", () => {
     expect(markup).toContain(">Novo grupo<");
     expect(markup).toContain('aria-label="Fechar"');
     expect(markup).toContain('placeholder="Exemplo: Estudos, Trabalho..."');
+  });
+
+  it("exposes the new duration and list formatting helpers to UI consumers", () => {
+    mockWindow({ browserLanguage: "en-US" });
+
+    const markup = renderToStaticMarkup(
+      <I18nProvider>
+        <I18nFormattingProbe />
+      </I18nProvider>,
+    );
+
+    expect(markup).toContain(">45m<");
+    expect(markup).toContain(">2h<");
+    expect(markup).toContain(">2h 5m<");
+    expect(markup).toContain(">0m<");
+    expect(markup).toContain(">Chest and Back<");
   });
 });
