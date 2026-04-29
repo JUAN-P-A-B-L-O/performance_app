@@ -1,6 +1,7 @@
 package com.juan.performanceApp;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.juan.performanceApp.auth.infrastructure.token.JwtTokenService;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroGroupJpaRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroJpaRepository;
 import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
@@ -10,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.lang.reflect.Proxy;
@@ -30,6 +32,8 @@ class PerformanceAppApplicationTests {
 	void contextLoads(ApplicationContext applicationContext) {
 		assertNotNull(applicationContext);
 		assertNotNull(applicationContext.getBean(ObjectMapper.class));
+		assertEquals(1, applicationContext.getBeansOfType(ObjectMapper.class).size());
+		assertNotNull(applicationContext.getBean(JwtTokenService.class));
 		assertNotNull(applicationContext.getBean(PomodoroJpaRepository.class));
 		assertNotNull(applicationContext.getBean(PomodoroGroupJpaRepository.class));
 		assertNotNull(applicationContext.getBean(UserJpaRepository.class));
