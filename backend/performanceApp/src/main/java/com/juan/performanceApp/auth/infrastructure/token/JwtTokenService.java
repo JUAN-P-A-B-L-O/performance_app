@@ -22,16 +22,18 @@ public class JwtTokenService implements TokenService {
     private static final Base64.Decoder URL_DECODER = Base64.getUrlDecoder();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
     private final byte[] secretBytes;
     private final long accessTokenTtlSeconds;
     private final long refreshTokenTtlSeconds;
 
     public JwtTokenService(
+            ObjectMapper objectMapper,
             @Value("${app.auth.token-secret:performance-app-dev-secret}") String tokenSecret,
             @Value("${app.auth.access-token-ttl-seconds:3600}") long accessTokenTtlSeconds,
             @Value("${app.auth.refresh-token-ttl-seconds:1209600}") long refreshTokenTtlSeconds
     ) {
+        this.objectMapper = objectMapper;
         this.secretBytes = tokenSecret.getBytes(StandardCharsets.UTF_8);
         this.accessTokenTtlSeconds = accessTokenTtlSeconds;
         this.refreshTokenTtlSeconds = refreshTokenTtlSeconds;

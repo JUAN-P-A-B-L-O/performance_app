@@ -29,6 +29,7 @@ class PerformanceAppApplicationTests {
 	@Test
 	void contextLoads(ApplicationContext applicationContext) {
 		assertNotNull(applicationContext);
+		assertNotNull(applicationContext.getBean(ObjectMapper.class));
 		assertNotNull(applicationContext.getBean(PomodoroJpaRepository.class));
 		assertNotNull(applicationContext.getBean(PomodoroGroupJpaRepository.class));
 		assertNotNull(applicationContext.getBean(UserJpaRepository.class));
@@ -36,11 +37,6 @@ class PerformanceAppApplicationTests {
 
 	@TestConfiguration
 	static class TestOverrides {
-
-		@Bean
-		ObjectMapper objectMapper() {
-			return new ObjectMapper();
-		}
 
 		@Bean
 		PomodoroJpaRepository pomodoroJpaRepository() {

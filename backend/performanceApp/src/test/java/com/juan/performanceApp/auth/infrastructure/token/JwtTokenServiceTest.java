@@ -1,5 +1,6 @@
 package com.juan.performanceApp.auth.infrastructure.token;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.juan.performanceApp.auth.application.service.auth.AuthenticatedUser;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +17,7 @@ class JwtTokenServiceTest {
 
     @Test
     void accessTokenIsValidAndCanBeParsed() {
-        JwtTokenService tokenService = new JwtTokenService("test-secret", 300, 600);
+        JwtTokenService tokenService = new JwtTokenService(new ObjectMapper(), "test-secret", 300, 600);
         AuthenticatedUser user = new AuthenticatedUser(UUID.randomUUID(), List.of("USER"));
 
         String token = tokenService.generateAccessToken(user);
@@ -28,7 +29,7 @@ class JwtTokenServiceTest {
 
     @Test
     void refreshTokenCannotAuthenticateProtectedRequests() {
-        JwtTokenService tokenService = new JwtTokenService("test-secret", 300, 600);
+        JwtTokenService tokenService = new JwtTokenService(new ObjectMapper(), "test-secret", 300, 600);
         AuthenticatedUser user = new AuthenticatedUser(UUID.randomUUID(), List.of("USER"));
 
         String token = tokenService.generateRefreshToken(user);
