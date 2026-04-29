@@ -11,7 +11,6 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 class PomodoroEntityMapperTest {
 
@@ -50,12 +49,13 @@ class PomodoroEntityMapperTest {
         UUID pomodoroId = UUID.randomUUID();
         UUID groupId = UUID.randomUUID();
         Instant createdAt = Instant.parse("2026-04-28T14:00:00Z");
+        Instant finishedAt = Instant.parse("2026-04-28T14:15:00Z");
         Pomodoro domain = Pomodoro.from(
                 pomodoroId,
                 15,
                 PomodoroType.BREAK,
                 createdAt,
-                null,
+                finishedAt,
                 groupId
         );
 
@@ -68,6 +68,6 @@ class PomodoroEntityMapperTest {
         assertEquals(PomodoroType.BREAK, entity.getType());
         assertEquals(groupId, entity.getGroup().getId());
         assertEquals(createdAt, entity.get_createdAt());
-        assertNull(entity.getFinishedAt());
+        assertEquals(finishedAt, entity.getFinishedAt());
     }
 }
