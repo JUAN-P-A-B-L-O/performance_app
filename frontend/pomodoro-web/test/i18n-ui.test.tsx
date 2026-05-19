@@ -44,6 +44,31 @@ function I18nFormattingProbe() {
   );
 }
 
+function AuthMigrationMessageProbe() {
+  const { t } = useI18n();
+
+  return (
+    <div>
+      <span>
+        {t("authMigration.success", {
+          pomodoroGroups: 2,
+          pomodoroSessions: 5,
+          gymRecords: 1,
+        })}
+      </span>
+      <span>
+        {t("authMigration.partial", {
+          pomodoroGroups: 2,
+          pomodoroSessions: 5,
+          gymRecords: 1,
+          conflicts: 3,
+          failures: 1,
+        })}
+      </span>
+    </div>
+  );
+}
+
 afterEach(() => {
   if (originalWindow === undefined) {
     Reflect.deleteProperty(globalThis, "window");
@@ -133,5 +158,22 @@ describe("i18n UI wiring", () => {
     expect(markup).toContain(">2h 5m<");
     expect(markup).toContain(">0m<");
     expect(markup).toContain(">Chest and Back<");
+  });
+
+  it("localizes auth migration notices with interpolated recovery counts", () => {
+    mockWindow({ browserLanguage: "pt-BR" });
+
+    const markup = renderToStaticMarkup(
+      <I18nProvider>
+        <AuthMigrationMessageProbe />
+      </I18nProvider>,
+    );
+
+    expect(markup).toContain(
+      "Seus dados anônimos foram importados para esta conta: 2 grupos de pomodoro, 5 sessões de pomodoro e 1 registros da academia.",
+    );
+    expect(markup).toContain(
+      "Foi possível importar parte dos seus dados: 2 grupos de pomodoro, 5 sessões de pomodoro e 1 registros da academia. 3 conflitos foram ignorados e 1 etapas ainda precisam de atenção.",
+    );
   });
 });
