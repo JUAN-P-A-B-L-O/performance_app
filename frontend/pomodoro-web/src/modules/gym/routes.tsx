@@ -11,6 +11,7 @@ import { NutritionPage } from "./pages/NutritionPage/NutritionPage";
 import { BodyMetricsPage } from "./pages/BodyMetricsPage/BodyMetricsPage";
 import { RecoveryPage } from "./pages/RecoveryPage/RecoveryPage";
 import { SettingsPage } from "./pages/SettingsPage/SettingsPage";
+import { GoalsPage } from "./pages/GoalsPage/GoalsPage";
 
 export function GymRoutes() {
   return (
@@ -27,6 +28,7 @@ export function GymRoutes() {
       <Route path="nutrition" element={<NutritionPage />} />
       <Route path="body" element={<BodyMetricsPage />} />
       <Route path="recovery" element={<RecoveryPage />} />
+      <Route path="goals" element={<GoalsPage />} />
       <Route path="settings" element={<SettingsPage />} />
     </Routes>
   );

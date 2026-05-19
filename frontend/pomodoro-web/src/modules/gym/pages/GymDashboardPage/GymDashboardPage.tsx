@@ -5,6 +5,7 @@ import styles from "./GymDashboardPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import {
   BodyWeightEntry,
+  Goal,
   NutritionDaySummary,
   ProgramDay,
   ProgramTemplate,
@@ -13,15 +14,12 @@ import {
 } from "../../domain/types";
 import { calc7DayMovingAverage, calcWorkoutVolume } from "../../domain/calculations";
 import { isProgramDayPlayable } from "../../domain/programs";
+import { buildGoalProgress, compareGoalProgress, getTodayDate } from "../../domain/goals";
 import { Card } from "../../components/common/Card";
 import { SectionHeader } from "../../components/common/SectionHeader";
 import { Button } from "../../components/common/Button";
 import { Badge } from "../../components/common/Badge";
 import { MiniBarChart } from "../../components/charts/MiniBarChart";
-
-function getTodayDate() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export function GymDashboardPage() {
   const { t, formatDate, formatNumber, translateValue } = useI18n();
@@ -29,8 +27,11 @@ export function GymDashboardPage() {
   const [programs, setPrograms] = useState<ProgramTemplate[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
   const [bodyWeight, setBodyWeight] = useState<BodyWeightEntry[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [nutritionRange, setNutritionRange] = useState<NutritionDaySummary[]>([]);
   const [nutritionToday, setNutritionToday] =
     useState<NutritionDaySummary | null>(null);
+  const today = getTodayDate();
 
   useEffect(() => {
     Promise.all([
@@ -38,15 +39,27 @@ export function GymDashboardPage() {
       gymRepository.listPrograms(),
       gymRepository.listWorkouts(),
       gymRepository.listBodyWeight(),
-      gymRepository.getNutritionDay(getTodayDate()),
-    ]).then(([userData, programData, workoutData, bodyData, nutritionData]) => {
+      gymRepository.listGoals(),
+      gymRepository.getNutritionDay(today),
+      gymRepository.listNutritionRange("2000-01-01", today),
+    ]).then(([
+      userData,
+      programData,
+      workoutData,
+      bodyData,
+      goalData,
+      nutritionData,
+      nutritionHistory,
+    ]) => {
       setUser(userData);
       setPrograms(programData);
       setWorkouts(workoutData);
       setBodyWeight(bodyData);
+      setGoals(goalData);
       setNutritionToday(nutritionData ?? null);
+      setNutritionRange(nutritionHistory);
     });
-  }, []);
+  }, [today]);
 
   const nextProgramDays = useMemo<ProgramDay[]>(() => {
     const activeProgram =
@@ -85,12 +98,28 @@ export function GymDashboardPage() {
   }, [bodyWeight, formatDate]);
 
   const subtitleSuffix = user ? `, ${user.nickname}` : "";
+  const goalOverview = useMemo(
+    () =>
+      goals
+        .map((goal) =>
+          buildGoalProgress(goal, {
+            workouts,
+            bodyWeight,
+            nutrition: nutritionRange,
+            today,
+          })
+        )
+        .sort(compareGoalProgress)
+        .slice(0, 3),
+    [bodyWeight, goals, nutritionRange, today, workouts]
+  );
   const navItems = [
     { label: t("gym.nav.workouts"), path: "/gym/workouts" },
     { label: t("gym.nav.exercises"), path: "/gym/exercises" },
     { label: t("gym.nav.nutrition"), path: "/gym/nutrition" },
     { label: t("gym.nav.body"), path: "/gym/body" },
     { label: t("gym.nav.recovery"), path: "/gym/recovery" },
+    { label: "Goals", path: "/gym/goals" },
     { label: t("gym.nav.programs"), path: "/gym/programs" },
     { label: t("gym.nav.settings"), path: "/gym/settings" },
   ];
@@ -170,6 +199,50 @@ export function GymDashboardPage() {
                   })} ${translateValue("unit", "kg")}`
                 : "-"}
             </span>
+          </div>
+        </Card>
+
+        <Card>
+          <SectionHeader
+            title="Goals"
+            subtitle="Active targets tied to your recorded data."
+            actions={
+              <Link to="/gym/goals">
+                <Button variant="secondary">Manage goals</Button>
+              </Link>
+            }
+          />
+          <div className={styles.listStack}>
+            {goalOverview.length > 0 ? (
+              goalOverview.map((goal) => (
+                <div key={goal.goal.id} className={styles.goalItem}>
+                  <div className={styles.goalHeader}>
+                    <strong>{goal.goal.label}</strong>
+                    <Badge
+                      variant={
+                        goal.stateLabel === "completed"
+                          ? "good"
+                          : goal.stateLabel === "overdue"
+                            ? "bad"
+                            : "neutral"
+                      }
+                    >
+                      {goal.stateLabel === "on_track" ? "On track" : goal.stateLabel}
+                    </Badge>
+                  </div>
+                  <p className={styles.muted}>{goal.headline}</p>
+                  <div className={styles.progressTrack}>
+                    <div
+                      className={styles.progressFill}
+                      style={{ width: `${goal.percent}%` }}
+                    />
+                  </div>
+                  <p className={styles.mutedSmall}>{goal.milestone}</p>
+                </div>
+              ))
+            ) : (
+              <p className={styles.muted}>No goals configured yet.</p>
+            )}
           </div>
         </Card>
 

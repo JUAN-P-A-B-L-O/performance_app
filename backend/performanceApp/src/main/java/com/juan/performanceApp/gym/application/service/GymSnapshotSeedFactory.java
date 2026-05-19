@@ -205,8 +205,9 @@ public class GymSnapshotSeedFactory {
 
     private List<GymSnapshot.Goal> goals() {
         return List.of(
-                new GymSnapshot.Goal("goal-1", "Bench press 100kg x 5", "2024-12-01", "If all sets hit reps, add +2.5kg next session", "active"),
-                new GymSnapshot.Goal("goal-2", "Hit protein target 6/7 days", "Ongoing", "Keep quick-add meal templates for busy days", "active")
+                new GymSnapshot.Goal("goal-1", "Train 4 times in 7 days", "2026-12-31", "{\"type\":\"weekly_workouts\",\"target\":4}", "active"),
+                new GymSnapshot.Goal("goal-2", "Hit 170g protein on 5 of 7 days", "2026-09-30", "{\"type\":\"weekly_protein_days\",\"targetDays\":5,\"proteinTarget\":170}", "active"),
+                new GymSnapshot.Goal("goal-3", "Cut to 76.5kg", "2026-10-31", "{\"type\":\"body_weight\",\"direction\":\"at_most\",\"target\":76.5,\"unit\":\"kg\"}", "active")
         );
     }
 }
