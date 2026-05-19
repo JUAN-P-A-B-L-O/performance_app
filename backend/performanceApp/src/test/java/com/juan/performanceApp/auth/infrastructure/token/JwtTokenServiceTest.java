@@ -37,4 +37,27 @@ class JwtTokenServiceTest {
         assertFalse(tokenService.valitadeToken(token));
         assertNull(tokenService.parse(token));
     }
+
+    @Test
+    void refreshTokenIsValidForRefreshFlowAndCanBeParsed() {
+        JwtTokenService tokenService = new JwtTokenService(new ObjectMapper(), "test-secret", 300, 600);
+        AuthenticatedUser user = new AuthenticatedUser(UUID.randomUUID(), List.of("USER"));
+
+        String token = tokenService.generateRefreshToken(user);
+
+        assertTrue(tokenService.validateRefreshToken(token));
+        assertNotNull(tokenService.parseRefreshToken(token));
+        assertEquals(user.id(), tokenService.parseRefreshToken(token).id());
+    }
+
+    @Test
+    void accessTokenCannotBeUsedToRefreshSession() {
+        JwtTokenService tokenService = new JwtTokenService(new ObjectMapper(), "test-secret", 300, 600);
+        AuthenticatedUser user = new AuthenticatedUser(UUID.randomUUID(), List.of("USER"));
+
+        String token = tokenService.generateAccessToken(user);
+
+        assertFalse(tokenService.validateRefreshToken(token));
+        assertNull(tokenService.parseRefreshToken(token));
+    }
 }

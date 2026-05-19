@@ -132,6 +132,20 @@ class SecurityConfigIntegrationTest {
     }
 
     @Test
+    void refreshEndpointAllowsAnonymousValidationAndReturnsBadRequestForBlankToken() throws Exception {
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "refreshToken": "   "
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("refreshToken"));
+    }
+
+    @Test
     void validBearerTokenAllowsFetchingSeededGymProfile() throws Exception {
         UUID userId = UUID.randomUUID();
         String accessToken = jwtTokenService.generateAccessToken(new AuthenticatedUser(userId, List.of("USER")));

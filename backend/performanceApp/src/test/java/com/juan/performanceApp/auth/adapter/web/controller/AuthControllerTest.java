@@ -2,6 +2,7 @@ package com.juan.performanceApp.auth.adapter.web.controller;
 
 import com.juan.performanceApp.auth.adapter.web.dto.AuthenticatedUserResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.LoginResponseDto;
+import com.juan.performanceApp.auth.adapter.web.dto.RefreshTokenRequestDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
 import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
@@ -88,6 +89,24 @@ class AuthControllerTest {
         assertEquals("jane@example.com", response.getBody().email());
     }
 
+    @Test
+    void refreshDelegatesRefreshTokenAndReturnsOkResponse() {
+        RecordingAuthService authService = new RecordingAuthService();
+        AuthController controller = new AuthController(
+                authService,
+                new RecordingSignupRateLimiter(),
+                new StubCurrentAuthenticatedUserProvider(),
+                emptyUserService()
+        );
+
+        ResponseEntity<LoginResponseDto> response = controller.refresh(new RefreshTokenRequestDto("refresh-token"));
+
+        assertEquals("refresh-token", authService.lastRefreshToken);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("access-token", response.getBody().accessToken());
+        assertEquals("refresh-token", response.getBody().refreshToken());
+    }
+
     private static UserService emptyUserService() {
         return new RecordingUserService(null);
     }
@@ -112,6 +131,7 @@ class AuthControllerTest {
     private static final class RecordingAuthService implements AuthService {
         private String lastSignupEmail;
         private String lastSignupPassword;
+        private String lastRefreshToken;
 
         @Override
         public LoginResult login(String email, String password) {
@@ -127,6 +147,7 @@ class AuthControllerTest {
 
         @Override
         public LoginResult refresh(String refreshToken) {
+            this.lastRefreshToken = refreshToken;
             return new LoginResult("access-token", 900L, "refresh-token", 3600L);
         }
     }
