@@ -11,6 +11,7 @@ public record GymSnapshot(
         List<ProgramTemplate> programs,
         List<WorkoutSession> workouts,
         List<BodyWeightEntry> bodyWeight,
+        List<MeasurementEntry> measurements,
         List<NutritionDaySummary> nutrition,
         List<MealTemplate> mealTemplates,
         List<RecoveryEntry> recovery,
@@ -22,6 +23,7 @@ public record GymSnapshot(
         programs = copyList(programs);
         workouts = copyList(workouts);
         bodyWeight = copyList(bodyWeight);
+        measurements = copyList(measurements);
         nutrition = copyList(nutrition);
         mealTemplates = copyList(mealTemplates);
         recovery = copyList(recovery);
@@ -39,6 +41,7 @@ public record GymSnapshot(
                 programs,
                 workouts,
                 bodyWeight,
+                measurements,
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -53,6 +56,7 @@ public record GymSnapshot(
                 programs,
                 workouts,
                 bodyWeight,
+                measurements,
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -67,6 +71,7 @@ public record GymSnapshot(
                 upsertById(programs, program),
                 workouts,
                 bodyWeight,
+                measurements,
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -99,6 +104,7 @@ public record GymSnapshot(
                 updatedPrograms,
                 workouts,
                 bodyWeight,
+                measurements,
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -113,6 +119,7 @@ public record GymSnapshot(
                 programs,
                 upsertById(workouts, workout),
                 bodyWeight,
+                measurements,
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -127,6 +134,7 @@ public record GymSnapshot(
                 programs,
                 removeById(workouts, workoutId),
                 bodyWeight,
+                measurements,
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -141,6 +149,7 @@ public record GymSnapshot(
                 programs,
                 workouts,
                 upsertById(bodyWeight, entry),
+                measurements,
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -155,6 +164,37 @@ public record GymSnapshot(
                 programs,
                 workouts,
                 removeById(bodyWeight, entryId),
+                measurements,
+                nutrition,
+                mealTemplates,
+                recovery,
+                goals
+        );
+    }
+
+    public GymSnapshot withMeasurementEntry(MeasurementEntry entry) {
+        return new GymSnapshot(
+                user,
+                exercises,
+                programs,
+                workouts,
+                bodyWeight,
+                upsertById(measurements, entry),
+                nutrition,
+                mealTemplates,
+                recovery,
+                goals
+        );
+    }
+
+    public GymSnapshot withoutMeasurementEntry(String entryId) {
+        return new GymSnapshot(
+                user,
+                exercises,
+                programs,
+                workouts,
+                bodyWeight,
+                removeById(measurements, entryId),
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -169,6 +209,7 @@ public record GymSnapshot(
                 programs,
                 workouts,
                 bodyWeight,
+                measurements,
                 upsertById(nutrition, day),
                 mealTemplates,
                 recovery,
@@ -183,6 +224,7 @@ public record GymSnapshot(
                 programs,
                 workouts,
                 bodyWeight,
+                measurements,
                 nutrition,
                 copyList(templates),
                 recovery,
@@ -197,6 +239,7 @@ public record GymSnapshot(
                 programs,
                 workouts,
                 bodyWeight,
+                measurements,
                 nutrition,
                 mealTemplates,
                 upsertById(recovery, entry),
@@ -211,6 +254,7 @@ public record GymSnapshot(
                 programs,
                 workouts,
                 bodyWeight,
+                measurements,
                 nutrition,
                 mealTemplates,
                 recovery,
@@ -374,6 +418,29 @@ public record GymSnapshot(
     }
 
     public record BodyWeightEntry(String id, String date, double weight) implements HasStringId {
+    }
+
+    public record ProgressPhoto(
+            String id,
+            String takenAt,
+            String label,
+            String imageUrl
+    ) implements HasStringId {
+    }
+
+    public record MeasurementEntry(
+            String id,
+            String date,
+            Double waist,
+            Double chest,
+            Double hips,
+            Double arms,
+            Double thighs,
+            List<ProgressPhoto> photos
+    ) implements HasStringId {
+        public MeasurementEntry {
+            photos = photos == null ? List.of() : List.copyOf(photos);
+        }
     }
 
     public record NutritionDaySummary(

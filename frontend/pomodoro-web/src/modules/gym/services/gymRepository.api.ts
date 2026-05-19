@@ -5,6 +5,7 @@ import type {
   Exercise,
   Goal,
   MealTemplate,
+  MeasurementEntry,
   NutritionDaySummary,
   ProgramTemplate,
   RecoveryEntry,
@@ -140,17 +141,38 @@ export const GymRepositoryApi: GymRepository = {
     }, "Unable to delete workout.");
   },
   listBodyWeight() {
-    return request(async () => (await http.get<BodyWeightEntry[]>("/gym/body-weight")).data, "Unable to load body weight entries.");
+    return request(
+      async () => (await http.get<BodyWeightEntry[]>("/gym/body-weight")).data,
+      "Unable to load body weight entries.",
+      () => GymRepositoryMock.listBodyWeight()
+    );
   },
   addBodyWeight(entry) {
     return request(async () => {
       await http.post("/gym/body-weight", entry);
-    }, "Unable to save body weight entry.");
+    }, "Unable to save body weight entry.", () => GymRepositoryMock.addBodyWeight(entry));
   },
   deleteBodyWeight(id) {
     return request(async () => {
       await http.delete(`/gym/body-weight/${id}`);
-    }, "Unable to delete body weight entry.");
+    }, "Unable to delete body weight entry.", () => GymRepositoryMock.deleteBodyWeight(id));
+  },
+  listMeasurements() {
+    return request(
+      async () => (await http.get<MeasurementEntry[]>("/gym/measurements")).data,
+      "Unable to load body measurements.",
+      () => GymRepositoryMock.listMeasurements()
+    );
+  },
+  saveMeasurement(entry) {
+    return request(async () => {
+      await http.post("/gym/measurements", entry);
+    }, "Unable to save body measurements.", () => GymRepositoryMock.saveMeasurement(entry));
+  },
+  deleteMeasurement(id) {
+    return request(async () => {
+      await http.delete(`/gym/measurements/${id}`);
+    }, "Unable to delete body measurements.", () => GymRepositoryMock.deleteMeasurement(id));
   },
   getNutritionDay(date) {
     return request(async () => {

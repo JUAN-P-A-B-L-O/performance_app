@@ -115,6 +115,23 @@ public class GymService {
         save(snapshot().withoutBodyWeightEntry(id));
     }
 
+    public List<GymSnapshot.MeasurementEntry> listMeasurements() {
+        return snapshot().measurements().stream()
+                .sorted(Comparator.comparing(GymSnapshot.MeasurementEntry::date))
+                .toList();
+    }
+
+    public GymSnapshot.MeasurementEntry saveMeasurement(GymSnapshot.MeasurementEntry entry) {
+        return save(snapshot().withMeasurementEntry(entry)).measurements().stream()
+                .filter(item -> item.id().equals(entry.id()))
+                .findFirst()
+                .orElse(entry);
+    }
+
+    public void deleteMeasurement(String id) {
+        save(snapshot().withoutMeasurementEntry(id));
+    }
+
     public GymSnapshot.NutritionDaySummary getNutritionDay(String date) {
         return snapshot().nutrition().stream()
                 .filter(item -> item.date().equals(date))

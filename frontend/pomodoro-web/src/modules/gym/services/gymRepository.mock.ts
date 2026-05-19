@@ -3,6 +3,7 @@ import {
   Exercise,
   Goal,
   MealTemplate,
+  MeasurementEntry,
   NutritionDaySummary,
   ProgramTemplate,
   RecoveryEntry,
@@ -23,6 +24,7 @@ const EXERCISE_KEY = "gym:exercises";
 const PROGRAM_KEY = "gym:programs";
 const WORKOUT_KEY = "gym:workouts";
 const BODY_KEY = "gym:bodyweights";
+const MEASUREMENT_KEY = "gym:measurements";
 const NUTRITION_KEY = "gym:nutrition";
 const MEAL_KEY = "gym:mealTemplates";
 const RECOVERY_KEY = "gym:recovery";
@@ -178,6 +180,18 @@ export const GymRepositoryMock = {
   },
   async deleteBodyWeight(id: string) {
     deleteFromList<BodyWeightEntry>(BODY_KEY, id);
+  },
+  async listMeasurements() {
+    return readList<MeasurementEntry>(MEASUREMENT_KEY);
+  },
+  async saveMeasurement(entry: MeasurementEntry) {
+    updateList(MEASUREMENT_KEY, {
+      ...entry,
+      photos: entry.photos ?? [],
+    });
+  },
+  async deleteMeasurement(id: string) {
+    deleteFromList<MeasurementEntry>(MEASUREMENT_KEY, id);
   },
   async getNutritionDay(date: string) {
     return readList<NutritionDaySummary>(NUTRITION_KEY).find(

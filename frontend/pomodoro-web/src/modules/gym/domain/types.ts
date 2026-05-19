@@ -108,6 +108,14 @@ export type MeasurementEntry = {
   hips?: number;
   arms?: number;
   thighs?: number;
+  photos?: ProgressPhoto[];
+};
+
+export type ProgressPhoto = {
+  id: string;
+  takenAt: string;
+  label?: string;
+  imageUrl: string;
 };
 
 export type NutritionDaySummary = {

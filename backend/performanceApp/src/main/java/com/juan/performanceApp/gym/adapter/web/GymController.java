@@ -128,6 +128,24 @@ public class GymController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/measurements")
+    public ResponseEntity<List<GymSnapshot.MeasurementEntry>> listMeasurements() {
+        return ResponseEntity.ok(gymService.listMeasurements());
+    }
+
+    @PostMapping("/measurements")
+    public ResponseEntity<GymSnapshot.MeasurementEntry> saveMeasurement(
+            @Valid @RequestBody GymSnapshot.MeasurementEntry entry
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(gymService.saveMeasurement(entry));
+    }
+
+    @DeleteMapping("/measurements/{id}")
+    public ResponseEntity<Void> deleteMeasurement(@PathVariable @NotBlank String id) {
+        gymService.deleteMeasurement(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/nutrition/{date}")
     public ResponseEntity<GymSnapshot.NutritionDaySummary> getNutritionDay(
             @PathVariable @NotBlank String date

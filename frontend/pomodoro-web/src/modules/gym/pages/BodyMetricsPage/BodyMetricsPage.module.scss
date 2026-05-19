@@ -23,7 +23,7 @@
 
 .list {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin-top: 12px;
 }
 
@@ -34,6 +34,82 @@
   gap: 4px;
   border-bottom: 1px solid var(--border, #e2e8f0);
   padding-bottom: 6px;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+}
+
+.uploadField {
+  display: grid;
+  gap: 8px;
+  color: var(--muted, #64748b);
+  font-size: 0.9rem;
+}
+
+.summaryGrid {
+  display: grid;
+  gap: 12px;
+}
+
+.summaryItem {
+  display: grid;
+  gap: 4px;
+}
+
+.summaryItem span,
+.measurementItem span,
+.emptyCopy {
+  color: var(--muted, #64748b);
+}
+
+.timelineCard {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.measurementGrid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.measurementItem {
+  display: grid;
+  gap: 4px;
+}
+
+.photoGrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.photoCard {
+  display: grid;
+  gap: 8px;
+}
+
+.photo {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border, #e2e8f0);
+}
+
+.photoAction {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--danger, #b91c1c);
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
 }
 
 @media (min-width: 640px) {
@@ -51,5 +127,9 @@
 
   .formRow {
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+
+  .summaryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

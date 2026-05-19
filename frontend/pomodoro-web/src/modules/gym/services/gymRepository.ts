@@ -33,6 +33,11 @@ export interface GymRepository {
     entry: import("../domain/types").BodyWeightEntry
   ) => Promise<void>;
   deleteBodyWeight: (id: string) => Promise<void>;
+  listMeasurements: () => Promise<import("../domain/types").MeasurementEntry[]>;
+  saveMeasurement: (
+    entry: import("../domain/types").MeasurementEntry
+  ) => Promise<void>;
+  deleteMeasurement: (id: string) => Promise<void>;
   getNutritionDay: (
     date: string
   ) => Promise<import("../domain/types").NutritionDaySummary | undefined>;

@@ -33,6 +33,7 @@ public class GymSnapshotSeedFactory {
                 programs(),
                 workouts(),
                 bodyWeight(),
+                measurements(),
                 nutrition(),
                 mealTemplates(),
                 recovery(),
@@ -168,6 +169,13 @@ public class GymSnapshotSeedFactory {
                 new GymSnapshot.BodyWeightEntry("bw-5", "2024-08-05", 77.6),
                 new GymSnapshot.BodyWeightEntry("bw-6", "2024-08-06", 77.1),
                 new GymSnapshot.BodyWeightEntry("bw-7", "2024-08-07", 77.2)
+        );
+    }
+
+    private List<GymSnapshot.MeasurementEntry> measurements() {
+        return List.of(
+                new GymSnapshot.MeasurementEntry("measure-1", "2024-08-01", 82.0, 101.0, null, 36.0, 58.0, List.of()),
+                new GymSnapshot.MeasurementEntry("measure-2", "2024-08-05", 81.4, 101.2, 95.5, null, 58.2, List.of())
         );
     }
 
