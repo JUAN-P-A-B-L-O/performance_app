@@ -3,6 +3,7 @@ package com.juan.performanceApp.user.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -21,6 +22,12 @@ public class UserEntity {
 
     @Column(nullable = false, name = "password_hash")
     String password;
+
+    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
+    Instant updatedAt;
 
     protected UserEntity() {
     }
@@ -57,5 +64,13 @@ public class UserEntity {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

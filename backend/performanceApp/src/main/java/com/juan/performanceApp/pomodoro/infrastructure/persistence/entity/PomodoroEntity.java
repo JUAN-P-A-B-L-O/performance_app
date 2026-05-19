@@ -33,6 +33,7 @@ public class PomodoroEntity {
     private UserEntity user;
 
     @CreationTimestamp
+    @Column(name = "_created_at", updatable = false)
     private Instant _createdAt;
 
     @Column(name = "finished_at")
