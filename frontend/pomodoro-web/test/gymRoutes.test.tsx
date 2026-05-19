@@ -54,9 +54,23 @@ vi.mock("@/modules/gym/pages/GoalsPage/GoalsPage", () => ({
   GoalsPage: () => <main>Goals Page</main>,
 }));
 
+vi.mock("@/modules/gym/pages/GymAnalyticsPage/GymAnalyticsPage", () => ({
+  GymAnalyticsPage: () => <main>Gym Analytics Page</main>,
+}));
+
 import { GymRoutes } from "@/modules/gym/routes";
 
 describe("GymRoutes", () => {
+  it("renders the analytics page on the /gym/analytics route", () => {
+    const markup = renderToStaticMarkup(
+      <MemoryRouter initialEntries={["/analytics"]}>
+        <GymRoutes />
+      </MemoryRouter>
+    );
+
+    expect(markup).toContain("Gym Analytics Page");
+  });
+
   it("renders the goals page on the /gym/goals route", () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter initialEntries={["/goals"]}>

@@ -12,6 +12,8 @@ const httpMocks = vi.hoisted(() => ({
 }));
 
 const fallbackMocks = vi.hoisted(() => ({
+  listNutritionRange: vi.fn(),
+  listRecoveryRange: vi.fn(),
   listExercises: vi.fn(),
   getExercise: vi.fn(),
   saveExercise: vi.fn(),
@@ -54,6 +56,8 @@ describe("GymRepositoryApi program persistence", () => {
     httpMocks.post.mockReset();
     httpMocks.put.mockReset();
     httpMocks.delete.mockReset();
+    fallbackMocks.listNutritionRange.mockReset();
+    fallbackMocks.listRecoveryRange.mockReset();
     fallbackMocks.listExercises.mockReset();
     fallbackMocks.getExercise.mockReset();
     fallbackMocks.saveExercise.mockReset();
@@ -164,6 +168,41 @@ describe("GymRepositoryApi program persistence", () => {
 
     expect(httpMocks.get).toHaveBeenCalledWith("/gym/measurements");
     expect(fallbackMocks.listMeasurements).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the selected date range through when loading nutrition history", async () => {
+    const nutrition = [
+      { id: "day-1", date: "2026-05-10", calories: 2200, protein: 160, carbs: 220, fat: 70, waterL: 2.5 },
+    ];
+
+    httpMocks.get.mockResolvedValue({ data: nutrition });
+
+    await expect(GymRepositoryApi.listNutritionRange("2026-05-01", "2026-05-31")).resolves.toEqual(
+      nutrition
+    );
+
+    expect(httpMocks.get).toHaveBeenCalledWith("/gym/nutrition", {
+      params: { from: "2026-05-01", to: "2026-05-31" },
+    });
+  });
+
+  it("falls back to the mock repository when loading recovery history hits an unavailable route", async () => {
+    const recovery = [{ id: "recovery-1", date: "2026-05-10", sleepHours: 7.5, soreness: 2, steps: 9000 }];
+
+    axiosMocks.isAxiosError.mockReturnValue(true);
+    httpMocks.get.mockRejectedValue({
+      response: { status: 404, data: { message: "missing route" } },
+    });
+    fallbackMocks.listRecoveryRange.mockResolvedValue(recovery);
+
+    await expect(GymRepositoryApi.listRecoveryRange("2026-05-01", "2026-05-31")).resolves.toEqual(
+      recovery
+    );
+
+    expect(httpMocks.get).toHaveBeenCalledWith("/gym/recovery", {
+      params: { from: "2026-05-01", to: "2026-05-31" },
+    });
+    expect(fallbackMocks.listRecoveryRange).toHaveBeenCalledWith("2026-05-01", "2026-05-31");
   });
 
   it("falls back to local persistence when saving measurements hits a temporary API outage", async () => {
