@@ -65,6 +65,8 @@ export const messages: Record<Language, Messages> = {
     "signup.errors.rateLimited": "Too many signup attempts. Try again later.",
     "signup.errors.validation": "Review your details and try again.",
     "signup.errors.network": "Network error. Try again.",
+    "authMigration.success": "Imported your anonymous data into this account: {{pomodoroGroups}} pomodoro groups, {{pomodoroSessions}} pomodoro sessions, and {{gymRecords}} gym records.",
+    "authMigration.partial": "Imported what could be recovered: {{pomodoroGroups}} pomodoro groups, {{pomodoroSessions}} pomodoro sessions, and {{gymRecords}} gym records. {{conflicts}} conflicts were skipped and {{failures}} steps still need attention.",
 
     "pomodoro.header.brand": "Focus Console",
     "pomodoro.header.report": "Report",
@@ -483,6 +485,8 @@ export const messages: Record<Language, Messages> = {
     "signup.errors.rateLimited": "Muitas tentativas de cadastro. Tente novamente mais tarde.",
     "signup.errors.validation": "Revise os dados e tente novamente.",
     "signup.errors.network": "Erro de rede. Tente novamente.",
+    "authMigration.success": "Seus dados anônimos foram importados para esta conta: {{pomodoroGroups}} grupos de pomodoro, {{pomodoroSessions}} sessões de pomodoro e {{gymRecords}} registros da academia.",
+    "authMigration.partial": "Foi possível importar parte dos seus dados: {{pomodoroGroups}} grupos de pomodoro, {{pomodoroSessions}} sessões de pomodoro e {{gymRecords}} registros da academia. {{conflicts}} conflitos foram ignorados e {{failures}} etapas ainda precisam de atenção.",
 
     "pomodoro.header.brand": "Console de Foco",
     "pomodoro.header.report": "Relatório",

@@ -8,6 +8,7 @@ import {
   setAuth,
   type AuthPayload,
 } from "@/services/authStorage";
+import { migrateAnonymousDataToAccount } from "@/services/accountDataMigration";
 import { ensureValidAccessToken, getCurrentUser } from "@/services/authService";
 
 type AuthProviderProps = {
@@ -125,7 +126,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
   function handleSaveAuth(payload: AuthPayload) {
     setAuth(payload);
     setAuthState(getAuth());
-    setIsHydrating(false);
+    setIsHydrating(true);
+
+    void migrateAnonymousDataToAccount(payload).finally(() => {
+      setIsHydrating(false);
+    });
   }
 
   function handleLogout() {

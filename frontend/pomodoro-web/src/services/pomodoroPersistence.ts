@@ -15,6 +15,11 @@ import type {
   PomodoroSessionStatus,
   PomodoroType,
 } from "@/domain/pomodoro/pomodoroTypes";
+import {
+  ensureAuthenticatedPomodoroGroupId,
+  getImportedPomodoroCompletedTodayCount,
+  listImportedPomodoroGroups,
+} from "@/services/accountDataMigration";
 import { getAuth } from "@/services/authStorage";
 
 export type PomodoroPersistenceMode = "anonymous" | "authenticated";
@@ -41,7 +46,20 @@ export async function listPomodoroGroups(
   mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
 ): Promise<PomodoroGroup[]> {
   if (mode === "authenticated") {
-    return listPomodoroGroupsApi();
+    const remoteGroups = await listPomodoroGroupsApi();
+    const userId = getAuth()?.user.id;
+
+    if (userId == null) {
+      return remoteGroups;
+    }
+
+    const importedGroups = listImportedPomodoroGroups(userId);
+    const remoteGroupIds = new Set(remoteGroups.map((group) => group.id));
+
+    return [
+      ...remoteGroups,
+      ...importedGroups.filter((group) => !remoteGroupIds.has(group.id)),
+    ];
   }
 
   return readAnonymousGroups();
@@ -72,7 +90,21 @@ export async function startPomodoroSession(
   mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
 ): Promise<PomodoroSession> {
   if (mode === "authenticated") {
-    return startPomodoroApi(body);
+    const userId = getAuth()?.user.id;
+
+    if (userId == null) {
+      return startPomodoroApi(body);
+    }
+
+    const pomodoroGroupId = await ensureAuthenticatedPomodoroGroupId(
+      userId,
+      body.pomodoroGroupId
+    );
+
+    return startPomodoroApi({
+      ...body,
+      pomodoroGroupId,
+    });
   }
 
   const session: PomodoroSession = {
@@ -130,7 +162,9 @@ export async function getCompletedPomodorosTodayCount(
 ): Promise<number> {
   if (mode === "authenticated") {
     const result = await getCompletedTodayCountApi(timezone);
-    return result.count;
+    const userId = getAuth()?.user.id;
+
+    return result.count + (userId == null ? 0 : getImportedPomodoroCompletedTodayCount(userId, timezone));
   }
 
   const today = getCurrentPomodoroDateKey(timezone);

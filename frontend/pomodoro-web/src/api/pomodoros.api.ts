@@ -5,6 +5,8 @@ import type {
   PomodoroSessionStatus,
   PomodoroType,
 } from "@/domain/pomodoro/pomodoroTypes";
+import { mergeImportedPomodoroAnalytics } from "@/services/accountDataMigration";
+import { getAuth } from "@/services/authStorage";
 
 type BackendPomodoroType = "POMODORO" | "BREAK";
 
@@ -130,7 +132,14 @@ export async function getPomodoroAnalytics(
   const { data } = await http.get<PomodoroAnalytics>("/pomodoros/analytics", {
     params: filters,
   });
-  return data;
+
+  const userId = getAuth()?.user.id;
+
+  if (userId == null) {
+    return data;
+  }
+
+  return mergeImportedPomodoroAnalytics(userId, data);
 }
 
 export async function getCompletedTodayCount(

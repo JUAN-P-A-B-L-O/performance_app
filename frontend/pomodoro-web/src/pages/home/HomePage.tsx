@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/components/auth/useAuth";
 import { useI18n } from "@/i18n/useI18n";
+import {
+  AUTH_DATA_MIGRATION_COMPLETED_EVENT,
+  consumeAuthDataMigrationReport,
+  type AuthDataMigrationReport,
+} from "@/services/accountDataMigration";
 import styles from "./HomePage.module.scss";
 import { TimerCard } from "../../features/timer/TimerCard/TimeCard";
 import { CreateGroupModal } from "../../features/groups/CreateGroupModal";
@@ -24,12 +29,28 @@ export function HomePage() {
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [completedTodayCount, setCompletedTodayCount] = useState(0);
+  const [migrationReport, setMigrationReport] = useState<AuthDataMigrationReport | null>(null);
+  const [migrationVersion, setMigrationVersion] = useState(0);
   const currentDateKeyRef = useRef(getCurrentPomodoroDateKey(timezone));
 
   const selectedGroup = useMemo(
     () => groups.find((group) => group.id === groupId) ?? null,
     [groups, groupId]
   );
+
+  useEffect(() => {
+    function syncMigrationState() {
+      setMigrationReport(consumeAuthDataMigrationReport());
+      setMigrationVersion((current) => current + 1);
+    }
+
+    syncMigrationState();
+    window.addEventListener(AUTH_DATA_MIGRATION_COMPLETED_EVENT, syncMigrationState);
+
+    return () => {
+      window.removeEventListener(AUTH_DATA_MIGRATION_COMPLETED_EVENT, syncMigrationState);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +90,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, t]);
+  }, [isAuthenticated, migrationVersion, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,7 +116,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, timezone]);
+  }, [isAuthenticated, migrationVersion, timezone]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -131,6 +152,25 @@ export function HomePage() {
       .catch(() => setCompletedTodayCount(0));
   }
 
+  const migrationMessage = useMemo(() => {
+    if (migrationReport == null) {
+      return null;
+    }
+
+    return t(
+      migrationReport.status === "partial"
+        ? "authMigration.partial"
+        : "authMigration.success",
+      {
+        pomodoroGroups: migrationReport.pomodoroGroupsImported,
+        pomodoroSessions: migrationReport.pomodoroSessionsImported,
+        gymRecords: migrationReport.gymRecordsImported,
+        conflicts: migrationReport.conflicts,
+        failures: migrationReport.failures,
+      }
+    );
+  }, [migrationReport, t]);
+
   return (
     <div className={styles.container}>
       <header className={styles.topbar}>
@@ -164,6 +204,12 @@ export function HomePage() {
         </div>
         <div className={styles.summaryValue}>{completedTodayCount}</div>
       </section>
+
+      {migrationMessage ? (
+        <section className={styles.migrationNotice}>
+          {migrationMessage}
+        </section>
+      ) : null}
 
       <TimerCard groupId={groupId} onPomodoroCompleted={handlePomodoroCompleted} />
 
