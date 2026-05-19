@@ -32,8 +32,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -127,6 +129,42 @@ class SecurityConfigIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("pomodoroGroupId"));
+    }
+
+    @Test
+    void validBearerTokenAllowsFetchingSeededGymProfile() throws Exception {
+        UUID userId = UUID.randomUUID();
+        String accessToken = jwtTokenService.generateAccessToken(new AuthenticatedUser(userId, List.of("USER")));
+        stubRepositories.users.put(userId, userEntity(userId));
+
+        mockMvc.perform(get("/gym/user")
+                        .header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(userId.toString()))
+                .andExpect(jsonPath("$.name").value("Jane"))
+                .andExpect(jsonPath("$.settings.calorieTarget").value(2600));
+    }
+
+    @Test
+    void mismatchedGymGoalIdReturnsBadRequestInsteadOfServerError() throws Exception {
+        UUID userId = UUID.randomUUID();
+        String accessToken = jwtTokenService.generateAccessToken(new AuthenticatedUser(userId, List.of("USER")));
+
+        mockMvc.perform(put("/gym/goals/goal-path-id")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "id": "goal-body-id",
+                                  "label": "Bench press 100kg x 5",
+                                  "deadline": "2026-06-01",
+                                  "rule": "Add 2.5kg when reps are met",
+                                  "status": "active"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("goal.id must match the resource identifier"));
     }
 
     private static UserEntity userEntity(UUID userId) throws ReflectiveOperationException {

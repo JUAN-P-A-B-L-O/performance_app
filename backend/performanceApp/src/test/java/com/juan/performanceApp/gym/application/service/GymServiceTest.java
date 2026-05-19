@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GymServiceTest {
@@ -62,6 +63,35 @@ class GymServiceTest {
         service.saveWorkout(workout.id(), workout);
 
         assertEquals("workout-test", service.getWorkout("workout-test").id());
+    }
+
+    @Test
+    void rejectsSavingWorkoutWhenBodyIdDoesNotMatchResourceId() {
+        UUID userId = UUID.randomUUID();
+        InMemoryGymSnapshotRepository snapshotRepository = new InMemoryGymSnapshotRepository();
+        GymService service = new GymService(
+                snapshotRepository,
+                new StubCurrentAuthenticatedUserProvider(userId),
+                userServiceFor(User.existing(userId, "Jane", "jane@example.com", "encoded")),
+                new GymSnapshotSeedFactory()
+        );
+
+        GymSnapshot.WorkoutSession workout = new GymSnapshot.WorkoutSession(
+                "workout-body-id",
+                "2026-05-19T12:00:00Z",
+                "2026-05-19T13:00:00Z",
+                60,
+                "Good session",
+                "day-1",
+                java.util.List.of()
+        );
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.saveWorkout("workout-path-id", workout)
+        );
+
+        assertEquals("workout.id must match the resource identifier", error.getMessage());
     }
 
     private static UserService userServiceFor(User user) {
