@@ -9,10 +9,12 @@ import com.juan.performanceApp.pomodoro.domain.repository.IPomodoroRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PomodoroOwnershipServiceTest {
 
@@ -63,6 +65,67 @@ class PomodoroOwnershipServiceTest {
     }
 
     @Test
+    void pomodoroServiceFindHistoryBuildsTimezoneAwareDateRangeAndFilters() {
+        UUID userId = UUID.randomUUID();
+        UUID groupId = UUID.randomUUID();
+        RecordingPomodoroRepository repository = new RecordingPomodoroRepository(List.of(), null);
+        PomodoroService service = new PomodoroService(repository);
+
+        List<Pomodoro> result = service.findHistory(
+                userId,
+                LocalDate.parse("2026-05-19"),
+                LocalDate.parse("2026-05-20"),
+                "America/Sao_Paulo",
+                groupId,
+                PomodoroType.POMODORO,
+                PomodoroStatus.COMPLETED
+        );
+
+        assertEquals(List.of(), result);
+        assertEquals(userId, repository.lastHistoryUserId);
+        assertEquals(Instant.parse("2026-05-19T03:00:00Z"), repository.lastHistoryStartInclusive);
+        assertEquals(Instant.parse("2026-05-21T03:00:00Z"), repository.lastHistoryEndExclusive);
+        assertEquals(groupId, repository.lastHistoryGroupId);
+        assertEquals(PomodoroType.POMODORO, repository.lastHistoryType);
+        assertEquals(PomodoroStatus.COMPLETED, repository.lastHistoryStatus);
+    }
+
+    @Test
+    void pomodoroServiceFindHistoryRejectsEndDateBeforeStartDate() {
+        RecordingPomodoroRepository repository = new RecordingPomodoroRepository(List.of(), null);
+        PomodoroService service = new PomodoroService(repository);
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.findHistory(
+                        UUID.randomUUID(),
+                        LocalDate.parse("2026-05-20"),
+                        LocalDate.parse("2026-05-19"),
+                        "UTC",
+                        null,
+                        null,
+                        null
+                )
+        );
+
+        assertEquals("endDate must be on or after startDate", error.getMessage());
+    }
+
+    @Test
+    void pomodoroServiceUpdateRequiresAtLeastOneCorrectionField() {
+        RecordingPomodoroRepository repository = new RecordingPomodoroRepository(List.of(), null);
+        PomodoroService service = new PomodoroService(repository);
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.updatePomodoro(UUID.randomUUID(), UUID.randomUUID(), null, null)
+        );
+
+        assertEquals("At least one correction field is required", error.getMessage());
+        assertEquals(0, repository.updateCalls);
+    }
+
+    @Test
     void pomodoroGroupServiceFindByIdUsesAuthenticatedUserScope() {
         UUID groupId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
@@ -83,6 +146,13 @@ class PomodoroOwnershipServiceTest {
         private UUID lastFindAllUserId;
         private UUID lastFindById;
         private UUID lastFindByUserId;
+        private UUID lastHistoryUserId;
+        private Instant lastHistoryStartInclusive;
+        private Instant lastHistoryEndExclusive;
+        private UUID lastHistoryGroupId;
+        private PomodoroType lastHistoryType;
+        private PomodoroStatus lastHistoryStatus;
+        private int updateCalls;
 
         private RecordingPomodoroRepository(List<Pomodoro> allPomodoros, Pomodoro pomodoroById) {
             this.allPomodoros = allPomodoros;
@@ -114,11 +184,18 @@ class PomodoroOwnershipServiceTest {
 
         @Override
         public List<Pomodoro> findHistory(UUID userId, Instant startInclusive, Instant endExclusive, UUID groupId, PomodoroType type, PomodoroStatus status) {
+            this.lastHistoryUserId = userId;
+            this.lastHistoryStartInclusive = startInclusive;
+            this.lastHistoryEndExclusive = endExclusive;
+            this.lastHistoryGroupId = groupId;
+            this.lastHistoryType = type;
+            this.lastHistoryStatus = status;
             return List.of();
         }
 
         @Override
         public Pomodoro update(UUID id, UUID userId, Integer elapsedSeconds, UUID pomodoroGroupId) {
+            this.updateCalls++;
             return null;
         }
 
