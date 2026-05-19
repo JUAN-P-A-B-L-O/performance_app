@@ -9,6 +9,11 @@ import {
   UserProfile,
   WorkoutSession,
 } from "../domain/types";
+import {
+  isExerciseReferenced,
+  normalizeExercise,
+  validateCustomExercise,
+} from "../domain/exercises";
 import { duplicateProgram, normalizeProgram } from "../domain/programs";
 import { seedGymDataIfEmpty } from "../mocks/seed";
 import { ensureSeeded, read, write } from "./storage";
@@ -79,7 +84,51 @@ export const GymRepositoryMock = {
     );
   },
   async saveExercise(exercise: Exercise) {
-    updateList(EXERCISE_KEY, exercise);
+    const normalizedExercise = normalizeExercise(exercise);
+    const existingExercise = readList<Exercise>(EXERCISE_KEY).find(
+      (item) => item.id === normalizedExercise.id
+    );
+
+    if (existingExercise && !existingExercise.isCustom) {
+      throw new Error("Built-in exercises cannot be edited.");
+    }
+
+    if (normalizedExercise.isCustom) {
+      const validationErrors = validateCustomExercise(normalizedExercise);
+      if (validationErrors.length > 0) {
+        throw new Error(validationErrors[0]);
+      }
+    }
+
+    updateList(EXERCISE_KEY, {
+      ...normalizedExercise,
+      createdAt:
+        normalizedExercise.createdAt || existingExercise?.createdAt || new Date().toISOString(),
+    });
+  },
+  async deleteExercise(id: string) {
+    const exercise = readList<Exercise>(EXERCISE_KEY).find((item) => item.id === id);
+
+    if (!exercise) {
+      return;
+    }
+
+    if (!exercise.isCustom) {
+      throw new Error("Built-in exercises cannot be deleted.");
+    }
+
+    const programs = readList<ProgramTemplate>(PROGRAM_KEY).map((program) =>
+      normalizeProgram(program)
+    );
+    const workouts = readList<WorkoutSession>(WORKOUT_KEY);
+
+    if (isExerciseReferenced(id, programs, workouts)) {
+      throw new Error(
+        "This exercise is still used in a program or workout and cannot be deleted."
+      );
+    }
+
+    deleteFromList<Exercise>(EXERCISE_KEY, id);
   },
   async listPrograms() {
     return readList<ProgramTemplate>(PROGRAM_KEY).map((program) =>

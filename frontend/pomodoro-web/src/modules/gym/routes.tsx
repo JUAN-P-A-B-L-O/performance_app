@@ -5,6 +5,7 @@ import { WorkoutHistoryPage } from "./pages/WorkoutHistoryPage/WorkoutHistoryPag
 import { WorkoutDetailPage } from "./pages/WorkoutDetailPage/WorkoutDetailPage";
 import { ExerciseLibraryPage } from "./pages/ExerciseLibraryPage/ExerciseLibraryPage";
 import { ExerciseDetailPage } from "./pages/ExerciseDetailPage/ExerciseDetailPage";
+import { ExerciseEditorPage } from "./pages/ExerciseEditorPage/ExerciseEditorPage";
 import { ProgramBuilderPage } from "./pages/ProgramBuilderPage/ProgramBuilderPage";
 import { NutritionPage } from "./pages/NutritionPage/NutritionPage";
 import { BodyMetricsPage } from "./pages/BodyMetricsPage/BodyMetricsPage";
@@ -19,7 +20,9 @@ export function GymRoutes() {
       <Route path="workouts" element={<WorkoutHistoryPage />} />
       <Route path="workouts/:workoutId" element={<WorkoutDetailPage />} />
       <Route path="exercises" element={<ExerciseLibraryPage />} />
+      <Route path="exercises/new" element={<ExerciseEditorPage />} />
       <Route path="exercises/:exerciseId" element={<ExerciseDetailPage />} />
+      <Route path="exercises/:exerciseId/edit" element={<ExerciseEditorPage />} />
       <Route path="programs" element={<ProgramBuilderPage />} />
       <Route path="nutrition" element={<NutritionPage />} />
       <Route path="body" element={<BodyMetricsPage />} />

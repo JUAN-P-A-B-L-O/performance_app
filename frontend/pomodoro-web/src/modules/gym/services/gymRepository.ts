@@ -10,6 +10,7 @@ export interface GymRepository {
   saveExercise: (
     exercise: import("../domain/types").Exercise
   ) => Promise<void>;
+  deleteExercise: (id: string) => Promise<void>;
   listPrograms: () => Promise<import("../domain/types").ProgramTemplate[]>;
   getProgram: (
     id: string

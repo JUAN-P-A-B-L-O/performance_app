@@ -77,7 +77,12 @@ export const GymRepositoryApi: GymRepository = {
   saveExercise(exercise) {
     return request(async () => {
       await http.put(`/gym/exercises/${exercise.id}`, exercise);
-    }, "Unable to save exercise.");
+    }, "Unable to save exercise.", () => GymRepositoryMock.saveExercise(exercise));
+  },
+  deleteExercise(id) {
+    return request(async () => {
+      await http.delete(`/gym/exercises/${id}`);
+    }, "Unable to delete exercise.", () => GymRepositoryMock.deleteExercise(id));
   },
   listPrograms() {
     return request(

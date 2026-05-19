@@ -8,6 +8,7 @@ import { SectionHeader } from "../../components/common/SectionHeader";
 import { Card } from "../../components/common/Card";
 import { Input } from "../../components/common/Input";
 import { Badge } from "../../components/common/Badge";
+import { Button } from "../../components/common/Button";
 
 export function ExerciseLibraryPage() {
   const { t, translateValue } = useI18n();
@@ -48,6 +49,11 @@ export function ExerciseLibraryPage() {
       <SectionHeader
         title={t("gym.library.title")}
         subtitle={t("gym.library.subtitle")}
+        actions={
+          <Link to="/gym/exercises/new">
+            <Button>{t("gym.library.create")}</Button>
+          </Link>
+        }
       />
 
       <Card>
@@ -104,6 +110,9 @@ export function ExerciseLibraryPage() {
                 {translateValue("equipment", exercise.equipment)}
               </p>
               <div className={styles.pills}>
+                <Badge variant={exercise.isCustom ? "good" : "neutral"}>
+                  {exercise.isCustom ? t("gym.exercise.custom") : t("gym.exercise.builtIn")}
+                </Badge>
                 {exercise.primaryMuscles.map((muscleItem) => (
                   <Badge key={muscleItem}>{translateValue("muscle", muscleItem)}</Badge>
                 ))}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./ExerciseDetailPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
@@ -9,25 +9,54 @@ import { SectionHeader } from "../../components/common/SectionHeader";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { MiniBarChart } from "../../components/charts/MiniBarChart";
+import { Button } from "../../components/common/Button";
 
 export function ExerciseDetailPage() {
+  const navigate = useNavigate();
   const { t, formatDate, formatList, formatNumber, translateValue } = useI18n();
   const { exerciseId } = useParams();
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     if (!exerciseId) {
       return;
     }
+    setIsLoaded(false);
     Promise.all([
       gymRepository.getExercise(exerciseId),
       gymRepository.listWorkouts(),
-    ]).then(([exerciseData, workoutData]) => {
-      setExercise(exerciseData ?? null);
-      setWorkouts(workoutData);
-    });
-  }, [exerciseId]);
+    ])
+      .then(([exerciseData, workoutData]) => {
+        setExercise(exerciseData ?? null);
+        setWorkouts(workoutData);
+        setIsLoaded(true);
+      })
+      .catch((error) => {
+        setErrorMessage(error instanceof Error ? error.message : t("gym.exercise.loadError"));
+        setIsLoaded(true);
+      });
+  }, [exerciseId, t]);
+
+  async function handleDelete() {
+    if (!exercise || !exercise.isCustom) {
+      return;
+    }
+
+    const isConfirmed = window.confirm(t("gym.exercise.deleteConfirm"));
+    if (!isConfirmed) {
+      return;
+    }
+
+    try {
+      await gymRepository.deleteExercise(exercise.id);
+      navigate("/gym/exercises");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : t("gym.exercise.deleteError"));
+    }
+  }
 
   const relatedWorkouts = useMemo(() => {
     if (!exerciseId) {
@@ -72,10 +101,26 @@ export function ExerciseDetailPage() {
     });
   }, [relatedWorkouts, exerciseId, formatDate]);
 
-  if (!exercise) {
+  if (!isLoaded) {
     return (
       <main className={styles.page}>
         <SectionHeader title={t("gym.nav.exercises")} subtitle={t("gym.exercise.loading")} />
+      </main>
+    );
+  }
+
+  if (!exercise) {
+    return (
+      <main className={styles.page}>
+        <SectionHeader
+          title={t("gym.nav.exercises")}
+          subtitle={errorMessage || t("gym.exercise.notFound")}
+          actions={
+            <Link to="/gym/exercises">
+              <Button variant="secondary">{t("gym.exercise.backToLibrary")}</Button>
+            </Link>
+          }
+        />
       </main>
     );
   }
@@ -84,12 +129,38 @@ export function ExerciseDetailPage() {
     <main className={styles.page}>
       <SectionHeader
         title={translateValue("exercise", exercise.name)}
-        subtitle={translateValue("category", exercise.category)}
+        subtitle={`${translateValue("category", exercise.category)} · ${
+          exercise.isCustom ? t("gym.exercise.custom") : t("gym.exercise.builtIn")
+        }`}
+        actions={
+          <div className={styles.headerActions}>
+            <Link to="/gym/exercises">
+              <Button variant="secondary">{t("gym.exercise.backToLibrary")}</Button>
+            </Link>
+            {exercise.isCustom ? (
+              <>
+                <Link to={`/gym/exercises/${exercise.id}/edit`}>
+                  <Button variant="secondary">{t("gym.exercise.edit")}</Button>
+                </Link>
+                <Button variant="secondary" onClick={handleDelete}>
+                  {t("gym.exercise.delete")}
+                </Button>
+              </>
+            ) : null}
+          </div>
+        }
       />
+
+      {errorMessage ? <p className={styles.errorMessage}>{errorMessage}</p> : null}
 
       <section className={styles.grid}>
         <Card>
           <h3>{t("gym.exercise.info")}</h3>
+          <div className={styles.badges}>
+            <Badge variant={exercise.isCustom ? "good" : "neutral"}>
+              {exercise.isCustom ? t("gym.exercise.custom") : t("gym.exercise.builtIn")}
+            </Badge>
+          </div>
           <p className={styles.muted}>
             {t("gym.exercise.equipment", {
               value: translateValue("equipment", exercise.equipment),

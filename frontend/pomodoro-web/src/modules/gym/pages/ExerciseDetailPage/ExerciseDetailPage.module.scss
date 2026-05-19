@@ -5,10 +5,23 @@
   gap: 20px;
 }
 
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
+}
+
+.badges {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .prGrid {
@@ -34,6 +47,10 @@
 .muted {
   color: var(--muted, #64748b);
   font-size: 14px;
+}
+
+.errorMessage {
+  color: #b91c1c;
 }
 
 @media (min-width: 640px) {
