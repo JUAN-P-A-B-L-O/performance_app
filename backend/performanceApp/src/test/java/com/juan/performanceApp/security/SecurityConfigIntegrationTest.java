@@ -3,6 +3,8 @@ package com.juan.performanceApp.security;
 import com.juan.performanceApp.PerformanceAppApplication;
 import com.juan.performanceApp.auth.application.service.auth.AuthenticatedUser;
 import com.juan.performanceApp.auth.infrastructure.token.JwtTokenService;
+import com.juan.performanceApp.gym.infrastructure.persistence.entity.GymSnapshotEntity;
+import com.juan.performanceApp.gym.infrastructure.persistence.jpa.GymSnapshotJpaRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroEntity;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroGroupEntity;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroGroupJpaRepository;
@@ -144,6 +146,11 @@ class SecurityConfigIntegrationTest {
         }
 
         @Bean
+        GymSnapshotJpaRepository gymSnapshotJpaRepository(StubRepositories stubRepositories) {
+            return stubRepositories.gymSnapshotJpaRepository();
+        }
+
+        @Bean
         PomodoroJpaRepository pomodoroJpaRepository(StubRepositories stubRepositories) {
             return stubRepositories.pomodoroJpaRepository();
         }
@@ -161,13 +168,27 @@ class SecurityConfigIntegrationTest {
 
     static final class StubRepositories {
         private final Map<UUID, UserEntity> users = new HashMap<>();
+        private final Map<UUID, GymSnapshotEntity> gymSnapshots = new HashMap<>();
         private final Map<UUID, PomodoroGroupEntity> groups = new HashMap<>();
         private final Map<UUID, PomodoroEntity> pomodoros = new HashMap<>();
 
         void reset() {
             users.clear();
+            gymSnapshots.clear();
             groups.clear();
             pomodoros.clear();
+        }
+
+        GymSnapshotJpaRepository gymSnapshotJpaRepository() {
+            return repositoryProxy(GymSnapshotJpaRepository.class, (methodName, args) -> switch (methodName) {
+                case "findById" -> Optional.ofNullable(gymSnapshots.get((UUID) args[0]));
+                case "save" -> {
+                    GymSnapshotEntity entity = (GymSnapshotEntity) args[0];
+                    gymSnapshots.put(entity.getUserId(), entity);
+                    yield entity;
+                }
+                default -> defaultValue(args, methodName);
+            });
         }
 
         PomodoroJpaRepository pomodoroJpaRepository() {

@@ -1,4 +1,4 @@
-import { GymRepositoryMock } from "./gymRepository.mock";
+import { GymRepositoryApi } from "./gymRepository.api";
 
 export interface GymRepository {
   getUser: () => Promise<import("../domain/types").UserProfile>;
@@ -61,4 +61,4 @@ export interface GymRepository {
   ) => Promise<void>;
 }
 
-export const gymRepository: GymRepository = GymRepositoryMock;
+export const gymRepository: GymRepository = GymRepositoryApi;

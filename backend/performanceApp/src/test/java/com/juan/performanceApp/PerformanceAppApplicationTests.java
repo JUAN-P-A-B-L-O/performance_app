@@ -2,6 +2,7 @@ package com.juan.performanceApp;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.juan.performanceApp.auth.infrastructure.token.JwtTokenService;
+import com.juan.performanceApp.gym.infrastructure.persistence.jpa.GymSnapshotJpaRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroGroupJpaRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroJpaRepository;
 import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
@@ -34,6 +35,7 @@ class PerformanceAppApplicationTests {
 		assertNotNull(applicationContext.getBean(ObjectMapper.class));
 		assertEquals(1, applicationContext.getBeansOfType(ObjectMapper.class).size());
 		assertNotNull(applicationContext.getBean(JwtTokenService.class));
+		assertNotNull(applicationContext.getBean(GymSnapshotJpaRepository.class));
 		assertNotNull(applicationContext.getBean(PomodoroJpaRepository.class));
 		assertNotNull(applicationContext.getBean(PomodoroGroupJpaRepository.class));
 		assertNotNull(applicationContext.getBean(UserJpaRepository.class));
@@ -41,6 +43,11 @@ class PerformanceAppApplicationTests {
 
 	@TestConfiguration
 	static class TestOverrides {
+
+		@Bean
+		GymSnapshotJpaRepository gymSnapshotJpaRepository() {
+			return stubRepository(GymSnapshotJpaRepository.class);
+		}
 
 		@Bean
 		PomodoroJpaRepository pomodoroJpaRepository() {
