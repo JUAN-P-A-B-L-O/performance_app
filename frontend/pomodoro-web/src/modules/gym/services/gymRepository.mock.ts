@@ -15,6 +15,7 @@ import {
   normalizeExercise,
   validateCustomExercise,
 } from "../domain/exercises";
+import { normalizeWorkoutSession, validateWorkoutSession } from "../domain/workouts";
 import { duplicateProgram, normalizeProgram } from "../domain/programs";
 import { seedGymDataIfEmpty } from "../mocks/seed";
 import { ensureSeeded, read, write } from "./storage";
@@ -159,15 +160,25 @@ export const GymRepositoryMock = {
     deleteFromList<ProgramTemplate>(PROGRAM_KEY, id);
   },
   async listWorkouts() {
-    return readList<WorkoutSession>(WORKOUT_KEY);
-  },
-  async getWorkout(id: string) {
-    return readList<WorkoutSession>(WORKOUT_KEY).find(
-      (workout) => workout.id === id
+    return readList<WorkoutSession>(WORKOUT_KEY).map((workout) =>
+      normalizeWorkoutSession(workout)
     );
   },
+  async getWorkout(id: string) {
+    const workout = readList<WorkoutSession>(WORKOUT_KEY).find(
+      (entry) => entry.id === id
+    );
+    return workout ? normalizeWorkoutSession(workout) : undefined;
+  },
   async saveWorkout(workout: WorkoutSession) {
-    updateList(WORKOUT_KEY, workout);
+    const normalizedWorkout = normalizeWorkoutSession(workout);
+    const validationErrors = validateWorkoutSession(normalizedWorkout);
+
+    if (validationErrors.length > 0) {
+      throw new Error(validationErrors[0]);
+    }
+
+    updateList(WORKOUT_KEY, normalizedWorkout);
   },
   async deleteWorkout(id: string) {
     deleteFromList<WorkoutSession>(WORKOUT_KEY, id);

@@ -13,6 +13,7 @@ import type {
   WorkoutSession,
 } from "../domain/types";
 import type { GymRepository } from "./gymRepository";
+import { normalizeWorkoutSession, validateWorkoutSession } from "../domain/workouts";
 import { GymRepositoryMock } from "./gymRepository.mock";
 
 class GymApiError extends Error {
@@ -120,25 +121,36 @@ export const GymRepositoryApi: GymRepository = {
       async () => (await http.get<WorkoutSession[]>("/gym/workouts")).data,
       "Unable to load workouts.",
       () => GymRepositoryMock.listWorkouts()
-    );
+    ).then((workouts) => workouts.map((workout) => normalizeWorkoutSession(workout)));
   },
   getWorkout(id) {
-    return request(async () => {
-      const response = await http.get<WorkoutSession>(`/gym/workouts/${id}`, {
-        validateStatus: (status) => status === 200 || status === 404,
-      });
-      return response.status === 404 ? undefined : response.data;
-    }, "Unable to load workout.");
+    return request(
+      async () => {
+        const response = await http.get<WorkoutSession>(`/gym/workouts/${id}`, {
+          validateStatus: (status) => status === 200 || status === 404,
+        });
+        return response.status === 404 ? undefined : response.data;
+      },
+      "Unable to load workout.",
+      () => GymRepositoryMock.getWorkout(id)
+    ).then((workout) => (workout ? normalizeWorkoutSession(workout) : undefined));
   },
   saveWorkout(workout) {
+    const normalizedWorkout = normalizeWorkoutSession(workout);
+    const validationErrors = validateWorkoutSession(normalizedWorkout);
+
+    if (validationErrors.length > 0) {
+      throw new GymApiError(validationErrors[0]);
+    }
+
     return request(async () => {
-      await http.put(`/gym/workouts/${workout.id}`, workout);
-    }, "Unable to save workout.", () => GymRepositoryMock.saveWorkout(workout));
+      await http.put(`/gym/workouts/${normalizedWorkout.id}`, normalizedWorkout);
+    }, "Unable to save workout.", () => GymRepositoryMock.saveWorkout(normalizedWorkout));
   },
   deleteWorkout(id) {
     return request(async () => {
       await http.delete(`/gym/workouts/${id}`);
-    }, "Unable to delete workout.");
+    }, "Unable to delete workout.", () => GymRepositoryMock.deleteWorkout(id));
   },
   listBodyWeight() {
     return request(

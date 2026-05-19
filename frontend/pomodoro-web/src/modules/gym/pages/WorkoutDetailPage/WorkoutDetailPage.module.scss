@@ -5,10 +5,22 @@
   gap: 20px;
 }
 
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .metaGrid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
+}
+
+.notesBlock {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .badges {
@@ -29,6 +41,22 @@
   margin-top: 12px;
 }
 
+.setEditorList {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.setEditor {
+  display: grid;
+  gap: 8px;
+}
+
+.removeSet,
+.addSet {
+  justify-self: start;
+}
+
 .setRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -39,6 +67,14 @@
 
 .muted {
   color: var(--muted, #64748b);
+}
+
+.errorMessage {
+  color: #b91c1c;
+}
+
+.statusMessage {
+  color: #166534;
 }
 
 @media (min-width: 768px) {
