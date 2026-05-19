@@ -1,27 +1,39 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./BackButton.module.scss";
+import {
+  canNavigateBack,
+  createNavigationState,
+  readNavigationState,
+  resolveNavigationState,
+  writeNavigationState,
+} from "./navigationHistory";
 
 type BackButtonProps = {
   fallbackTo: string;
 };
 
-function hasNavigationHistory() {
-  const historyState = window.history.state as { idx?: number } | null;
-
-  if (typeof historyState?.idx === "number") {
-    return historyState.idx > 0;
-  }
-
-  return window.history.length > 1;
-}
-
 export function BackButton({ fallbackTo }: BackButtonProps) {
+  const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
   const { t } = useI18n();
+  const [navigationState, setNavigationState] = useState(() => createNavigationState(location.key));
+
+  useEffect(() => {
+    const nextNavigationState = resolveNavigationState(
+      location.key,
+      navigationType,
+      readNavigationState(),
+    );
+
+    writeNavigationState(nextNavigationState);
+    setNavigationState(nextNavigationState);
+  }, [location.key, navigationType]);
 
   function handleClick() {
-    if (hasNavigationHistory()) {
+    if (canNavigateBack(navigationState)) {
       navigate(-1);
       return;
     }
