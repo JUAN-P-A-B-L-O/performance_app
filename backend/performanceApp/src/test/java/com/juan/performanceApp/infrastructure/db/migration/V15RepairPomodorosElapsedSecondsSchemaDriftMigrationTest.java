@@ -31,6 +31,14 @@ class V15RepairPomodorosElapsedSecondsSchemaDriftMigrationTest {
                 () -> assertTrue(
                         migration.contains("USING elapsed_seconds::integer"),
                         "expected elapsed_seconds values to be cast during type repair"
+                ),
+                () -> assertTrue(
+                        migration.contains("column_name = 'elapsed_seconds'\n    ) AND EXISTS (\n        SELECT 1\n        FROM information_schema.columns\n        WHERE table_schema = 'public'\n          AND table_name = 'pomodoros'\n          AND column_name = 'elapsedseconds'"),
+                        "expected rename repair to run only for drifted schemas that still have elapsedseconds"
+                ),
+                () -> assertTrue(
+                        migration.contains("column_name = 'elapsed_seconds'\n          AND data_type <> 'integer'"),
+                        "expected type repair to be gated to non-integer elapsed_seconds columns"
                 )
         );
     }
