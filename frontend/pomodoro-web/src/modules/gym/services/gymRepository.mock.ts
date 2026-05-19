@@ -9,6 +9,7 @@ import {
   UserProfile,
   WorkoutSession,
 } from "../domain/types";
+import { duplicateProgram, normalizeProgram } from "../domain/programs";
 import { seedGymDataIfEmpty } from "../mocks/seed";
 import { ensureSeeded, read, write } from "./storage";
 
@@ -81,15 +82,18 @@ export const GymRepositoryMock = {
     updateList(EXERCISE_KEY, exercise);
   },
   async listPrograms() {
-    return readList<ProgramTemplate>(PROGRAM_KEY);
-  },
-  async getProgram(id: string) {
-    return readList<ProgramTemplate>(PROGRAM_KEY).find(
-      (program) => program.id === id
+    return readList<ProgramTemplate>(PROGRAM_KEY).map((program) =>
+      normalizeProgram(program)
     );
   },
+  async getProgram(id: string) {
+    const program = readList<ProgramTemplate>(PROGRAM_KEY).find(
+      (program) => program.id === id
+    );
+    return program ? normalizeProgram(program) : undefined;
+  },
   async saveProgram(program: ProgramTemplate) {
-    updateList(PROGRAM_KEY, program);
+    updateList(PROGRAM_KEY, normalizeProgram(program));
   },
   async duplicateProgram(id: string) {
     const programs = readList<ProgramTemplate>(PROGRAM_KEY);
@@ -97,12 +101,11 @@ export const GymRepositoryMock = {
     if (!program) {
       return;
     }
-    const clone: ProgramTemplate = {
-      ...program,
-      id: `program-${Date.now()}`,
-      name: `${program.name} (Copy)`,
-    };
+    const clone = duplicateProgram(program);
     write(PROGRAM_KEY, [...programs, clone]);
+  },
+  async deleteProgram(id: string) {
+    deleteFromList<ProgramTemplate>(PROGRAM_KEY, id);
   },
   async listWorkouts() {
     return readList<WorkoutSession>(WORKOUT_KEY);

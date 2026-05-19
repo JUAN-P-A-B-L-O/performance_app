@@ -41,6 +41,7 @@ export type Exercise = {
 export type ProgramTemplate = {
   id: string;
   name: string;
+  status?: "active" | "archived";
   weeks: ProgramWeek[];
 };
 

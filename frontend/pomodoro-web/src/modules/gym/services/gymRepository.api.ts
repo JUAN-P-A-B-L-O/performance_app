@@ -12,6 +12,7 @@ import type {
   WorkoutSession,
 } from "../domain/types";
 import type { GymRepository } from "./gymRepository";
+import { GymRepositoryMock } from "./gymRepository.mock";
 
 class GymApiError extends Error {
   constructor(message: string) {
@@ -20,10 +21,23 @@ class GymApiError extends Error {
   }
 }
 
-async function request<T>(work: () => Promise<T>, fallbackMessage: string): Promise<T> {
+async function request<T>(
+  work: () => Promise<T>,
+  fallbackMessage: string,
+  fallback?: () => Promise<T>
+): Promise<T> {
   try {
     return await work();
   } catch (error) {
+    if (
+      fallback &&
+      (!axios.isAxiosError(error) ||
+        !error.response ||
+        [404, 405, 501, 502, 503, 504].includes(error.response.status))
+    ) {
+      return fallback();
+    }
+
     if (axios.isAxiosError(error)) {
       const message =
         typeof error.response?.data?.message === "string"
@@ -46,7 +60,11 @@ export const GymRepositoryApi: GymRepository = {
     }, "Unable to save gym profile.");
   },
   listExercises() {
-    return request(async () => (await http.get<Exercise[]>("/gym/exercises")).data, "Unable to load exercises.");
+    return request(
+      async () => (await http.get<Exercise[]>("/gym/exercises")).data,
+      "Unable to load exercises.",
+      () => GymRepositoryMock.listExercises()
+    );
   },
   getExercise(id) {
     return request(async () => {
@@ -54,7 +72,7 @@ export const GymRepositoryApi: GymRepository = {
         validateStatus: (status) => status === 200 || status === 404,
       });
       return response.status === 404 ? undefined : response.data;
-    }, "Unable to load exercise.");
+    }, "Unable to load exercise.", () => GymRepositoryMock.getExercise(id));
   },
   saveExercise(exercise) {
     return request(async () => {
@@ -62,7 +80,11 @@ export const GymRepositoryApi: GymRepository = {
     }, "Unable to save exercise.");
   },
   listPrograms() {
-    return request(async () => (await http.get<ProgramTemplate[]>("/gym/programs")).data, "Unable to load programs.");
+    return request(
+      async () => (await http.get<ProgramTemplate[]>("/gym/programs")).data,
+      "Unable to load programs.",
+      () => GymRepositoryMock.listPrograms()
+    );
   },
   getProgram(id) {
     return request(async () => {
@@ -70,20 +92,29 @@ export const GymRepositoryApi: GymRepository = {
         validateStatus: (status) => status === 200 || status === 404,
       });
       return response.status === 404 ? undefined : response.data;
-    }, "Unable to load program.");
+    }, "Unable to load program.", () => GymRepositoryMock.getProgram(id));
   },
   saveProgram(program) {
     return request(async () => {
       await http.put(`/gym/programs/${program.id}`, program);
-    }, "Unable to save program.");
+    }, "Unable to save program.", () => GymRepositoryMock.saveProgram(program));
   },
   duplicateProgram(id) {
     return request(async () => {
       await http.post(`/gym/programs/${id}/duplicate`);
-    }, "Unable to duplicate program.");
+    }, "Unable to duplicate program.", () => GymRepositoryMock.duplicateProgram(id));
+  },
+  deleteProgram(id) {
+    return request(async () => {
+      await http.delete(`/gym/programs/${id}`);
+    }, "Unable to delete program.", () => GymRepositoryMock.deleteProgram(id));
   },
   listWorkouts() {
-    return request(async () => (await http.get<WorkoutSession[]>("/gym/workouts")).data, "Unable to load workouts.");
+    return request(
+      async () => (await http.get<WorkoutSession[]>("/gym/workouts")).data,
+      "Unable to load workouts.",
+      () => GymRepositoryMock.listWorkouts()
+    );
   },
   getWorkout(id) {
     return request(async () => {
@@ -96,7 +127,7 @@ export const GymRepositoryApi: GymRepository = {
   saveWorkout(workout) {
     return request(async () => {
       await http.put(`/gym/workouts/${workout.id}`, workout);
-    }, "Unable to save workout.");
+    }, "Unable to save workout.", () => GymRepositoryMock.saveWorkout(workout));
   },
   deleteWorkout(id) {
     return request(async () => {

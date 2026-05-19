@@ -5,9 +5,69 @@
   gap: 20px;
 }
 
-.grid {
+.layout {
   display: grid;
   gap: 16px;
+}
+
+.editorStack {
+  display: grid;
+  gap: 16px;
+}
+
+.sidebarHeader {
+  margin-bottom: 12px;
+}
+
+.programList {
+  display: grid;
+  gap: 12px;
+}
+
+.programListItem {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  display: grid;
+  gap: 8px;
+}
+
+.programListItemActive {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.18);
+}
+
+.programListTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.statusPill {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.statusActive {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.statusArchived {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.unsaved {
+  font-size: 12px;
+  color: #2563eb;
 }
 
 .cardHeader {
@@ -21,18 +81,122 @@
   width: 100%;
 }
 
-.weekBlock {
-  margin-top: 12px;
+.titleBlock {
+  display: grid;
+  gap: 4px;
+}
+
+.actionsWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.formGrid {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.formGrid label,
+.field {
   display: grid;
   gap: 6px;
 }
 
-.dayRow {
+.validationCard {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  display: grid;
+  gap: 10px;
+}
+
+.issueList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.issueList span {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 12px;
+}
+
+.statusMessage {
+  margin-top: 6px;
+  color: #2563eb;
+}
+
+.weekBlock {
+  display: grid;
+  gap: 12px;
+}
+
+.dayCard {
+  padding: 14px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.dayHeader {
+  display: grid;
+  gap: 8px;
+}
+
+.exerciseList {
+  display: grid;
+  gap: 12px;
+}
+
+.exerciseCard {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  display: grid;
+  gap: 12px;
+}
+
+.exerciseHeader {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  font-size: 14px;
+  gap: 8px;
+}
+
+.exerciseGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.exerciseGrid select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: #fff;
+  font: inherit;
+  color: #0f172a;
+}
+
+.field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.dayFooter {
+  display: flex;
+  justify-content: flex-start;
 }
 
 .muted {
@@ -42,6 +206,11 @@
 @media (min-width: 768px) {
   .page {
     padding: 32px;
+  }
+
+  .layout {
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+    align-items: start;
   }
 
   .cardHeader {
@@ -54,9 +223,13 @@
     width: auto;
   }
 
-  .dayRow {
+  .exerciseHeader {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .exerciseGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

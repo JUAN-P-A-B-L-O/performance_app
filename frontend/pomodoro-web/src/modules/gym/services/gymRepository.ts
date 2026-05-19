@@ -18,6 +18,7 @@ export interface GymRepository {
     program: import("../domain/types").ProgramTemplate
   ) => Promise<void>;
   duplicateProgram: (id: string) => Promise<void>;
+  deleteProgram: (id: string) => Promise<void>;
   listWorkouts: () => Promise<import("../domain/types").WorkoutSession[]>;
   getWorkout: (
     id: string

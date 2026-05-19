@@ -12,6 +12,7 @@ import {
   WorkoutSession,
 } from "../../domain/types";
 import { calc7DayMovingAverage, calcWorkoutVolume } from "../../domain/calculations";
+import { isProgramDayPlayable } from "../../domain/programs";
 import { Card } from "../../components/common/Card";
 import { SectionHeader } from "../../components/common/SectionHeader";
 import { Button } from "../../components/common/Button";
@@ -48,10 +49,13 @@ export function GymDashboardPage() {
   }, []);
 
   const nextProgramDays = useMemo<ProgramDay[]>(() => {
-    if (!programs[0]) {
+    const activeProgram =
+      programs.find((program) => program.status !== "archived") ?? programs[0];
+
+    if (!activeProgram) {
       return [];
     }
-    return programs[0]?.weeks?.[0]?.days ?? [];
+    return activeProgram.weeks[0]?.days ?? [];
   }, [programs]);
 
   const weeklySummary = useMemo(() => {
@@ -118,9 +122,15 @@ export function GymDashboardPage() {
                     {t("gym.dashboard.exercisesCount", { count: day.exercises.length })}
                   </p>
                 </div>
-                <Link to={`/gym/workout/start/${day.id}`}>
-                  <Button>{t("gym.dashboard.start")}</Button>
-                </Link>
+                {isProgramDayPlayable(day) ? (
+                  <Link to={`/gym/workout/start/${day.id}`}>
+                    <Button>{t("gym.dashboard.start")}</Button>
+                  </Link>
+                ) : (
+                  <Button disabled variant="secondary">
+                    {t("gym.programs.incompleteDay")}
+                  </Button>
+                )}
               </div>
             ))}
           </div>
