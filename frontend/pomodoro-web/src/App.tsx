@@ -6,6 +6,7 @@ import { AppShell } from "./components/navigation/AppShell";
 import { GymRoutes } from "./modules/gym";
 import { AnalyticsPage } from "./pages/analytics/AnalyticsPage";
 import { HomePage } from "./pages/home/HomePage";
+import { PomodoroHistoryPage } from "./pages/history/PomodoroHistoryPage";
 import { LandingPage } from "./pages/landing/LandingPage";
 import { LoginPage } from "./pages/login/LoginPage";
 import { SignupPage } from "./pages/signup/SignupPage";
@@ -28,6 +29,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/pomodoro/history" element={<PomodoroHistoryPage />} />
             <Route path="/pomodoro" element={<HomePage />} />
             <Route
               path="/gym"

@@ -1,6 +1,7 @@
 package com.juan.performanceApp.pomodoro.application.service;
 
 import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
+import com.juan.performanceApp.pomodoro.domain.model.PomodoroStatus;
 import com.juan.performanceApp.pomodoro.domain.model.PomodoroType;
 import com.juan.performanceApp.pomodoro.domain.repository.IPomodoroRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -182,6 +183,20 @@ class PomodoroAnalyticsServiceTest {
         @Override
         public Pomodoro finish(UUID id, UUID userId) {
             return null;
+        }
+
+        @Override
+        public List<Pomodoro> findHistory(UUID userId, Instant startInclusive, Instant endExclusive, UUID groupId, PomodoroType type, PomodoroStatus status) {
+            return List.of();
+        }
+
+        @Override
+        public Pomodoro update(UUID id, UUID userId, Integer elapsedSeconds, UUID pomodoroGroupId) {
+            return null;
+        }
+
+        @Override
+        public void delete(UUID id, UUID userId) {
         }
 
         @Override

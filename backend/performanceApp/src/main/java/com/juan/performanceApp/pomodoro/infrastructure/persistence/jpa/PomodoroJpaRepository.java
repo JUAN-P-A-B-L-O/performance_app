@@ -34,6 +34,24 @@ public interface PomodoroJpaRepository extends JpaRepository<PomodoroEntity, UUI
             select p
             from PomodoroEntity p
             where p.user.id = :userId
+              and (:groupId is null or p.group.id = :groupId)
+              and (:type is null or p.type = :type)
+              and (:startInclusive is null or p._createdAt >= :startInclusive)
+              and (:endExclusive is null or p._createdAt < :endExclusive)
+            order by p._createdAt desc
+            """)
+    List<PomodoroEntity> findHistory(
+            UUID userId,
+            Instant startInclusive,
+            Instant endExclusive,
+            UUID groupId,
+            PomodoroType type
+    );
+
+    @Query("""
+            select p
+            from PomodoroEntity p
+            where p.user.id = :userId
               and p.type = :type
               and p._createdAt >= :startInclusive
               and p._createdAt < :endExclusive

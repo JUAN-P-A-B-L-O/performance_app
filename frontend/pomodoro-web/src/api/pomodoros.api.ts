@@ -83,6 +83,20 @@ export type CompletedTodayCount = {
   count: number;
 };
 
+export type PomodoroHistoryFilters = {
+  startDate?: string;
+  endDate?: string;
+  groupId?: string;
+  status?: PomodoroSessionStatus;
+  type?: "POMODORO" | "SHORT_BREAK" | "LONG_BREAK";
+  timezone?: string;
+};
+
+export type UpdatePomodoroSessionDTO = {
+  elapsedSeconds?: number;
+  pomodoroGroupId?: string;
+};
+
 export type StartPomodoroDTO = {
   pomodoroGroupId: string;
   type: PomodoroType;
@@ -155,6 +169,49 @@ export async function getCompletedTodayCount(
   return data;
 }
 
+export async function listPomodoroSessions(
+  filters: PomodoroHistoryFilters = {}
+): Promise<PomodoroSession[]> {
+  try {
+    const { data } = await http.get<BackendPomodoroSession[]>("/pomodoros", {
+      params: {
+        ...filters,
+        type: mapFrontendTypeToBackend(filters.type),
+      },
+    });
+
+    return data
+      .map(mapSession)
+      .filter((session) => filters.type == null || session.type === filters.type);
+  } catch (error) {
+    throw mapPomodoroApiError(error, "Unable to load pomodoro history.");
+  }
+}
+
+export async function updatePomodoroSession(
+  sessionId: string,
+  body: UpdatePomodoroSessionDTO
+): Promise<PomodoroSession> {
+  try {
+    const { data } = await http.patch<BackendPomodoroSession>(
+      `/pomodoros/${sessionId}`,
+      body
+    );
+
+    return mapSession(data);
+  } catch (error) {
+    throw mapPomodoroApiError(error, "Unable to update pomodoro session.");
+  }
+}
+
+export async function deletePomodoroSession(sessionId: string): Promise<void> {
+  try {
+    await http.delete(`/pomodoros/${sessionId}`);
+  } catch (error) {
+    throw mapPomodoroApiError(error, "Unable to delete pomodoro session.");
+  }
+}
+
 function mapSession(session: BackendPomodoroSession): PomodoroSession {
   return {
     id: session.id,
@@ -188,4 +245,12 @@ function mapPomodoroApiError(error: unknown, fallbackMessage: string) {
     data?.errorCode || "UNKNOWN_ERROR",
     status
   );
+}
+
+function mapFrontendTypeToBackend(type: PomodoroHistoryFilters["type"]) {
+  if (type == null) {
+    return undefined;
+  }
+
+  return type === "POMODORO" ? "POMODORO" : "BREAK";
 }

@@ -5,10 +5,15 @@ import {
   type PomodoroGroup,
 } from "@/api/pomodoroGroups.api";
 import {
+  deletePomodoroSession as deletePomodoroSessionApi,
   finishPomodoro as finishPomodoroApi,
   getCompletedTodayCount as getCompletedTodayCountApi,
+  listPomodoroSessions as listPomodoroSessionsApi,
   startPomodoro as startPomodoroApi,
+  updatePomodoroSession as updatePomodoroSessionApi,
+  type PomodoroHistoryFilters,
   type StartPomodoroDTO,
+  type UpdatePomodoroSessionDTO,
 } from "@/api/pomodoros.api";
 import type {
   PomodoroSession,
@@ -182,6 +187,77 @@ export async function getCompletedPomodorosTodayCount(
   }).length;
 }
 
+export async function listPomodoroSessions(
+  filters: PomodoroHistoryFilters = {},
+  mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
+): Promise<PomodoroSession[]> {
+  if (mode === "authenticated") {
+    return listPomodoroSessionsApi({
+      ...filters,
+      timezone: filters.timezone ?? getPomodoroTimezone(),
+    });
+  }
+
+  const timezone = filters.timezone ?? getPomodoroTimezone();
+
+  return readAnonymousSessions()
+    .filter((session) => matchesSessionFilters(session, filters, timezone))
+    .sort((left, right) => right.startedAt.localeCompare(left.startedAt));
+}
+
+export async function updatePomodoroSession(
+  sessionId: string,
+  body: UpdatePomodoroSessionDTO,
+  mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
+): Promise<PomodoroSession> {
+  if (mode === "authenticated") {
+    return updatePomodoroSessionApi(sessionId, body);
+  }
+
+  const sessions = readAnonymousSessions();
+  const existingSession = sessions.find((item) => item.id === sessionId);
+
+  if (existingSession == null) {
+    throw new Error("Pomodoro session not found");
+  }
+
+  if (body.elapsedSeconds != null && existingSession.finishedAt == null) {
+    throw new Error("Only finished pomodoro sessions can be corrected");
+  }
+
+  const updatedSession: PomodoroSession = {
+    ...existingSession,
+    groupId: body.pomodoroGroupId ?? existingSession.groupId,
+    elapsedSeconds: body.elapsedSeconds ?? existingSession.elapsedSeconds,
+  };
+
+  if (updatedSession.elapsedSeconds != null) {
+    updatedSession.status = getSessionStatus(
+      updatedSession.type,
+      updatedSession.elapsedSeconds
+    );
+  }
+
+  writeAnonymousSessions(
+    sessions.map((item) => (item.id === sessionId ? updatedSession : item))
+  );
+
+  return updatedSession;
+}
+
+export async function deletePomodoroSession(
+  sessionId: string,
+  mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
+): Promise<void> {
+  if (mode === "authenticated") {
+    await deletePomodoroSessionApi(sessionId);
+    return;
+  }
+
+  const sessions = readAnonymousSessions();
+  writeAnonymousSessions(sessions.filter((item) => item.id !== sessionId));
+}
+
 function createId() {
   return crypto.randomUUID();
 }
@@ -237,6 +313,36 @@ function readAnonymousSessions(): PomodoroSession[] {
 
 function writeAnonymousSessions(sessions: PomodoroSession[]) {
   writeCollection(ANONYMOUS_SESSIONS_KEY, sessions);
+}
+
+function matchesSessionFilters(
+  session: PomodoroSession,
+  filters: PomodoroHistoryFilters,
+  timezone: string
+) {
+  if (filters.groupId && session.groupId !== filters.groupId) {
+    return false;
+  }
+
+  if (filters.status && session.status !== filters.status) {
+    return false;
+  }
+
+  if (filters.type && session.type !== filters.type) {
+    return false;
+  }
+
+  const sessionDate = formatDateKey(session.startedAt, timezone);
+
+  if (filters.startDate && sessionDate < filters.startDate) {
+    return false;
+  }
+
+  if (filters.endDate && sessionDate > filters.endDate) {
+    return false;
+  }
+
+  return true;
 }
 
 function formatDateKey(value: Date | string, timezone: string) {

@@ -87,6 +87,65 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
     }
 
     @Override
+    public List<Pomodoro> findHistory(
+            UUID userId,
+            Instant startInclusive,
+            Instant endExclusive,
+            UUID groupId,
+            PomodoroType type,
+            PomodoroStatus status
+    ) {
+        List<Pomodoro> pomodoros = PomodoroEntityMapper.toDomainList(
+                pomodoroJpaRepository.findHistory(userId, startInclusive, endExclusive, groupId, type)
+        );
+
+        if (status == null) {
+            return pomodoros;
+        }
+
+        return pomodoros.stream()
+                .filter(pomodoro -> status == pomodoro.getStatusOrDerived())
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public Pomodoro update(UUID id, UUID userId, Integer elapsedSeconds, UUID pomodoroGroupId) {
+        PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pomodoro", id));
+
+        if (pomodoroGroupId != null) {
+            PomodoroGroupEntity groupRef = pomodoroGroupJpaRepository.findByIdAndUserId(pomodoroGroupId, userId)
+                    .orElseThrow(() -> new ResourceNotFoundException("PomodoroGroup", pomodoroGroupId));
+            pomodoroEntity.setGroup(groupRef);
+        }
+
+        if (elapsedSeconds != null) {
+            if (pomodoroEntity.getFinishedAt() == null) {
+                throw new IllegalArgumentException("Only finished pomodoros can be corrected");
+            }
+
+            pomodoroEntity.setElapsedSeconds(elapsedSeconds);
+            pomodoroEntity.setStatus(
+                    elapsedSeconds >= pomodoroEntity.getMinutes() * 60
+                            ? PomodoroStatus.COMPLETED
+                            : PomodoroStatus.PARTIAL
+            );
+        }
+
+        return PomodoroEntityMapper.toDomain(pomodoroJpaRepository.save(pomodoroEntity));
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID id, UUID userId) {
+        PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pomodoro", id));
+
+        pomodoroJpaRepository.delete(pomodoroEntity);
+    }
+
+    @Override
     public List<Pomodoro> findAllFocusByUserIdAndCreatedBetween(UUID userId, Instant startInclusive, Instant endExclusive) {
         return PomodoroEntityMapper.toDomainList(
                 pomodoroJpaRepository.findAllByUserIdAndTypeAndCreatedBetween(

@@ -187,6 +187,9 @@ export function HomePage() {
           <Link className={styles.pill} to={isAuthenticated ? "/pomodoro/analytics" : "/login"}>
             {t("pomodoro.header.report")}
           </Link>
+          <Link className={styles.pill} to="/pomodoro/history">
+            {t("pomodoro.header.history")}
+          </Link>
           <Link className={styles.pill} to={isAuthenticated ? "/" : "/login"}>
             {isAuthenticated ? t("pomodoro.header.account") : t("pomodoro.header.signIn")}
           </Link>

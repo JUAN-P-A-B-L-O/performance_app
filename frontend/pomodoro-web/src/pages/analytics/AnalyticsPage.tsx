@@ -5,22 +5,13 @@ import {
   type AnalyticsGrouping,
   type PomodoroAnalytics,
 } from "@/api/pomodoros.api";
+import { getIsoDateDaysAgo, getTodayIsoDate } from "@/domain/pomodoro/dateRange";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./AnalyticsPage.module.scss";
 
 type RangePreset = "LAST_7_DAYS" | "LAST_30_DAYS" | "CUSTOM";
 
 const DEFAULT_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-
-function getToday() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function getDateDaysAgo(days: number) {
-  const value = new Date();
-  value.setDate(value.getDate() - days);
-  return value.toISOString().slice(0, 10);
-}
 
 function getEffectiveRange(preset: RangePreset, customStartDate: string, customEndDate: string) {
   if (preset === "CUSTOM") {
@@ -30,8 +21,8 @@ function getEffectiveRange(preset: RangePreset, customStartDate: string, customE
     };
   }
 
-  const endDate = getToday();
-  const startDate = preset === "LAST_7_DAYS" ? getDateDaysAgo(6) : getDateDaysAgo(29);
+  const endDate = getTodayIsoDate();
+  const startDate = preset === "LAST_7_DAYS" ? getIsoDateDaysAgo(6) : getIsoDateDaysAgo(29);
 
   return { startDate, endDate };
 }
@@ -58,8 +49,8 @@ export function AnalyticsPage() {
   const { t, formatDate, formatDuration, formatNumber } = useI18n();
   const [preset, setPreset] = useState<RangePreset>("LAST_30_DAYS");
   const [grouping, setGrouping] = useState<AnalyticsGrouping>("DAY");
-  const [customStartDate, setCustomStartDate] = useState(getDateDaysAgo(29));
-  const [customEndDate, setCustomEndDate] = useState(getToday());
+  const [customStartDate, setCustomStartDate] = useState(getIsoDateDaysAgo(29));
+  const [customEndDate, setCustomEndDate] = useState(getTodayIsoDate());
   const [analytics, setAnalytics] = useState<PomodoroAnalytics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
