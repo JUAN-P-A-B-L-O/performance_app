@@ -5,11 +5,17 @@ const axiosMocks = vi.hoisted(() => ({
 }));
 
 const httpMocks = vi.hoisted(() => ({
+  get: vi.fn(),
   post: vi.fn(),
   put: vi.fn(),
+  delete: vi.fn(),
 }));
 
 const fallbackMocks = vi.hoisted(() => ({
+  listExercises: vi.fn(),
+  getExercise: vi.fn(),
+  saveExercise: vi.fn(),
+  deleteExercise: vi.fn(),
   duplicateProgram: vi.fn(),
   saveProgram: vi.fn(),
 }));
@@ -21,8 +27,10 @@ vi.mock("axios", () => ({
 
 vi.mock("@/api/httpClient", () => ({
   http: {
+    get: httpMocks.get,
     post: httpMocks.post,
     put: httpMocks.put,
+    delete: httpMocks.delete,
   },
 }));
 
@@ -35,10 +43,85 @@ import { GymRepositoryApi } from "@/modules/gym/services/gymRepository.api";
 describe("GymRepositoryApi program persistence", () => {
   beforeEach(() => {
     axiosMocks.isAxiosError.mockReset();
+    httpMocks.get.mockReset();
     httpMocks.post.mockReset();
     httpMocks.put.mockReset();
+    httpMocks.delete.mockReset();
+    fallbackMocks.listExercises.mockReset();
+    fallbackMocks.getExercise.mockReset();
+    fallbackMocks.saveExercise.mockReset();
+    fallbackMocks.deleteExercise.mockReset();
     fallbackMocks.duplicateProgram.mockReset();
     fallbackMocks.saveProgram.mockReset();
+  });
+
+  it("falls back to the mock repository when listing exercises hits an unavailable route", async () => {
+    const exercises = [{ id: "custom-ex-1", name: "Safety Bar Box Squat" }];
+
+    axiosMocks.isAxiosError.mockReturnValue(true);
+    httpMocks.get.mockRejectedValue({
+      response: { status: 404, data: { message: "missing route" } },
+    });
+    fallbackMocks.listExercises.mockResolvedValue(exercises);
+
+    await expect(GymRepositoryApi.listExercises()).resolves.toEqual(exercises);
+
+    expect(httpMocks.get).toHaveBeenCalledWith("/gym/exercises");
+    expect(fallbackMocks.listExercises).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns undefined when the API reports that an exercise does not exist", async () => {
+    httpMocks.get.mockResolvedValue({
+      status: 404,
+      data: undefined,
+    });
+
+    await expect(GymRepositoryApi.getExercise("missing-exercise")).resolves.toBeUndefined();
+
+    expect(httpMocks.get).toHaveBeenCalledWith("/gym/exercises/missing-exercise", {
+      validateStatus: expect.any(Function),
+    });
+    expect(fallbackMocks.getExercise).not.toHaveBeenCalled();
+  });
+
+  it("falls back to local persistence when saving an exercise hits a temporary API outage", async () => {
+    const exercise = {
+      id: "custom-ex-1",
+      name: "Safety Bar Box Squat",
+      primaryMuscles: ["Quads"],
+      secondaryMuscles: ["Glutes"],
+      equipment: "safety squat bar",
+      category: "compound",
+      difficulty: "intermediate",
+      cues: ["Brace hard"],
+      variations: ["Pin squat"],
+      isCustom: true,
+      createdAt: "2026-05-19T00:00:00.000Z",
+    };
+
+    axiosMocks.isAxiosError.mockReturnValue(true);
+    httpMocks.put.mockRejectedValue({
+      response: { status: 503, data: { message: "service unavailable" } },
+    });
+    fallbackMocks.saveExercise.mockResolvedValue(undefined);
+
+    await GymRepositoryApi.saveExercise(exercise);
+
+    expect(httpMocks.put).toHaveBeenCalledWith("/gym/exercises/custom-ex-1", exercise);
+    expect(fallbackMocks.saveExercise).toHaveBeenCalledWith(exercise);
+  });
+
+  it("surfaces non-fallback exercise deletion errors instead of silently mutating local data", async () => {
+    axiosMocks.isAxiosError.mockReturnValue(true);
+    httpMocks.delete.mockRejectedValue({
+      response: { status: 400, data: { message: "exercise is referenced" } },
+    });
+
+    await expect(GymRepositoryApi.deleteExercise("custom-ex-1")).rejects.toMatchObject({
+      name: "GymApiError",
+      message: "exercise is referenced",
+    });
+    expect(fallbackMocks.deleteExercise).not.toHaveBeenCalled();
   });
 
   it("falls back to the mock repository when duplicate is unavailable on the API", async () => {
