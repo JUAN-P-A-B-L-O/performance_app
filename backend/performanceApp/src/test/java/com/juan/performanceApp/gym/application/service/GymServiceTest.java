@@ -36,6 +36,9 @@ class GymServiceTest {
         assertEquals(userId.toString(), userProfile.id());
         assertEquals("Jane", userProfile.name());
         assertTrue(service.listExercises().size() >= 10);
+        assertEquals(3, service.listGoals().size());
+        assertTrue(service.listGoals().stream().allMatch(goal -> goal.rule().startsWith("{")));
+        assertEquals("Train 4 times in 7 days", service.listGoals().get(0).label());
         assertNotNull(snapshotRepository.findByUserId(userId));
     }
 
