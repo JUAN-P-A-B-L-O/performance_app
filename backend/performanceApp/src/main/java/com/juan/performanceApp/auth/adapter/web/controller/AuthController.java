@@ -2,6 +2,7 @@ package com.juan.performanceApp.auth.adapter.web.controller;
 
 import com.juan.performanceApp.auth.adapter.web.dto.AuthenticatedUserResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.LoginResponseDto;
+import com.juan.performanceApp.auth.adapter.web.dto.RefreshTokenRequestDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserLoginDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
@@ -72,6 +73,20 @@ public class AuthController {
         );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(loginResponseDto);
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponseDto> refresh(@Valid @RequestBody RefreshTokenRequestDto requestDto) {
+        LoginResult refreshResult = authService.refresh(requestDto.refreshToken());
+
+        LoginResponseDto loginResponseDto = new LoginResponseDto(
+                refreshResult.accessToken(),
+                refreshResult.accessTokenExpiresInSeconds(),
+                refreshResult.refreshToken(),
+                refreshResult.refreshTokenExpiresInSeconds()
+        );
+
+        return ResponseEntity.ok(loginResponseDto);
     }
 
     @GetMapping("/me")

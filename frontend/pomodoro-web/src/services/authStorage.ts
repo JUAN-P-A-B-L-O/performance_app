@@ -8,18 +8,22 @@ export type AuthPayload = {
   token: string;
   user: AuthUser;
   expiresAt: string;
+  refreshToken: string | null;
+  refreshExpiresAt: string | null;
 };
 
 export const AUTH_TOKEN_KEY = "auth.token";
 export const AUTH_USER_KEY = "auth.user";
 export const AUTH_EXPIRES_AT_KEY = "auth.expiresAt";
+export const AUTH_REFRESH_TOKEN_KEY = "auth.refreshToken";
+export const AUTH_REFRESH_EXPIRES_AT_KEY = "auth.refreshExpiresAt";
 export const AUTH_CHANGED_EVENT = "performance-app-auth-changed";
 
 export function getAuth(): AuthPayload | null {
   const sessionAuth = readAuth(window.sessionStorage);
 
   if (sessionAuth != null) {
-    if (isExpired(sessionAuth)) {
+    if (!canKeepSession(sessionAuth)) {
       clearStoredAuth(window.sessionStorage);
       return null;
     }
@@ -33,7 +37,7 @@ export function getAuth(): AuthPayload | null {
     return null;
   }
 
-  if (isExpired(legacyAuth)) {
+  if (!canKeepSession(legacyAuth)) {
     clearStoredAuth(window.localStorage);
     return null;
   }
@@ -60,6 +64,9 @@ function readAuth(storage: Storage): AuthPayload | null {
   const token = storage.getItem(AUTH_TOKEN_KEY);
   const rawUser = storage.getItem(AUTH_USER_KEY);
   const expiresAt = storage.getItem(AUTH_EXPIRES_AT_KEY) ?? getTokenExpiry(token);
+  const refreshToken = storage.getItem(AUTH_REFRESH_TOKEN_KEY);
+  const refreshExpiresAt =
+    storage.getItem(AUTH_REFRESH_EXPIRES_AT_KEY) ?? getTokenExpiry(refreshToken);
 
   if (token == null || rawUser == null || expiresAt == null) {
     return null;
@@ -67,7 +74,13 @@ function readAuth(storage: Storage): AuthPayload | null {
 
   try {
     const user = JSON.parse(rawUser) as AuthUser;
-    return { token, user, expiresAt };
+    return {
+      token,
+      user,
+      expiresAt,
+      refreshToken,
+      refreshExpiresAt,
+    };
   } catch {
     return null;
   }
@@ -77,18 +90,57 @@ function writeAuth(storage: Storage, payload: AuthPayload) {
   storage.setItem(AUTH_TOKEN_KEY, payload.token);
   storage.setItem(AUTH_USER_KEY, JSON.stringify(payload.user));
   storage.setItem(AUTH_EXPIRES_AT_KEY, payload.expiresAt);
+
+  if (payload.refreshToken != null) {
+    storage.setItem(AUTH_REFRESH_TOKEN_KEY, payload.refreshToken);
+  } else {
+    storage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+  }
+
+  if (payload.refreshExpiresAt != null) {
+    storage.setItem(AUTH_REFRESH_EXPIRES_AT_KEY, payload.refreshExpiresAt);
+  } else {
+    storage.removeItem(AUTH_REFRESH_EXPIRES_AT_KEY);
+  }
 }
 
 function clearStoredAuth(storage: Storage) {
   storage.removeItem(AUTH_TOKEN_KEY);
   storage.removeItem(AUTH_USER_KEY);
   storage.removeItem(AUTH_EXPIRES_AT_KEY);
+  storage.removeItem(AUTH_REFRESH_TOKEN_KEY);
+  storage.removeItem(AUTH_REFRESH_EXPIRES_AT_KEY);
 }
 
-function isExpired(payload: AuthPayload) {
-  const expiresAt = Date.parse(payload.expiresAt);
+function canKeepSession(payload: AuthPayload) {
+  if (!isValidDate(payload.expiresAt)) {
+    return false;
+  }
 
-  return Number.isNaN(expiresAt) || Date.now() >= expiresAt;
+  if (!isExpired(payload.expiresAt)) {
+    return true;
+  }
+
+  return payload.refreshToken != null
+    && payload.refreshExpiresAt != null
+    && isValidDate(payload.refreshExpiresAt)
+    && !isExpired(payload.refreshExpiresAt);
+}
+
+export function isTokenExpired(expiresAt: string | null) {
+  if (!isValidDate(expiresAt)) {
+    return true;
+  }
+
+  return isExpired(expiresAt as string);
+}
+
+function isValidDate(value: string | null) {
+  return value != null && !Number.isNaN(Date.parse(value));
+}
+
+function isExpired(expiresAt: string) {
+  return Date.now() >= Date.parse(expiresAt);
 }
 
 function getTokenExpiry(token: string | null): string | null {

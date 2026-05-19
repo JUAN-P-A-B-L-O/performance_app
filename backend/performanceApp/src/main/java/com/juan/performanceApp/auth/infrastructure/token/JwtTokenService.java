@@ -71,11 +71,37 @@ public class JwtTokenService implements TokenService {
     }
 
     @Override
+    public Boolean validateRefreshToken(String token) {
+        try {
+            TokenPayload payload = readPayload(token);
+            return payload.exp() > Instant.now().getEpochSecond()
+                    && "refresh".equals(payload.type());
+        } catch (Exception error) {
+            return false;
+        }
+    }
+
+    @Override
     public AuthenticatedUser parse(String token) {
         try {
             TokenPayload payload = readPayload(token);
 
             if (!"access".equals(payload.type())) {
+                return null;
+            }
+
+            return new AuthenticatedUser(UUID.fromString(payload.sub()), payload.roles());
+        } catch (Exception error) {
+            return null;
+        }
+    }
+
+    @Override
+    public AuthenticatedUser parseRefreshToken(String token) {
+        try {
+            TokenPayload payload = readPayload(token);
+
+            if (!"refresh".equals(payload.type())) {
                 return null;
             }
 

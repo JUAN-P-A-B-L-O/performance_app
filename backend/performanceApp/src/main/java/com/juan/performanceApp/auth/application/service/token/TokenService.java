@@ -8,6 +8,8 @@ public interface TokenService {
     long getAccessTokenExpiresInSeconds();
     long getRefreshTokenExpiresInSeconds();
     Boolean valitadeToken(String token);
+    Boolean validateRefreshToken(String token);
     AuthenticatedUser parse(String token);
+    AuthenticatedUser parseRefreshToken(String token);
 
 }

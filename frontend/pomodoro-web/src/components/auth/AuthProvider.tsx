@@ -4,10 +4,11 @@ import {
   AUTH_CHANGED_EVENT,
   clearAuth,
   getAuth,
+  isTokenExpired,
   setAuth,
   type AuthPayload,
 } from "@/services/authStorage";
-import { getCurrentUser } from "@/services/authService";
+import { ensureValidAccessToken, getCurrentUser } from "@/services/authService";
 
 type AuthProviderProps = {
   children: ReactNode;
@@ -40,9 +41,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     let isActive = true;
     setIsHydrating(true);
 
-    void getCurrentUser()
+    void ensureValidAccessToken()
+      .then((nextAuth) => {
+        if (!isActive || nextAuth == null) {
+          return null;
+        }
+
+        return getCurrentUser();
+      })
       .then((user) => {
-        if (!isActive) {
+        if (!isActive || user == null) {
           return;
         }
 
@@ -81,23 +89,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return;
     }
 
-    const expiresAt = Date.parse(auth.expiresAt);
-
-    if (Number.isNaN(expiresAt) || expiresAt <= Date.now()) {
+    if (auth.refreshExpiresAt == null || isTokenExpired(auth.refreshExpiresAt)) {
       clearAuth();
       setAuthState(null);
       return;
     }
 
-    const timeoutId = window.setTimeout(() => {
+    const refreshExpiresAt = Date.parse(auth.refreshExpiresAt);
+
+    const logoutTimeoutId = window.setTimeout(() => {
       clearAuth();
       setAuthState(null);
-    }, expiresAt - Date.now());
+    }, Math.max(refreshExpiresAt - Date.now(), 0));
+
+    let refreshTimeoutId: number | null = null;
+
+    if (!isTokenExpired(auth.expiresAt)) {
+      const accessExpiresAt = Date.parse(auth.expiresAt);
+      const refreshDelay = Math.max(accessExpiresAt - Date.now() - 30_000, 0);
+
+      refreshTimeoutId = window.setTimeout(() => {
+        void ensureValidAccessToken({ forceRefresh: true });
+      }, refreshDelay);
+    }
 
     return () => {
-      window.clearTimeout(timeoutId);
+      window.clearTimeout(logoutTimeoutId);
+
+      if (refreshTimeoutId != null) {
+        window.clearTimeout(refreshTimeoutId);
+      }
     };
-  }, [auth?.expiresAt]);
+  }, [auth?.expiresAt, auth?.refreshExpiresAt]);
 
   function handleSaveAuth(payload: AuthPayload) {
     setAuth(payload);

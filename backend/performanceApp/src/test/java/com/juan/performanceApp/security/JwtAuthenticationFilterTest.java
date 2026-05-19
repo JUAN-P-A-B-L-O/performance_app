@@ -184,10 +184,20 @@ class JwtAuthenticationFilterTest {
         }
 
         @Override
+        public Boolean validateRefreshToken(String token) {
+            return null;
+        }
+
+        @Override
         public AuthenticatedUser parse(String token) {
             this.parseCalls += 1;
             this.lastParsedToken = token;
             return parsedUser;
+        }
+
+        @Override
+        public AuthenticatedUser parseRefreshToken(String token) {
+            return null;
         }
     }
 }

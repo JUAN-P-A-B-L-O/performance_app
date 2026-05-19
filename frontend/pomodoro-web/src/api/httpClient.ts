@@ -1,5 +1,6 @@
-import axios, { AxiosHeaders } from "axios";
+import axios, { AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { clearAuth, getAuth } from "@/services/authStorage";
+import { ensureValidAccessToken } from "@/services/authService";
 
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8080",
@@ -9,7 +10,16 @@ export const http = axios.create({
   },
 });
 
-http.interceptors.request.use((config) => {
+type RetryableConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+  skipAuthRefresh?: boolean;
+};
+
+http.interceptors.request.use(async (config) => {
+  if ((config as RetryableConfig).skipAuthRefresh !== true) {
+    await ensureValidAccessToken();
+  }
+
   const token = getAuth()?.token;
   const headers = config.headers;
 
@@ -38,7 +48,24 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    if (
+      axios.isAxiosError(error)
+      && error.response?.status === 401
+      && error.config != null
+      && (error.config as RetryableConfig).skipAuthRefresh !== true
+      && (error.config as RetryableConfig)._retry !== true
+      && getAuth()?.refreshToken != null
+    ) {
+      (error.config as RetryableConfig)._retry = true;
+
+      const refreshedAuth = await ensureValidAccessToken({ forceRefresh: true });
+
+      if (refreshedAuth != null) {
+        return http.request(error.config);
+      }
+    }
+
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       clearAuth();
     }

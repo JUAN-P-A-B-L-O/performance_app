@@ -124,6 +124,11 @@ class AuthControllerTest {
             this.lastSignupPassword = password;
             return new LoginResult("access-token", 900L, "refresh-token", 3600L);
         }
+
+        @Override
+        public LoginResult refresh(String refreshToken) {
+            return new LoginResult("access-token", 900L, "refresh-token", 3600L);
+        }
     }
 
     private static final class RecordingSignupRateLimiter extends SignupRateLimiter {

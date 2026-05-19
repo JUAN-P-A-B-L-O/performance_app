@@ -49,6 +49,22 @@ public class JwtAuthService implements AuthService {
         return buildLoginResult(createdUser);
     }
 
+    @Override
+    public LoginResult refresh(String refreshToken) {
+        if (!Boolean.TRUE.equals(tokenService.validateRefreshToken(refreshToken))) {
+            throw new InvalidCredentialsException();
+        }
+
+        AuthenticatedUser authenticatedUser = tokenService.parseRefreshToken(refreshToken);
+
+        if (authenticatedUser == null) {
+            throw new InvalidCredentialsException();
+        }
+
+        User user = userService.findUserById(authenticatedUser.id());
+        return buildLoginResult(user);
+    }
+
     private LoginResult buildLoginResult(User user) {
         AuthenticatedUser authenticatedUser = new AuthenticatedUser(user.getId(), List.of("USER"));
 

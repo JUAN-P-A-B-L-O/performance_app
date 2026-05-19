@@ -1,6 +1,5 @@
 import axios from "axios";
-import { http } from "@/api/httpClient";
-import type { AuthPayload, AuthUser } from "./authStorage";
+import { clearAuth, getAuth, setAuth, type AuthPayload, type AuthUser } from "./authStorage";
 
 export type AuthErrorCode =
   | "INVALID_CREDENTIALS"
@@ -21,14 +20,32 @@ export class AuthServiceError extends Error {
 type LoginResponse = {
   accessToken: string;
   accessTokenExpiresInSeconds: number;
+  refreshToken: string;
+  refreshTokenExpiresInSeconds: number;
 };
 
 type CurrentUserResponse = AuthUser;
+type RefreshRequest = {
+  refreshToken: string;
+};
+
+const authHttp = axios.create({
+  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8080",
+  timeout: 15000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+let refreshPromise: Promise<AuthPayload | null> | null = null;
 
 export async function login(email: string, password: string): Promise<AuthPayload> {
   try {
     const normalizedEmail = normalizeEmail(email);
-    const { data } = await http.post<LoginResponse>("/auth", { email: normalizedEmail, password });
+    const { data } = await authHttp.post<LoginResponse>("/auth", {
+      email: normalizedEmail,
+      password,
+    });
 
     return buildAuthPayload(normalizedEmail, data);
   } catch (error) {
@@ -41,7 +58,7 @@ export async function login(email: string, password: string): Promise<AuthPayloa
 export async function signup(email: string, password: string): Promise<AuthPayload> {
   try {
     const normalizedEmail = normalizeEmail(email);
-    const { data } = await http.post<LoginResponse>("/auth/signup", {
+    const { data } = await authHttp.post<LoginResponse>("/auth/signup", {
       email: normalizedEmail,
       password,
     });
@@ -58,13 +75,45 @@ export async function signup(email: string, password: string): Promise<AuthPaylo
 
 export async function getCurrentUser(): Promise<AuthUser> {
   try {
-    const { data } = await http.get<CurrentUserResponse>("/auth/me");
+    const auth = getAuth();
+    const { data } = await authHttp.get<CurrentUserResponse>("/auth/me", {
+      headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : undefined,
+    });
     return data;
   } catch (error) {
     throw mapAuthError(error, {
       401: { code: "INVALID_CREDENTIALS", message: "Authentication required." },
     });
   }
+}
+
+export async function ensureValidAccessToken(options?: { forceRefresh?: boolean }) {
+  const auth = getAuth();
+
+  if (auth == null) {
+    return null;
+  }
+
+  const shouldRefresh =
+    options?.forceRefresh === true || isExpiringSoon(auth.expiresAt, ACCESS_TOKEN_REFRESH_WINDOW_MS);
+
+  if (!shouldRefresh) {
+    return auth;
+  }
+
+  return refreshAuthSession();
+}
+
+export async function refreshAuthSession(): Promise<AuthPayload | null> {
+  if (refreshPromise != null) {
+    return refreshPromise;
+  }
+
+  refreshPromise = refreshAuthSessionInternal().finally(() => {
+    refreshPromise = null;
+  });
+
+  return refreshPromise;
 }
 
 function normalizeEmail(email: string) {
@@ -75,6 +124,10 @@ function buildAuthPayload(email: string, response: LoginResponse): AuthPayload {
   return {
     token: response.accessToken,
     expiresAt: new Date(Date.now() + response.accessTokenExpiresInSeconds * 1000).toISOString(),
+    refreshToken: response.refreshToken,
+    refreshExpiresAt: new Date(
+      Date.now() + response.refreshTokenExpiresInSeconds * 1000
+    ).toISOString(),
     user: {
       id: readTokenSubject(response.accessToken) ?? email,
       name: email.split("@")[0] || email,
@@ -113,4 +166,50 @@ function readTokenSubject(token: string): string | null {
   } catch {
     return null;
   }
+}
+
+const ACCESS_TOKEN_REFRESH_WINDOW_MS = 30_000;
+
+async function refreshAuthSessionInternal(): Promise<AuthPayload | null> {
+  const currentAuth = getAuth();
+
+  if (currentAuth?.refreshToken == null || isExpired(currentAuth.refreshExpiresAt)) {
+    clearAuth();
+    return null;
+  }
+
+  try {
+    const { data } = await authHttp.post<LoginResponse, { data: LoginResponse }, RefreshRequest>(
+      "/auth/refresh",
+      {
+        refreshToken: currentAuth.refreshToken,
+      }
+    );
+
+    const nextAuth = buildAuthPayload(currentAuth.user.email, data);
+    setAuth({
+      ...nextAuth,
+      user: currentAuth.user,
+    });
+
+    return getAuth();
+  } catch {
+    clearAuth();
+    return null;
+  }
+}
+
+function isExpiringSoon(expiresAt: string, thresholdMs: number) {
+  const expirationTime = Date.parse(expiresAt);
+
+  return Number.isNaN(expirationTime) || expirationTime - Date.now() <= thresholdMs;
+}
+
+function isExpired(expiresAt: string | null) {
+  if (expiresAt == null) {
+    return true;
+  }
+
+  const expirationTime = Date.parse(expiresAt);
+  return Number.isNaN(expirationTime) || expirationTime <= Date.now();
 }
