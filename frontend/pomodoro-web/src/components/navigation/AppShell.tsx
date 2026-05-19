@@ -2,7 +2,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { BackButton } from "./BackButton";
 import styles from "./AppShell.module.scss";
 
-const HOME_PATHS = new Set(["/", "/gym", "/pomodoro"]);
+const HOME_PATHS = new Set(["/", "/gym"]);
 
 function normalizePathname(pathname: string) {
   const normalized = pathname.replace(/\/+$/, "");
