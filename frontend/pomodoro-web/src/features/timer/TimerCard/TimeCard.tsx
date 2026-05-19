@@ -27,6 +27,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
     id: string;
     mode: PomodoroPersistenceMode;
     type: PomodoroType;
+    token: number;
   } | null>(null);
   const runningRef = useRef(running);
   const pendingModeRef = useRef<Mode | null>(null);
@@ -99,6 +100,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
           id: session.id,
           mode: persistenceMode,
           type: sessionType,
+          token: startToken,
         };
 
         if (!runningRef.current || stopAfterStartRef.current || pendingModeRef.current != null) {
@@ -162,6 +164,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
     }
 
     activeSessionRef.current = null;
+    const sessionToken = activeSession.token;
 
     try {
       const savedSession = await finishPomodoroSession(
@@ -182,6 +185,10 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       setLastSavedStatus(null);
       setLastSavedElapsedSeconds(null);
     } finally {
+      if (sessionToken !== startTokenRef.current) {
+        return;
+      }
+
       const nextMode = pendingModeRef.current;
       pendingModeRef.current = null;
 

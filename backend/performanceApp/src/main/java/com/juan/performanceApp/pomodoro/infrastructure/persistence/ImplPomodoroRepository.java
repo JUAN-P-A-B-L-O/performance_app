@@ -73,6 +73,10 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
         PomodoroEntity pomodoroEntity = pomodoroJpaRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pomodoro", id));
 
+        if (pomodoroEntity.getFinishedAt() != null) {
+            return PomodoroEntityMapper.toDomain(pomodoroEntity);
+        }
+
         Pomodoro pomodoro = PomodoroEntityMapper.toDomain(pomodoroEntity);
         pomodoro.finish(Instant.now());
         pomodoroEntity.setFinishedAt(pomodoro.get_finishedAt());
