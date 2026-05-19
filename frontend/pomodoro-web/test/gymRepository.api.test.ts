@@ -16,6 +16,9 @@ const fallbackMocks = vi.hoisted(() => ({
   getExercise: vi.fn(),
   saveExercise: vi.fn(),
   deleteExercise: vi.fn(),
+  listMeasurements: vi.fn(),
+  saveMeasurement: vi.fn(),
+  deleteMeasurement: vi.fn(),
   duplicateProgram: vi.fn(),
   saveProgram: vi.fn(),
 }));
@@ -51,6 +54,9 @@ describe("GymRepositoryApi program persistence", () => {
     fallbackMocks.getExercise.mockReset();
     fallbackMocks.saveExercise.mockReset();
     fallbackMocks.deleteExercise.mockReset();
+    fallbackMocks.listMeasurements.mockReset();
+    fallbackMocks.saveMeasurement.mockReset();
+    fallbackMocks.deleteMeasurement.mockReset();
     fallbackMocks.duplicateProgram.mockReset();
     fallbackMocks.saveProgram.mockReset();
   });
@@ -135,6 +141,58 @@ describe("GymRepositoryApi program persistence", () => {
 
     expect(httpMocks.post).toHaveBeenCalledWith("/gym/programs/program-1/duplicate");
     expect(fallbackMocks.duplicateProgram).toHaveBeenCalledWith("program-1");
+  });
+
+  it("falls back to the mock repository when listing measurements hits an unavailable route", async () => {
+    const measurements = [{ id: "measure-1", date: "2024-08-01", waist: 82, photos: [] }];
+
+    axiosMocks.isAxiosError.mockReturnValue(true);
+    httpMocks.get.mockRejectedValue({
+      response: { status: 404, data: { message: "missing route" } },
+    });
+    fallbackMocks.listMeasurements.mockResolvedValue(measurements);
+
+    await expect(GymRepositoryApi.listMeasurements()).resolves.toEqual(measurements);
+
+    expect(httpMocks.get).toHaveBeenCalledWith("/gym/measurements");
+    expect(fallbackMocks.listMeasurements).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to local persistence when saving measurements hits a temporary API outage", async () => {
+    const measurement = {
+      id: "measure-1",
+      date: "2024-08-01",
+      waist: 82,
+      chest: 101,
+      hips: undefined,
+      arms: 36,
+      thighs: 58,
+      photos: [{ id: "photo-1", takenAt: "2024-08-01", label: "Front", imageUrl: "data:image/png;base64,abc" }],
+    };
+
+    axiosMocks.isAxiosError.mockReturnValue(true);
+    httpMocks.post.mockRejectedValue({
+      response: { status: 503, data: { message: "service unavailable" } },
+    });
+    fallbackMocks.saveMeasurement.mockResolvedValue(undefined);
+
+    await GymRepositoryApi.saveMeasurement(measurement);
+
+    expect(httpMocks.post).toHaveBeenCalledWith("/gym/measurements", measurement);
+    expect(fallbackMocks.saveMeasurement).toHaveBeenCalledWith(measurement);
+  });
+
+  it("surfaces non-fallback measurement deletion errors instead of silently mutating local data", async () => {
+    axiosMocks.isAxiosError.mockReturnValue(true);
+    httpMocks.delete.mockRejectedValue({
+      response: { status: 400, data: { message: "measurement is locked" } },
+    });
+
+    await expect(GymRepositoryApi.deleteMeasurement("measure-1")).rejects.toMatchObject({
+      name: "GymApiError",
+      message: "measurement is locked",
+    });
+    expect(fallbackMocks.deleteMeasurement).not.toHaveBeenCalled();
   });
 
   it("falls back to local persistence when saving a program hits a temporary API outage", async () => {

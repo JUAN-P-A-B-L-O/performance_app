@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -95,6 +96,64 @@ class GymServiceTest {
         );
 
         assertEquals("workout.id must match the resource identifier", error.getMessage());
+    }
+
+    @Test
+    void listsMeasurementsSortedByDateAfterSavingNewEntries() {
+        UUID userId = UUID.randomUUID();
+        InMemoryGymSnapshotRepository snapshotRepository = new InMemoryGymSnapshotRepository();
+        GymService service = new GymService(
+                snapshotRepository,
+                new StubCurrentAuthenticatedUserProvider(userId),
+                userServiceFor(User.existing(userId, "Jane", "jane@example.com", "encoded")),
+                new GymSnapshotSeedFactory()
+        );
+
+        service.saveMeasurement(new GymSnapshot.MeasurementEntry(
+                "measure-3",
+                "2024-07-31",
+                83.0,
+                null,
+                null,
+                null,
+                null,
+                List.of()
+        ));
+
+        List<GymSnapshot.MeasurementEntry> measurements = service.listMeasurements();
+
+        assertEquals(List.of("2024-07-31", "2024-08-01", "2024-08-05"), measurements.stream().map(GymSnapshot.MeasurementEntry::date).toList());
+    }
+
+    @Test
+    void updatesAndDeletesMeasurementsInsideAuthenticatedUsersSnapshot() {
+        UUID userId = UUID.randomUUID();
+        InMemoryGymSnapshotRepository snapshotRepository = new InMemoryGymSnapshotRepository();
+        GymService service = new GymService(
+                snapshotRepository,
+                new StubCurrentAuthenticatedUserProvider(userId),
+                userServiceFor(User.existing(userId, "Jane", "jane@example.com", "encoded")),
+                new GymSnapshotSeedFactory()
+        );
+
+        GymSnapshot.MeasurementEntry saved = service.saveMeasurement(new GymSnapshot.MeasurementEntry(
+                "measure-2",
+                "2024-08-05",
+                80.5,
+                100.0,
+                94.0,
+                35.5,
+                57.0,
+                List.of(new GymSnapshot.ProgressPhoto("photo-1", "2024-08-05", "Front", "data:image/png;base64,abc"))
+        ));
+
+        assertEquals(80.5, saved.waist());
+        assertEquals(1, saved.photos().size());
+        assertEquals("photo-1", saved.photos().get(0).id());
+
+        service.deleteMeasurement("measure-2");
+
+        assertEquals(List.of("measure-1"), service.listMeasurements().stream().map(GymSnapshot.MeasurementEntry::id).toList());
     }
 
     private static UserService userServiceFor(User user) {
