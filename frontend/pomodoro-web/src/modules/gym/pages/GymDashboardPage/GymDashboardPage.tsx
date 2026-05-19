@@ -114,6 +114,7 @@ export function GymDashboardPage() {
     [bodyWeight, goals, nutritionRange, today, workouts]
   );
   const navItems = [
+    { label: t("gym.nav.analytics"), path: "/gym/analytics" },
     { label: t("gym.nav.workouts"), path: "/gym/workouts" },
     { label: t("gym.nav.exercises"), path: "/gym/exercises" },
     { label: t("gym.nav.nutrition"), path: "/gym/nutrition" },
@@ -130,9 +131,14 @@ export function GymDashboardPage() {
         title={t("gym.dashboard.title")}
         subtitle={t("gym.dashboard.subtitle", { suffix: subtitleSuffix })}
         actions={
-          <Link to="/gym/workouts">
-            <Button variant="secondary">{t("gym.dashboard.viewHistory")}</Button>
-          </Link>
+          <div className={styles.headerActions}>
+            <Link to="/gym/analytics">
+              <Button variant="secondary">{t("gym.dashboard.viewAnalytics")}</Button>
+            </Link>
+            <Link to="/gym/workouts">
+              <Button variant="secondary">{t("gym.dashboard.viewHistory")}</Button>
+            </Link>
+          </div>
         }
       />
 

@@ -54,12 +54,20 @@ async function request<T>(
 
 export const GymRepositoryApi: GymRepository = {
   getUser() {
-    return request(async () => (await http.get<UserProfile>("/gym/user")).data, "Unable to load gym profile.");
+    return request(
+      async () => (await http.get<UserProfile>("/gym/user")).data,
+      "Unable to load gym profile.",
+      () => GymRepositoryMock.getUser()
+    );
   },
   saveUser(user) {
-    return request(async () => {
-      await http.put("/gym/user", user);
-    }, "Unable to save gym profile.");
+    return request(
+      async () => {
+        await http.put("/gym/user", user);
+      },
+      "Unable to save gym profile.",
+      () => GymRepositoryMock.saveUser(user)
+    );
   },
   listExercises() {
     return request(
@@ -187,59 +195,93 @@ export const GymRepositoryApi: GymRepository = {
     }, "Unable to delete body measurements.", () => GymRepositoryMock.deleteMeasurement(id));
   },
   getNutritionDay(date) {
-    return request(async () => {
-      const response = await http.get<NutritionDaySummary>(`/gym/nutrition/${date}`, {
-        validateStatus: (status) => status === 200 || status === 404,
-      });
-      return response.status === 404 ? undefined : response.data;
-    }, "Unable to load nutrition entry.");
+    return request(
+      async () => {
+        const response = await http.get<NutritionDaySummary>(`/gym/nutrition/${date}`, {
+          validateStatus: (status) => status === 200 || status === 404,
+        });
+        return response.status === 404 ? undefined : response.data;
+      },
+      "Unable to load nutrition entry.",
+      () => GymRepositoryMock.getNutritionDay(date)
+    );
   },
   upsertNutritionDay(day) {
-    return request(async () => {
-      await http.put(`/gym/nutrition/${day.date}`, day);
-    }, "Unable to save nutrition entry.");
+    return request(
+      async () => {
+        await http.put(`/gym/nutrition/${day.date}`, day);
+      },
+      "Unable to save nutrition entry.",
+      () => GymRepositoryMock.upsertNutritionDay(day)
+    );
   },
   listNutritionRange(from, to) {
     return request(
       async () =>
         (await http.get<NutritionDaySummary[]>("/gym/nutrition", { params: { from, to } })).data,
-      "Unable to load nutrition history."
+      "Unable to load nutrition history.",
+      () => GymRepositoryMock.listNutritionRange(from, to)
     );
   },
   listMealTemplates() {
-    return request(async () => (await http.get<MealTemplate[]>("/gym/meal-templates")).data, "Unable to load meal templates.");
+    return request(
+      async () => (await http.get<MealTemplate[]>("/gym/meal-templates")).data,
+      "Unable to load meal templates.",
+      () => GymRepositoryMock.listMealTemplates()
+    );
   },
   saveMealTemplates(templates) {
-    return request(async () => {
-      await http.put("/gym/meal-templates", templates);
-    }, "Unable to save meal templates.");
+    return request(
+      async () => {
+        await http.put("/gym/meal-templates", templates);
+      },
+      "Unable to save meal templates.",
+      () => GymRepositoryMock.saveMealTemplates(templates)
+    );
   },
   getRecoveryDay(date) {
-    return request(async () => {
-      const response = await http.get<RecoveryEntry>(`/gym/recovery/${date}`, {
-        validateStatus: (status) => status === 200 || status === 404,
-      });
-      return response.status === 404 ? undefined : response.data;
-    }, "Unable to load recovery entry.");
+    return request(
+      async () => {
+        const response = await http.get<RecoveryEntry>(`/gym/recovery/${date}`, {
+          validateStatus: (status) => status === 200 || status === 404,
+        });
+        return response.status === 404 ? undefined : response.data;
+      },
+      "Unable to load recovery entry.",
+      () => GymRepositoryMock.getRecoveryDay(date)
+    );
   },
   upsertRecoveryDay(day) {
-    return request(async () => {
-      await http.put(`/gym/recovery/${day.date}`, day);
-    }, "Unable to save recovery entry.");
+    return request(
+      async () => {
+        await http.put(`/gym/recovery/${day.date}`, day);
+      },
+      "Unable to save recovery entry.",
+      () => GymRepositoryMock.upsertRecoveryDay(day)
+    );
   },
   listRecoveryRange(from, to) {
     return request(
       async () =>
         (await http.get<RecoveryEntry[]>("/gym/recovery", { params: { from, to } })).data,
-      "Unable to load recovery history."
+      "Unable to load recovery history.",
+      () => GymRepositoryMock.listRecoveryRange(from, to)
     );
   },
   listGoals() {
-    return request(async () => (await http.get<Goal[]>("/gym/goals")).data, "Unable to load goals.");
+    return request(
+      async () => (await http.get<Goal[]>("/gym/goals")).data,
+      "Unable to load goals.",
+      () => GymRepositoryMock.listGoals()
+    );
   },
   saveGoal(goal) {
-    return request(async () => {
-      await http.put(`/gym/goals/${goal.id}`, goal);
-    }, "Unable to save goal.");
+    return request(
+      async () => {
+        await http.put(`/gym/goals/${goal.id}`, goal);
+      },
+      "Unable to save goal.",
+      () => GymRepositoryMock.saveGoal(goal)
+    );
   },
 };

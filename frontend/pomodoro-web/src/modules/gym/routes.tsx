@@ -12,11 +12,13 @@ import { BodyMetricsPage } from "./pages/BodyMetricsPage/BodyMetricsPage";
 import { RecoveryPage } from "./pages/RecoveryPage/RecoveryPage";
 import { SettingsPage } from "./pages/SettingsPage/SettingsPage";
 import { GoalsPage } from "./pages/GoalsPage/GoalsPage";
+import { GymAnalyticsPage } from "./pages/GymAnalyticsPage/GymAnalyticsPage";
 
 export function GymRoutes() {
   return (
     <Routes>
       <Route index element={<GymDashboardPage />} />
+      <Route path="analytics" element={<GymAnalyticsPage />} />
       <Route path="workout/start/:programDayId" element={<WorkoutPlayerPage />} />
       <Route path="workouts" element={<WorkoutHistoryPage />} />
       <Route path="workouts/:workoutId" element={<WorkoutDetailPage />} />

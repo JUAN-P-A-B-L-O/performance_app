@@ -5,6 +5,12 @@
   gap: 20px;
 }
 
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr;

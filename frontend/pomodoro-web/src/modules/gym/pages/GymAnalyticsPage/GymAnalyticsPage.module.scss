@@ -1,0 +1,148 @@
+.page {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filters {
+  display: grid;
+  gap: 16px;
+}
+
+.filterGroup {
+  display: grid;
+  gap: 10px;
+}
+
+.filterLabel {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted, #64748b);
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.presetButton,
+.presetActive {
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f172a;
+  padding: 8px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.presetActive {
+  border-color: #0f766e;
+  background: #ccfbf1;
+  color: #115e59;
+}
+
+.dateRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.dateField {
+  display: grid;
+  gap: 6px;
+  color: #0f172a;
+}
+
+.dateField input {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.rangeMeta,
+.muted {
+  color: var(--muted, #64748b);
+}
+
+.error {
+  color: #b91c1c;
+}
+
+.summaryGrid,
+.trendGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.metricStack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.insightList {
+  display: grid;
+  gap: 12px;
+}
+
+.insightItem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.insightGood,
+.insightNeutral,
+.insightCaution {
+  min-width: 84px;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.insightGood {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.insightNeutral {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.insightCaution {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: 32px;
+  }
+
+  .dateRow {
+    grid-template-columns: repeat(2, minmax(0, 220px));
+  }
+
+  .summaryGrid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .trendGrid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
