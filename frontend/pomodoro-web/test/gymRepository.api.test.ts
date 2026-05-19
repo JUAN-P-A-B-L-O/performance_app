@@ -16,6 +16,10 @@ const fallbackMocks = vi.hoisted(() => ({
   getExercise: vi.fn(),
   saveExercise: vi.fn(),
   deleteExercise: vi.fn(),
+  listWorkouts: vi.fn(),
+  getWorkout: vi.fn(),
+  saveWorkout: vi.fn(),
+  deleteWorkout: vi.fn(),
   listMeasurements: vi.fn(),
   saveMeasurement: vi.fn(),
   deleteMeasurement: vi.fn(),
@@ -54,6 +58,10 @@ describe("GymRepositoryApi program persistence", () => {
     fallbackMocks.getExercise.mockReset();
     fallbackMocks.saveExercise.mockReset();
     fallbackMocks.deleteExercise.mockReset();
+    fallbackMocks.listWorkouts.mockReset();
+    fallbackMocks.getWorkout.mockReset();
+    fallbackMocks.saveWorkout.mockReset();
+    fallbackMocks.deleteWorkout.mockReset();
     fallbackMocks.listMeasurements.mockReset();
     fallbackMocks.saveMeasurement.mockReset();
     fallbackMocks.deleteMeasurement.mockReset();
@@ -233,5 +241,74 @@ describe("GymRepositoryApi program persistence", () => {
       message: "invalid program",
     });
     expect(fallbackMocks.saveProgram).not.toHaveBeenCalled();
+  });
+
+  it("normalizes workouts returned by the API before exposing them to consumers", async () => {
+    httpMocks.get.mockResolvedValue({
+      data: [
+        {
+          id: "workout-1",
+          startedAt: "2026-05-19T10:00:00.000Z",
+          notes: "  Heavy day  ",
+          exercises: [
+            {
+              exerciseId: "bench-press",
+              target: " 3 x 5 ",
+              sets: [
+                {
+                  setNumber: 99,
+                  weight: 100,
+                  reps: 5.4,
+                  rpe: Number.POSITIVE_INFINITY,
+                  restSec: 120.7,
+                  note: " top set ",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    await expect(GymRepositoryApi.listWorkouts()).resolves.toEqual([
+      {
+        id: "workout-1",
+        startedAt: "2026-05-19T10:00:00.000Z",
+        notes: "Heavy day",
+        exercises: [
+          {
+            exerciseId: "bench-press",
+            target: "3 x 5",
+            hitTarget: true,
+            sets: [
+              {
+                setNumber: 1,
+                weight: 100,
+                reps: 5,
+                rpe: 0,
+                restSec: 121,
+                note: "top set",
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("rejects invalid workouts before attempting API persistence", async () => {
+    const workout = {
+      id: "workout-1",
+      startedAt: "2026-05-19T10:00:00.000Z",
+      exercises: [],
+    };
+
+    await expect(GymRepositoryApi.saveWorkout(workout)).rejects.toMatchObject({
+      name: "GymApiError",
+      message: "Workout must include at least one exercise.",
+    });
+
+    expect(httpMocks.put).not.toHaveBeenCalled();
+    expect(fallbackMocks.saveWorkout).not.toHaveBeenCalled();
   });
 });
