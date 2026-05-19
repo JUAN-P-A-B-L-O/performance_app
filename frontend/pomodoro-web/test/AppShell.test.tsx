@@ -50,8 +50,14 @@ describe("AppShell", () => {
     expect(markup).toContain('data-fallback-to="/gym"');
   });
 
-  it("hides the back button on module home routes, including trailing slashes", () => {
-    expect(renderShellAt("/pomodoro")).not.toContain('data-back-button="true"');
+  it("shows the back button on the pomodoro home route with a landing-page fallback", () => {
+    const markup = renderShellAt("/pomodoro");
+
+    expect(markup).toContain('data-back-button="true"');
+    expect(markup).toContain('data-fallback-to="/"');
+  });
+
+  it("hides the back button on the gym home route, including trailing slashes", () => {
     expect(renderShellAt("/gym/")).not.toContain('data-back-button="true"');
   });
 });
