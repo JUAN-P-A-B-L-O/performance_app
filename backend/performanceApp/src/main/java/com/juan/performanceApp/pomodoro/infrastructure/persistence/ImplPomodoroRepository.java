@@ -125,12 +125,9 @@ public class ImplPomodoroRepository implements IPomodoroRepository {
                 throw new IllegalArgumentException("Only finished pomodoros can be corrected");
             }
 
+            Pomodoro pomodoro = PomodoroEntityMapper.toDomain(pomodoroEntity);
             pomodoroEntity.setElapsedSeconds(elapsedSeconds);
-            pomodoroEntity.setStatus(
-                    elapsedSeconds >= pomodoroEntity.getMinutes() * 60
-                            ? PomodoroStatus.COMPLETED
-                            : PomodoroStatus.PARTIAL
-            );
+            pomodoroEntity.setStatus(pomodoro.resolveStatus(elapsedSeconds));
         }
 
         return PomodoroEntityMapper.toDomain(pomodoroJpaRepository.save(pomodoroEntity));

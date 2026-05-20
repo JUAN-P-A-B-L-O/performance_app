@@ -83,4 +83,25 @@ public class PomodoroTest {
             assertEquals(PomodoroStatus.PARTIAL, pomodoro.getStatusOrDerived());
     }
 
+    @Test
+    @DisplayName("resolveStatus keeps completion and partial correction rules aligned")
+    void resolveStatusUsesPlannedDurationBoundary() {
+            UUID groupId = UUID.randomUUID();
+            Instant createdAt = Instant.parse("2026-04-28T12:00:00Z");
+            Pomodoro pomodoro = Pomodoro.from(
+                    UUID.randomUUID(),
+                    25,
+                    PomodoroType.POMODORO,
+                    createdAt,
+                    null,
+                    groupId,
+                    null,
+                    null
+            );
+
+            assertEquals(PomodoroStatus.PARTIAL, pomodoro.resolveStatus((25 * 60) - 1));
+            assertEquals(PomodoroStatus.COMPLETED, pomodoro.resolveStatus(25 * 60));
+            assertEquals(PomodoroStatus.COMPLETED, pomodoro.resolveStatus((25 * 60) + 15));
+    }
+
 }

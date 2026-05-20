@@ -40,9 +40,7 @@ public class Pomodoro {
         }
         this._finishedAt = finishedAt;
         this.elapsedSeconds = calculateElapsedSeconds(finishedAt);
-        this.status = this.elapsedSeconds >= getPlannedDurationSeconds()
-                ? PomodoroStatus.COMPLETED
-                : PomodoroStatus.PARTIAL;
+        this.status = resolveStatus(this.elapsedSeconds);
     }
 
     public boolean isFinished() {
@@ -87,7 +85,11 @@ public class Pomodoro {
         if (_finishedAt == null) {
             return null;
         }
-        return getElapsedSecondsOrZero() >= getPlannedDurationSeconds()
+        return resolveStatus(getElapsedSecondsOrZero());
+    }
+
+    public PomodoroStatus resolveStatus(int elapsedSeconds) {
+        return elapsedSeconds >= getPlannedDurationSeconds()
                 ? PomodoroStatus.COMPLETED
                 : PomodoroStatus.PARTIAL;
     }

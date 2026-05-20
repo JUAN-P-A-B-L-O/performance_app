@@ -1,4 +1,7 @@
 import type { PomodoroType } from "../pomodoroTypes";
+import {
+  resolveTerminalOutcome,
+} from "./sessionOutcomeRules";
 
 
 /**
@@ -58,19 +61,17 @@ export function resolvePersistenceOutcome(
   plannedMinutes: number,
   now = Date.now(),
 ): TimerPersistenceOutcome {
-  if (requestedOutcome === "completed") {
-    return "completed";
-  }
-
   const startedAtTime = Date.parse(startedAt);
 
   if (Number.isNaN(startedAtTime)) {
     return requestedOutcome;
   }
 
-  return now - startedAtTime >= Math.max(0, plannedMinutes) * 60 * 1000
-    ? "completed"
-    : "partial";
+  return resolveTerminalOutcome(
+    requestedOutcome,
+    Math.floor((now - startedAtTime) / 1000),
+    Math.max(0, plannedMinutes) * 60,
+  );
 }
 
 export function getBreakRecommendation(

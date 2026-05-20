@@ -10,6 +10,10 @@ import {
 import type { BreakRecommendation, Mode } from "../../../domain/pomodoro/timer/timerMachine";
 import type { PomodoroSessionStatus, PomodoroType } from "@/domain/pomodoro/pomodoroTypes";
 import {
+  resolveSessionTransition,
+  type TimerSessionAction,
+} from "@/domain/pomodoro/timer/sessionOutcomeRules";
+import {
   finishPomodoroSession,
   getPomodoroPersistenceMode,
   getRecoveredPomodoroSession,
@@ -156,7 +160,7 @@ export function TimerCard({
       setSecondsLeft(0);
       setRunning(false);
       setIsPaused(false);
-      void persistActiveSession("completed");
+      void persistActiveSession("finish");
       return;
     }
 
@@ -377,7 +381,7 @@ export function TimerCard({
 
         if (!runningRef.current || stopAfterStartRef.current || pendingModeRef.current != null) {
           stopAfterStartRef.current = false;
-          void persistActiveSession("partial");
+          void persistActiveSession("stop");
         }
       } catch (error) {
         if (startToken !== startTokenRef.current) {
@@ -433,13 +437,13 @@ export function TimerCard({
     if (running) {
       pendingModeRef.current = nextMode;
       setRunning(false);
-      void persistActiveSession("partial");
+      void persistActiveSession("mode-switch");
       return;
     }
 
     if (activeSessionRef.current != null) {
       pendingModeRef.current = nextMode;
-      void persistActiveSession("partial");
+      void persistActiveSession("mode-switch");
       return;
     }
 
@@ -454,7 +458,7 @@ export function TimerCard({
     setRecoveryNotice(null);
   }
 
-  async function persistActiveSession(outcome: "completed" | "partial") {
+  async function persistActiveSession(action: Extract<TimerSessionAction, "stop" | "finish" | "mode-switch">) {
     const activeSession = activeSessionRef.current;
 
     if (activeSession == null) {
@@ -466,7 +470,7 @@ export function TimerCard({
         const nextMode = pendingModeRef.current;
         pendingModeRef.current = null;
         applyMode(nextMode);
-      } else if (outcome === "partial") {
+      } else if (action !== "finish") {
         setSecondsLeft(MODE_MINUTES[mode] * 60);
         setIsPaused(false);
       }
@@ -478,15 +482,17 @@ export function TimerCard({
     }
 
     const elapsedSeconds = getElapsedSecondsForActiveSession(activeSession);
-    const plannedDurationSeconds = activeSession.plannedMinutes * 60;
-    const resolvedOutcome =
-      outcome === "completed" || elapsedSeconds >= plannedDurationSeconds
-        ? "completed"
-        : "partial";
-    const persistedElapsedSeconds =
-      resolvedOutcome === "completed"
-        ? plannedDurationSeconds
-        : elapsedSeconds;
+    const resolution = resolveSessionTransition({
+      action,
+      elapsedSeconds,
+      plannedDurationSeconds: activeSession.plannedMinutes * 60,
+      requestedOutcome: action === "finish" ? "completed" : "partial",
+      type: activeSession.type,
+    });
+
+    if (!resolution.shouldPersist) {
+      return;
+    }
 
     activeSessionRef.current = null;
     persistingSessionIdRef.current = activeSession.id;
@@ -494,7 +500,7 @@ export function TimerCard({
     setLastSavedStatus(null);
     setLastSavedElapsedSeconds(null);
     updateSaveState(
-      resolvedOutcome === "completed" ? "saving-completed" : "saving-partial"
+      resolution.nextState === "completed" ? "saving-completed" : "saving-partial"
     );
     const sessionToken = activeSession.token;
     let autoPreparedBreakMode: Mode | null = null;
@@ -503,7 +509,7 @@ export function TimerCard({
       const savedSession = await finishPomodoroSession(
         activeSession.id,
         activeSession.mode,
-        persistedElapsedSeconds
+        resolution.persistedElapsedSeconds
       );
 
       setLastSavedStatus(savedSession.status ?? null);
@@ -542,7 +548,7 @@ export function TimerCard({
           applyMode(nextMode);
         } else if (autoPreparedBreakMode != null) {
           applyMode(autoPreparedBreakMode);
-        } else if (resolvedOutcome === "partial") {
+        } else if (resolution.nextState === "partial") {
           setSecondsLeft(MODE_MINUTES[modeRef.current] * 60);
           setIsPaused(false);
         }

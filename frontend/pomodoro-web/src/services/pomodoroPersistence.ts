@@ -22,6 +22,10 @@ import type {
   PomodoroType,
 } from "@/domain/pomodoro/pomodoroTypes";
 import {
+  countsTowardDailyGoal,
+  getSessionStatusFromElapsed,
+} from "@/domain/pomodoro/timer/sessionOutcomeRules";
+import {
   ensureAuthenticatedPomodoroGroupId,
   getImportedPomodoroCompletedTodayCount,
   listImportedPomodoroGroups,
@@ -239,7 +243,7 @@ export async function finishPomodoroSession(
         session = {
           ...session,
           elapsedSeconds: normalizedExpectedElapsedSeconds,
-          status: getSessionStatus(
+          status: getSessionStatusFromElapsed(
             session.type,
             normalizedExpectedElapsedSeconds
           ),
@@ -390,9 +394,8 @@ export async function getCompletedPomodorosTodayCount(
 
   return readAnonymousSessions().filter((session) => {
     if (
-      session.type !== "POMODORO" ||
       session.finishedAt == null ||
-      session.status !== "COMPLETED"
+      !countsTowardDailyGoal(session.type, session.status)
     ) {
       return false;
     }
@@ -542,20 +545,7 @@ function getSessionStatus(
   type: PomodoroType,
   elapsedSeconds: number
 ): PomodoroSessionStatus {
-  return elapsedSeconds >= getPlannedDurationSeconds(type)
-    ? "COMPLETED"
-    : "PARTIAL";
-}
-
-function getPlannedDurationSeconds(type: PomodoroType) {
-  switch (type) {
-    case "POMODORO":
-      return 25 * 60;
-    case "SHORT_BREAK":
-      return 5 * 60;
-    case "LONG_BREAK":
-      return 15 * 60;
-  }
+  return getSessionStatusFromElapsed(type, elapsedSeconds);
 }
 
 function readAnonymousGroups(): PomodoroGroup[] {
