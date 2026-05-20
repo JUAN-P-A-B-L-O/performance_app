@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/components/auth/useAuth";
 import { StatePanel } from "@/components/state/StatePanel";
 import { getIsoDateDaysAgo, getTodayIsoDate } from "@/domain/pomodoro/dateRange";
 import { useI18n } from "@/i18n/useI18n";
@@ -8,6 +9,7 @@ import {
   getPomodoroTimezone,
   listPomodoroGroups,
   listPomodoroSessions,
+  resolvePomodoroPersistenceMode,
   updatePomodoroSession,
   type PomodoroGroup,
 } from "@/services/pomodoroPersistence";
@@ -32,6 +34,8 @@ function getSessionTypeLabel(type: PomodoroType, t: (key: string) => string) {
 
 export function PomodoroHistoryPage() {
   const { t, formatDateTime, formatDuration, formatNumber } = useI18n();
+  const { isAuthenticated } = useAuth();
+  const persistenceMode = resolvePomodoroPersistenceMode(isAuthenticated);
   const [groups, setGroups] = useState<PomodoroGroup[]>([]);
   const [sessions, setSessions] = useState<PomodoroSession[]>([]);
   const [startDate, setStartDate] = useState(getIsoDateDaysAgo(29));
@@ -60,7 +64,7 @@ export function PomodoroHistoryPage() {
 
     async function loadGroups() {
       try {
-        const data = await listPomodoroGroups();
+        const data = await listPomodoroGroups(persistenceMode);
 
         if (!cancelled) {
           setGroups(data);
@@ -77,7 +81,7 @@ export function PomodoroHistoryPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [persistenceMode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +97,7 @@ export function PomodoroHistoryPage() {
           status: status === "ALL" ? undefined : status,
           type: type === "ALL" ? undefined : type,
           timezone: DEFAULT_TIMEZONE,
-        });
+        }, persistenceMode);
 
         if (!cancelled) {
           setSessions(data);
@@ -115,7 +119,7 @@ export function PomodoroHistoryPage() {
     return () => {
       cancelled = true;
     };
-  }, [endDate, groupId, startDate, status, t, type]);
+  }, [endDate, groupId, persistenceMode, startDate, status, t, type]);
 
   const groupNameById = useMemo(
     () => new Map(groups.map((group) => [group.id, group.name])),
@@ -155,7 +159,7 @@ export function PomodoroHistoryPage() {
       status: status === "ALL" ? undefined : status,
       type: type === "ALL" ? undefined : type,
       timezone: DEFAULT_TIMEZONE,
-    });
+    }, persistenceMode);
 
     setSessions(data);
   }
@@ -203,7 +207,7 @@ export function PomodoroHistoryPage() {
       await updatePomodoroSession(session.id, {
         elapsedSeconds: hasElapsedChanged ? nextElapsedSeconds : undefined,
         pomodoroGroupId: hasGroupChanged ? nextGroupId : undefined,
-      });
+      }, persistenceMode);
       await refreshSessions();
       setActionMessage(t("pomodoro.history.saved"));
       stopEditing();
@@ -222,7 +226,7 @@ export function PomodoroHistoryPage() {
     try {
       setActionError("");
       setActionMessage("");
-      await deletePomodoroSession(sessionId);
+      await deletePomodoroSession(sessionId, persistenceMode);
       await refreshSessions();
       setActionMessage(t("pomodoro.history.deleted"));
       if (editingId === sessionId) {

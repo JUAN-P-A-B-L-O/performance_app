@@ -21,6 +21,7 @@ import {
   getCurrentPomodoroDateKey,
   getPomodoroTimezone,
   listPomodoroGroups,
+  resolvePomodoroPersistenceMode,
   setDailyPomodoroTarget,
   type PomodoroGroup,
 } from "@/services/pomodoroPersistence";
@@ -28,6 +29,7 @@ import {
 export function HomePage() {
   const { t, formatNumber } = useI18n();
   const { isAuthenticated } = useAuth();
+  const persistenceMode = resolvePomodoroPersistenceMode(isAuthenticated);
   const timezone = getPomodoroTimezone();
   const [groupId, setGroupId] = useState<string | null>(null);
   const [groups, setGroups] = useState<PomodoroGroup[]>([]);
@@ -78,7 +80,7 @@ export function HomePage() {
       try {
         setIsLoadingGroups(true);
         setGroupError("");
-        const data = await listPomodoroGroups();
+        const data = await listPomodoroGroups(persistenceMode);
 
         if (cancelled) {
           return;
@@ -109,7 +111,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, migrationVersion, t]);
+  }, [migrationVersion, persistenceMode, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,8 +119,8 @@ export function HomePage() {
     async function loadDailySummary() {
       try {
         const [count, progress] = await Promise.all([
-          getCompletedPomodorosTodayCount(undefined, timezone),
-          getDailyGoalProgressToday(undefined, timezone),
+          getCompletedPomodorosTodayCount(persistenceMode, timezone),
+          getDailyGoalProgressToday(persistenceMode, timezone),
         ]);
 
         if (!cancelled) {
@@ -140,7 +142,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, migrationVersion, timezone]);
+  }, [migrationVersion, persistenceMode, timezone]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -152,8 +154,8 @@ export function HomePage() {
 
       currentDateKeyRef.current = nextDateKey;
       void Promise.all([
-        getCompletedPomodorosTodayCount(undefined, timezone),
-        getDailyGoalProgressToday(undefined, timezone),
+        getCompletedPomodorosTodayCount(persistenceMode, timezone),
+        getDailyGoalProgressToday(persistenceMode, timezone),
       ])
         .then(([count, progress]) => {
           setCompletedTodayCount(count);
@@ -166,7 +168,7 @@ export function HomePage() {
     }, 60_000);
 
     return () => window.clearInterval(interval);
-  }, [timezone]);
+  }, [persistenceMode, timezone]);
 
   useEffect(() => {
     if (isLoadingGroups) {
@@ -182,7 +184,7 @@ export function HomePage() {
     const createdGroup = await createPomodoroGroup({
       name,
       description: name,
-    });
+    }, persistenceMode);
 
     setGroups((currentGroups) => [createdGroup, ...currentGroups]);
     setGroupId(createdGroup.id);
@@ -191,8 +193,8 @@ export function HomePage() {
 
   function handlePomodoroSaved() {
     void Promise.all([
-      getCompletedPomodorosTodayCount(undefined, timezone),
-      getDailyGoalProgressToday(undefined, timezone),
+      getCompletedPomodorosTodayCount(persistenceMode, timezone),
+      getDailyGoalProgressToday(persistenceMode, timezone),
     ])
       .then(([count, progress]) => {
         setCompletedTodayCount(count);
@@ -276,6 +278,7 @@ export function HomePage() {
 
       <TimerCard
         groupId={groupId}
+        persistenceMode={persistenceMode}
         completedTodayCount={completedTodayCount}
         dailyGoalProgress={dailyGoalProgress}
         dailyTarget={dailyTarget}

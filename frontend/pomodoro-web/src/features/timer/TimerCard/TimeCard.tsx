@@ -15,7 +15,6 @@ import {
 } from "@/domain/pomodoro/timer/sessionOutcomeRules";
 import {
   finishPomodoroSession,
-  getPomodoroPersistenceMode,
   getRecoveredPomodoroSession,
   startPomodoroSession,
   updateActivePomodoroSession,
@@ -25,6 +24,7 @@ import {
 
 type Props = {
   groupId: string | null;
+  persistenceMode: PomodoroPersistenceMode;
   completedTodayCount: number;
   dailyGoalProgress: number;
   dailyTarget: number;
@@ -45,6 +45,7 @@ type TimerActiveSession = {
 
 export function TimerCard({
   groupId,
+  persistenceMode,
   completedTodayCount,
   dailyGoalProgress,
   dailyTarget,
@@ -365,7 +366,6 @@ export function TimerCard({
       setCompletionNotice(null);
       stopAfterStartRef.current = false;
       const startToken = ++startTokenRef.current;
-      const persistenceMode = getPomodoroPersistenceMode();
       try {
         const sessionType = MODE_TO_TYPE[mode];
         const session = await startPomodoroSession({

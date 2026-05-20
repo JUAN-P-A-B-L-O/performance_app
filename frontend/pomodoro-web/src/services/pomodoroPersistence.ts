@@ -93,6 +93,10 @@ export function getPomodoroPersistenceMode(): PomodoroPersistenceMode {
   return getAuth() == null ? "anonymous" : "authenticated";
 }
 
+export function resolvePomodoroPersistenceMode(isAuthenticated: boolean): PomodoroPersistenceMode {
+  return isAuthenticated ? "authenticated" : "anonymous";
+}
+
 export function getDefaultDailyPomodoroTarget() {
   return DEFAULT_DAILY_TARGET;
 }
@@ -793,20 +797,24 @@ function getRecoveryCandidateModes(
   preferredMode?: PomodoroPersistenceMode,
 ) {
   const currentMode = getPomodoroPersistenceMode();
+  const supportsAuthenticatedRequests = getAuth() != null;
   const modes: PomodoroPersistenceMode[] = [];
+  const supportedModes: PomodoroPersistenceMode[] = supportsAuthenticatedRequests
+    ? ["anonymous", "authenticated"]
+    : ["anonymous"];
 
-  if (preferredMode != null) {
+  if (preferredMode != null && supportedModes.includes(preferredMode)) {
     modes.push(preferredMode);
   }
 
-  if (!modes.includes(currentMode)) {
+  if (supportedModes.includes(currentMode) && !modes.includes(currentMode)) {
     modes.push(currentMode);
   }
 
   const alternateMode: PomodoroPersistenceMode =
     currentMode === "authenticated" ? "anonymous" : "authenticated";
 
-  if (!modes.includes(alternateMode)) {
+  if (supportedModes.includes(alternateMode) && !modes.includes(alternateMode)) {
     modes.push(alternateMode);
   }
 
