@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+
+const authState = vi.hoisted(() => ({
+  isAuthenticated: false,
+}));
 
 vi.mock("../src/components/navigation/BackButton", () => ({
   BackButton: ({ fallbackTo }: { fallbackTo: string }) => (
@@ -11,9 +15,7 @@ vi.mock("../src/components/navigation/BackButton", () => ({
 }));
 
 vi.mock("@/components/auth/useAuth", () => ({
-  useAuth: () => ({
-    isAuthenticated: false,
-  }),
+  useAuth: () => authState,
 }));
 
 vi.mock("@/i18n/useI18n", () => ({
@@ -47,11 +49,11 @@ vi.mock("@/i18n/useI18n", () => ({
 
 import { AppShell } from "@/components/navigation/AppShell";
 
-function renderShellAt(pathname: string) {
+function renderShellAt(pathname: string, navigationMode?: "public" | "private") {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[pathname]}>
       <Routes>
-        <Route element={<AppShell />}>
+        <Route element={<AppShell navigationMode={navigationMode} />}>
           <Route path="/pomodoro" element={<main>Pomodoro</main>} />
           <Route path="/pomodoro/history" element={<main>History</main>} />
           <Route path="/pomodoro/analytics" element={<main>Analytics</main>} />
@@ -64,6 +66,10 @@ function renderShellAt(pathname: string) {
 }
 
 describe("AppShell", () => {
+  beforeEach(() => {
+    authState.isAuthenticated = false;
+  });
+
   it("routes nested pomodoro pages back to the pomodoro home", () => {
     const markup = renderShellAt("/pomodoro/analytics");
 
@@ -98,5 +104,15 @@ describe("AppShell", () => {
     expect(markup).toContain('data-fallback-to="/gym"');
     expect(markup).toContain(">Goals<");
     expect(markup).toContain(">More<");
+  });
+
+  it("keeps pomodoro routes on public navigation even for authenticated users", () => {
+    authState.isAuthenticated = true;
+
+    const markup = renderShellAt("/pomodoro", "public");
+
+    expect(markup).toContain('href="/login"');
+    expect(markup).toContain(">Sign In<");
+    expect(markup).not.toContain('href="/gym"');
   });
 });

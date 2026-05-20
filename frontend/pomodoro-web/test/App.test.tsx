@@ -30,7 +30,27 @@ vi.mock("../src/components/navigation/NavigationHistoryTracker", () => ({
 }));
 
 vi.mock("../src/components/navigation/AppShell", () => ({
-  AppShell: () => <div data-app-shell="true" />,
+  AppShell: ({
+    navigationMode,
+  }: {
+    navigationMode?: "public" | "private";
+  }) => <div data-app-shell="true" data-navigation-mode={navigationMode ?? "private"} />,
+}));
+
+vi.mock("../src/components/navigation/PublicAuthShell", async () => {
+  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+
+  return {
+    PublicAuthShell: () => (
+      <div data-public-auth-shell="true">
+        <actual.Outlet />
+      </div>
+    ),
+  };
+});
+
+vi.mock("../src/components/auth/PublicOnlyRoute", () => ({
+  PublicOnlyRoute: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("../src/components/auth/ProtectedRoute", () => ({
@@ -68,20 +88,31 @@ vi.mock("../src/pages/signup/SignupPage", () => ({
 import App from "../src/App";
 
 describe("App routing", () => {
-  it("renders the login route outside the shared app shell", () => {
+  it("renders the login route inside the public auth shell and outside the app shell", () => {
     routerState.initialEntries = ["/login"];
 
     const markup = renderToStaticMarkup(<App />);
 
+    expect(markup).toContain('data-public-auth-shell="true"');
     expect(markup).toContain("Login Page");
     expect(markup).not.toContain('data-app-shell="true"');
   });
 
-  it("renders pomodoro routes inside the shared app shell", () => {
+  it("renders public pomodoro routes in public navigation mode", () => {
     routerState.initialEntries = ["/pomodoro"];
 
     const markup = renderToStaticMarkup(<App />);
 
-    expect(markup).toContain('data-app-shell="true"');
+    expect(markup).toContain('data-app-shell="true" data-navigation-mode="public"');
+    expect(markup).toContain("Home Page");
+  });
+
+  it("renders protected pomodoro routes in private navigation mode", () => {
+    routerState.initialEntries = ["/pomodoro/analytics"];
+
+    const markup = renderToStaticMarkup(<App />);
+
+    expect(markup).toContain('data-app-shell="true" data-navigation-mode="private"');
+    expect(markup).toContain("Analytics Page");
   });
 });
