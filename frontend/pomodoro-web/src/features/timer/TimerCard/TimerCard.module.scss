@@ -28,6 +28,11 @@
   &:hover {
     background: rgba(0, 0, 0, 0.12);
   }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
 }
 
 .active {
@@ -61,6 +66,11 @@
   font-weight: 900;
   letter-spacing: 0.5px;
   cursor: pointer;
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.72;
+  }
 }
 
 .hint {
@@ -83,6 +93,10 @@
 
 .completed {
   color: var(--text);
+}
+
+.saving {
+  color: var(--muted);
 }
 
 @media (min-width: 520px) {

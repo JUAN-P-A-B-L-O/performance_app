@@ -9,6 +9,10 @@ export type Mode =
   | "short"
   | "long";
 
+export type TimerPersistenceOutcome =
+  | "completed"
+  | "partial";
+
 /**
  * Duração padrão de cada modo (em minutos)
  */
@@ -38,4 +42,25 @@ export function formatMMSS(totalSeconds: number): string {
     2,
     "0"
   )}`;
+}
+
+export function resolvePersistenceOutcome(
+  requestedOutcome: TimerPersistenceOutcome,
+  startedAt: string,
+  plannedMinutes: number,
+  now = Date.now(),
+): TimerPersistenceOutcome {
+  if (requestedOutcome === "completed") {
+    return "completed";
+  }
+
+  const startedAtTime = Date.parse(startedAt);
+
+  if (Number.isNaN(startedAtTime)) {
+    return requestedOutcome;
+  }
+
+  return now - startedAtTime >= Math.max(0, plannedMinutes) * 60 * 1000
+    ? "completed"
+    : "partial";
 }
