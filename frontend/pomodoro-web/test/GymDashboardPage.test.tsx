@@ -207,6 +207,8 @@ describe("GymDashboardPage", () => {
     });
 
     expect(markup).toContain("Today's action");
+    expect(markup).toContain("Quick access");
+    expect(markup).toContain("Progress snapshots");
     expect(markup).toContain("Resume Upper A");
     expect(markup).toContain("Resume workout");
     expect(markup).toContain("In progress");
