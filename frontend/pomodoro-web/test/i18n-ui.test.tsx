@@ -129,6 +129,18 @@ function TimerSwitchingMessagesProbe() {
   );
 }
 
+function GymDashboardMessagesProbe() {
+  const { t } = useI18n();
+
+  return (
+    <div>
+      <span>{t("gym.dashboard.resumeTitle", { day: "Upper A" })}</span>
+      <span>{t("gym.dashboard.quickAccessSubtitle")}</span>
+      <span>{t("gym.dashboard.completeDayAction")}</span>
+    </div>
+  );
+}
+
 afterEach(() => {
   if (originalWindow === undefined) {
     Reflect.deleteProperty(globalThis, "window");
@@ -298,5 +310,35 @@ describe("i18n UI wiring", () => {
     expect(portugueseMarkup).toContain(
       ">Nao foi possivel trocar de modo porque a sessao atual nao foi salva. Sua sessao de foco foi pausada para preservar o progresso.<",
     );
+  });
+
+  it("localizes the new gym dashboard action copy in both languages", () => {
+    mockWindow({ browserLanguage: "en-US" });
+
+    const englishMarkup = renderToStaticMarkup(
+      <I18nProvider>
+        <GymDashboardMessagesProbe />
+      </I18nProvider>,
+    );
+
+    expect(englishMarkup).toContain(">Resume Upper A<");
+    expect(englishMarkup).toContain(
+      ">Analytics, history, recovery, and setup stay close without competing with the main workout action.<",
+    );
+    expect(englishMarkup).toContain(">Fix program<");
+
+    mockWindow({ browserLanguage: "pt-BR" });
+
+    const portugueseMarkup = renderToStaticMarkup(
+      <I18nProvider>
+        <GymDashboardMessagesProbe />
+      </I18nProvider>,
+    );
+
+    expect(portugueseMarkup).toContain(">Retomar Upper A<");
+    expect(portugueseMarkup).toContain(
+      ">Analytics, histórico, recuperação e configuração ficam por perto sem competir com a ação principal do treino.<",
+    );
+    expect(portugueseMarkup).toContain(">Corrigir programa<");
   });
 });
