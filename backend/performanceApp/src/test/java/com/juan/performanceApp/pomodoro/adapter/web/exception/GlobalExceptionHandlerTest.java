@@ -4,6 +4,7 @@ import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExce
 import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
 import com.juan.performanceApp.auth.application.service.auth.ExpiredAccountVerificationTokenException;
 import com.juan.performanceApp.auth.application.service.auth.InvalidAccountVerificationTokenException;
+import com.juan.performanceApp.notification.application.service.EmailDeliveryFailedException;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -95,5 +96,29 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("BAD_REQUEST", body.get("errorCode"));
         assertEquals("PomodoroGroupId cannot be null", body.get("message"));
+    }
+
+    @Test
+    void mapsRetryableEmailDeliveryFailureToServiceUnavailable() {
+        ResponseEntity<?> response = handler.handle(
+                new EmailDeliveryFailedException("Email delivery is temporarily unavailable", true)
+        );
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("EMAIL_DELIVERY_TEMPORARILY_UNAVAILABLE", body.get("errorCode"));
+    }
+
+    @Test
+    void mapsNonRetryableEmailDeliveryFailureToBadGateway() {
+        ResponseEntity<?> response = handler.handle(
+                new EmailDeliveryFailedException("Email provider authentication failed", false)
+        );
+
+        assertEquals(HttpStatus.BAD_GATEWAY, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("EMAIL_DELIVERY_FAILED", body.get("errorCode"));
     }
 }

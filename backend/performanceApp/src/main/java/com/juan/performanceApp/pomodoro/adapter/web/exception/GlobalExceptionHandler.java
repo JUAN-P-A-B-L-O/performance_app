@@ -5,6 +5,7 @@ import com.juan.performanceApp.auth.application.service.auth.InvalidAccountVerif
 import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
 import com.juan.performanceApp.auth.application.service.auth.ExpiredAccountVerificationTokenException;
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
+import com.juan.performanceApp.notification.application.service.EmailDeliveryFailedException;
 import com.juan.performanceApp.pomodoro.domain.exception.ResourceNotFoundException;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import jakarta.validation.ConstraintViolationException;
@@ -140,6 +141,18 @@ public class GlobalExceptionHandler {
                 "timestamp", Instant.now().toString(),
                 "errorCode", "DATA_INTEGRITY_VIOLATION",
                 "message", "The submitted data conflicts with an existing record"
+        ));
+    }
+
+    @ExceptionHandler(EmailDeliveryFailedException.class)
+    public ResponseEntity<?> handle(EmailDeliveryFailedException ex) {
+        HttpStatus status = ex.isRetryable() ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY;
+        String errorCode = ex.isRetryable() ? "EMAIL_DELIVERY_TEMPORARILY_UNAVAILABLE" : "EMAIL_DELIVERY_FAILED";
+
+        return ResponseEntity.status(status).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "errorCode", errorCode,
+                "message", ex.getMessage()
         ));
     }
 

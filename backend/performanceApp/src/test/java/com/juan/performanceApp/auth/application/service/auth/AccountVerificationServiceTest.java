@@ -25,9 +25,12 @@ class AccountVerificationServiceTest {
         AccountVerificationService service = serviceAt(repository, Instant.parse("2026-05-20T12:00:00Z"), "token-1");
         UUID userId = UUID.randomUUID();
 
-        AccountVerification verification = service.issueForNewUser(userId);
+        IssuedAccountVerification issuedVerification = service.issueForNewUser(userId);
+        AccountVerification verification = issuedVerification.verification();
 
         assertEquals(userId, verification.getUserId());
+        assertEquals("token-1", issuedVerification.rawToken());
+        assertTrue(issuedVerification.deliveryRequired());
         assertNotEquals("token-1", verification.getTokenHash());
         assertEquals(Instant.parse("2026-05-21T12:00:00Z"), verification.getExpiresAt());
         assertEquals(Instant.parse("2026-05-20T12:15:00Z"), verification.getResendAvailableAt());
@@ -39,13 +42,15 @@ class AccountVerificationServiceTest {
         InMemoryAccountVerificationRepository repository = new InMemoryAccountVerificationRepository();
         UUID userId = UUID.randomUUID();
         AccountVerificationService initialService = serviceAt(repository, Instant.parse("2026-05-20T12:00:00Z"), "token-1");
-        AccountVerification firstVerification = initialService.issueForNewUser(userId);
+        AccountVerification firstVerification = initialService.issueForNewUser(userId).verification();
 
         AccountVerificationService secondService = serviceAt(repository, Instant.parse("2026-05-20T12:10:00Z"), "token-2");
-        AccountVerification reusedVerification = secondService.ensureVerificationForPendingUser(userId);
+        IssuedAccountVerification reusedVerification = secondService.ensureVerificationForPendingUser(userId);
 
-        assertEquals(firstVerification.getTokenHash(), reusedVerification.getTokenHash());
-        assertEquals(firstVerification.getExpiresAt(), reusedVerification.getExpiresAt());
+        assertEquals(firstVerification.getTokenHash(), reusedVerification.verification().getTokenHash());
+        assertEquals(firstVerification.getExpiresAt(), reusedVerification.verification().getExpiresAt());
+        assertEquals(null, reusedVerification.rawToken());
+        assertEquals(false, reusedVerification.deliveryRequired());
     }
 
     @Test
@@ -53,14 +58,17 @@ class AccountVerificationServiceTest {
         InMemoryAccountVerificationRepository repository = new InMemoryAccountVerificationRepository();
         UUID userId = UUID.randomUUID();
         AccountVerification firstVerification = serviceAt(repository, Instant.parse("2026-05-20T12:00:00Z"), "token-1")
-                .issueForNewUser(userId);
+                .issueForNewUser(userId)
+                .verification();
 
-        AccountVerification reissuedVerification = serviceAt(repository, Instant.parse("2026-05-20T12:16:00Z"), "token-2")
+        IssuedAccountVerification reissuedVerification = serviceAt(repository, Instant.parse("2026-05-20T12:16:00Z"), "token-2")
                 .ensureVerificationForPendingUser(userId);
 
-        assertNotEquals(firstVerification.getTokenHash(), reissuedVerification.getTokenHash());
-        assertEquals(Instant.parse("2026-05-21T12:16:00Z"), reissuedVerification.getExpiresAt());
-        assertEquals(Instant.parse("2026-05-20T12:31:00Z"), reissuedVerification.getResendAvailableAt());
+        assertNotEquals(firstVerification.getTokenHash(), reissuedVerification.verification().getTokenHash());
+        assertEquals("token-2", reissuedVerification.rawToken());
+        assertTrue(reissuedVerification.deliveryRequired());
+        assertEquals(Instant.parse("2026-05-21T12:16:00Z"), reissuedVerification.verification().getExpiresAt());
+        assertEquals(Instant.parse("2026-05-20T12:31:00Z"), reissuedVerification.verification().getResendAvailableAt());
     }
 
     @Test
@@ -107,10 +115,10 @@ class AccountVerificationServiceTest {
         serviceAt(repository, Instant.parse("2026-05-20T12:00:00Z"), "token-1").issueForNewUser(userId);
         serviceAt(repository, Instant.parse("2026-05-20T12:01:00Z"), "unused").consume(userId, "token-1");
 
-        AccountVerification reissued = serviceAt(repository, Instant.parse("2026-05-20T12:02:00Z"), "token-2")
+        IssuedAccountVerification reissued = serviceAt(repository, Instant.parse("2026-05-20T12:02:00Z"), "token-2")
                 .ensureVerificationForPendingUser(userId);
 
-        assertTrue(reissued.matches("token-2"));
+        assertTrue(reissued.verification().matches("token-2"));
     }
 
     private static AccountVerificationService serviceAt(

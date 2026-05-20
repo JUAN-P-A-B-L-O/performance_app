@@ -1,6 +1,9 @@
 package com.juan.performanceApp.auth.application.service.auth;
 
 import com.juan.performanceApp.auth.application.service.token.TokenService;
+import com.juan.performanceApp.notification.application.service.EmailDeliveryFailedException;
+import com.juan.performanceApp.notification.application.service.VerificationEmailCommand;
+import com.juan.performanceApp.notification.application.service.VerificationEmailSender;
 import com.juan.performanceApp.user.application.service.UserService;
 import com.juan.performanceApp.user.domain.model.User;
 import com.juan.performanceApp.user.domain.model.AccountVerification;
@@ -31,7 +34,8 @@ class JwtAuthServiceTest {
     void signupCreatesPendingVerificationAccountWithoutIssuingTokens() {
         InMemoryUserRepository repository = new InMemoryUserRepository();
         InMemoryAccountVerificationRepository verificationRepository = new InMemoryAccountVerificationRepository();
-        JwtAuthService authService = authService(repository, verificationRepository);
+        RecordingVerificationEmailSender emailSender = new RecordingVerificationEmailSender();
+        JwtAuthService authService = authService(repository, verificationRepository, emailSender);
 
         AccountLifecycleResult result = authService.signup("new.user@example.com", "password123");
         User createdUser = repository.findByEmail("new.user@example.com");
@@ -42,6 +46,8 @@ class JwtAuthServiceTest {
         assertEquals(false, createdUser.isVerified());
         assertTrue(passwordEncoder.matches("password123", createdUser.getPasswordHash()));
         assertNotNull(verification);
+        assertEquals("new.user@example.com", emailSender.lastCommand.recipientEmail());
+        assertEquals(createdUser.getId(), emailSender.lastCommand.userId());
     }
 
     @Test
@@ -55,7 +61,7 @@ class JwtAuthServiceTest {
                 false
         );
         repository.store(pendingUser);
-        JwtAuthService authService = authService(repository, new InMemoryAccountVerificationRepository());
+        JwtAuthService authService = authService(repository, new InMemoryAccountVerificationRepository(), new RecordingVerificationEmailSender());
 
         assertThrows(
                 AccountPendingVerificationException.class,
@@ -81,7 +87,7 @@ class JwtAuthServiceTest {
                 now.plus(AccountVerificationService.TOKEN_LIFETIME),
                 now.plus(AccountVerificationService.RESEND_COOLDOWN)
         ));
-        JwtAuthService authService = authService(repository, verificationRepository);
+        JwtAuthService authService = authService(repository, verificationRepository, new RecordingVerificationEmailSender());
 
         AccountLifecycleResult verification = authService.verify("pending@example.com", "verification-token");
         LoginResult loginResult = authService.login("pending@example.com", "password123");
@@ -108,6 +114,7 @@ class JwtAuthServiceTest {
                 tokenService,
                 new UserService(repository, passwordEncoder),
                 accountVerificationService(verificationRepository),
+                new RecordingVerificationEmailSender(),
                 passwordEncoder
         );
 
@@ -129,7 +136,7 @@ class JwtAuthServiceTest {
                 true
         );
         repository.store(verifiedUser);
-        JwtAuthService authService = authService(repository, verificationRepository);
+        JwtAuthService authService = authService(repository, verificationRepository, new RecordingVerificationEmailSender());
 
         AccountLifecycleResult result = authService.verify("verified@example.com", "any-token");
 
@@ -155,7 +162,7 @@ class JwtAuthServiceTest {
                 now.minusSeconds(1),
                 now.minusSeconds(1)
         ));
-        JwtAuthService authService = authService(repository, verificationRepository);
+        JwtAuthService authService = authService(repository, verificationRepository, new RecordingVerificationEmailSender());
 
         assertThrows(
                 ExpiredAccountVerificationTokenException.class,
@@ -167,6 +174,7 @@ class JwtAuthServiceTest {
     void signupForExistingPendingUserKeepsPendingStateAndReusesAccount() {
         InMemoryUserRepository repository = new InMemoryUserRepository();
         InMemoryAccountVerificationRepository verificationRepository = new InMemoryAccountVerificationRepository();
+        RecordingVerificationEmailSender emailSender = new RecordingVerificationEmailSender();
         User pendingUser = User.existing(
                 UUID.randomUUID(),
                 "Pending",
@@ -181,22 +189,71 @@ class JwtAuthServiceTest {
                 now.plus(AccountVerificationService.TOKEN_LIFETIME),
                 now.plus(AccountVerificationService.RESEND_COOLDOWN)
         ));
-        JwtAuthService authService = authService(repository, verificationRepository);
+        JwtAuthService authService = authService(repository, verificationRepository, emailSender);
 
         AccountLifecycleResult result = authService.signup("pending@example.com", "password123");
 
         assertEquals(AccountLifecycleState.PENDING_VERIFICATION, result.state());
         assertEquals(1, repository.count());
+        assertEquals(null, emailSender.lastCommand);
+    }
+
+    @Test
+    void signupForExistingPendingUserAfterCooldownResendsVerificationEmail() {
+        InMemoryUserRepository repository = new InMemoryUserRepository();
+        InMemoryAccountVerificationRepository verificationRepository = new InMemoryAccountVerificationRepository();
+        RecordingVerificationEmailSender emailSender = new RecordingVerificationEmailSender();
+        User pendingUser = User.existing(
+                UUID.randomUUID(),
+                "Pending",
+                "pending@example.com",
+                passwordEncoder.encode("password123"),
+                false
+        );
+        repository.store(pendingUser);
+        verificationRepository.save(AccountVerification.issue(
+                pendingUser.getId(),
+                "existing-token",
+                now.plus(AccountVerificationService.TOKEN_LIFETIME),
+                now.minusSeconds(1)
+        ));
+        JwtAuthService authService = authService(repository, verificationRepository, emailSender);
+
+        AccountLifecycleResult result = authService.signup("pending@example.com", "password123");
+
+        assertEquals(AccountLifecycleState.PENDING_VERIFICATION, result.state());
+        assertEquals("pending@example.com", emailSender.lastCommand.recipientEmail());
+        assertEquals(pendingUser.getId(), emailSender.lastCommand.userId());
+    }
+
+    @Test
+    void signupPropagatesControlledEmailDeliveryFailures() {
+        InMemoryUserRepository repository = new InMemoryUserRepository();
+        InMemoryAccountVerificationRepository verificationRepository = new InMemoryAccountVerificationRepository();
+        JwtAuthService authService = authService(
+                repository,
+                verificationRepository,
+                command -> {
+                    throw new EmailDeliveryFailedException("Email delivery is temporarily unavailable", true);
+                }
+        );
+
+        assertThrows(
+                EmailDeliveryFailedException.class,
+                () -> authService.signup("new.user@example.com", "password123")
+        );
     }
 
     private JwtAuthService authService(
             InMemoryUserRepository repository,
-            InMemoryAccountVerificationRepository verificationRepository
+            InMemoryAccountVerificationRepository verificationRepository,
+            VerificationEmailSender verificationEmailSender
     ) {
         return new JwtAuthService(
                 new StubTokenService(UUID.randomUUID()),
                 new UserService(repository, passwordEncoder),
                 accountVerificationService(verificationRepository),
+                verificationEmailSender,
                 passwordEncoder
         );
     }
@@ -347,6 +404,15 @@ class JwtAuthServiceTest {
         public AccountVerification save(AccountVerification accountVerification) {
             verificationsByUserId.put(accountVerification.getUserId(), accountVerification);
             return accountVerification;
+        }
+    }
+
+    private static final class RecordingVerificationEmailSender implements VerificationEmailSender {
+        private VerificationEmailCommand lastCommand;
+
+        @Override
+        public void sendVerificationEmail(VerificationEmailCommand command) {
+            this.lastCommand = command;
         }
     }
 }

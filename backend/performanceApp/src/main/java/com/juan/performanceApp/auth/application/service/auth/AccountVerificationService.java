@@ -37,18 +37,18 @@ public class AccountVerificationService {
         this.clock = clock;
     }
 
-    public AccountVerification issueForNewUser(UUID userId) {
-        return saveIssuedVerification(userId);
+    public IssuedAccountVerification issueForNewUser(UUID userId) {
+        return issueVerification(userId);
     }
 
-    public AccountVerification ensureVerificationForPendingUser(UUID userId) {
+    public IssuedAccountVerification ensureVerificationForPendingUser(UUID userId) {
         AccountVerification existingVerification = accountVerificationRepository.findByUserId(userId);
 
         if (existingVerification == null || existingVerification.canBeReissuedAt(now())) {
-            return saveIssuedVerification(userId);
+            return issueVerification(userId);
         }
 
-        return existingVerification;
+        return IssuedAccountVerification.existing(existingVerification);
     }
 
     public AccountVerification consume(UUID userId, String rawToken) {
@@ -69,14 +69,17 @@ public class AccountVerificationService {
         return accountVerificationRepository.save(verification.consume(now()));
     }
 
-    private AccountVerification saveIssuedVerification(UUID userId) {
+    private IssuedAccountVerification issueVerification(UUID userId) {
         Instant now = now();
-        return accountVerificationRepository.save(AccountVerification.issue(
+        String rawToken = verificationTokenGenerator.generate();
+        AccountVerification verification = accountVerificationRepository.save(AccountVerification.issue(
                 userId,
-                verificationTokenGenerator.generate(),
+                rawToken,
                 now.plus(TOKEN_LIFETIME),
                 now.plus(RESEND_COOLDOWN)
         ));
+
+        return IssuedAccountVerification.issued(verification, rawToken);
     }
 
     private Instant now() {

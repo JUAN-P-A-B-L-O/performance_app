@@ -1,6 +1,8 @@
 package com.juan.performanceApp.auth.application.service.auth;
 
 import com.juan.performanceApp.auth.application.service.token.TokenService;
+import com.juan.performanceApp.notification.application.service.VerificationEmailCommand;
+import com.juan.performanceApp.notification.application.service.VerificationEmailSender;
 import com.juan.performanceApp.user.application.service.UserService;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import com.juan.performanceApp.user.domain.model.User;
@@ -15,17 +17,20 @@ public class JwtAuthService implements AuthService {
     final private TokenService tokenService;
     final private UserService userService;
     final private AccountVerificationService accountVerificationService;
+    final private VerificationEmailSender verificationEmailSender;
     final private PasswordEncoder passwordEncoder;
 
     public JwtAuthService(
             TokenService tokenService,
             UserService userService,
             AccountVerificationService accountVerificationService,
+            VerificationEmailSender verificationEmailSender,
             PasswordEncoder passwordEncoder
     ){
         this.tokenService = tokenService;
         this.userService = userService;
         this.accountVerificationService = accountVerificationService;
+        this.verificationEmailSender = verificationEmailSender;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -52,7 +57,8 @@ public class JwtAuthService implements AuthService {
                 throw new EmailAlreadyInUseException();
             }
 
-            accountVerificationService.ensureVerificationForPendingUser(existingUser.getId());
+            IssuedAccountVerification verification = accountVerificationService.ensureVerificationForPendingUser(existingUser.getId());
+            dispatchVerificationEmail(existingUser, verification);
             return new AccountLifecycleResult(existingUser.getEmail(), AccountLifecycleState.PENDING_VERIFICATION);
         }
 
@@ -63,7 +69,8 @@ public class JwtAuthService implements AuthService {
                         password
                 )
         );
-        accountVerificationService.issueForNewUser(createdUser.getId());
+        IssuedAccountVerification verification = accountVerificationService.issueForNewUser(createdUser.getId());
+        dispatchVerificationEmail(createdUser, verification);
 
         return new AccountLifecycleResult(createdUser.getEmail(), AccountLifecycleState.PENDING_VERIFICATION);
     }
@@ -134,5 +141,19 @@ public class JwtAuthService implements AuthService {
         if (!user.isVerified()) {
             throw new AccountPendingVerificationException();
         }
+    }
+
+    private void dispatchVerificationEmail(User user, IssuedAccountVerification verification) {
+        if (!verification.deliveryRequired()) {
+            return;
+        }
+
+        verificationEmailSender.sendVerificationEmail(new VerificationEmailCommand(
+                user.getId(),
+                user.getEmail(),
+                verification.rawToken(),
+                verification.verification().getExpiresAt(),
+                verification.verification().getResendAvailableAt()
+        ));
     }
 }
