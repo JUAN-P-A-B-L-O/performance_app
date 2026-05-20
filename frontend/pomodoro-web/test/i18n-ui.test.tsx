@@ -69,6 +69,35 @@ function AuthMigrationMessageProbe() {
   );
 }
 
+function TimerRecommendationProbe() {
+  const { t } = useI18n();
+
+  return (
+    <div>
+      <span>
+        {t("pomodoro.timer.recommendation.short", {
+          completed: 1,
+          interval: 4,
+          mode: t("pomodoro.timer.short"),
+        })}
+      </span>
+      <span>
+        {t("pomodoro.timer.recommendation.long", {
+          completed: 4,
+          interval: 4,
+          mode: t("pomodoro.timer.long"),
+        })}
+      </span>
+      <span>
+        {t("pomodoro.timer.recommendation.override", {
+          currentMode: t("pomodoro.timer.pomodoro"),
+          suggestedMode: t("pomodoro.timer.short"),
+        })}
+      </span>
+    </div>
+  );
+}
+
 afterEach(() => {
   if (originalWindow === undefined) {
     Reflect.deleteProperty(globalThis, "window");
@@ -174,6 +203,26 @@ describe("i18n UI wiring", () => {
     );
     expect(markup).toContain(
       "Foi possível importar parte dos seus dados: 2 grupos de pomodoro, 5 sessões de pomodoro e 1 registros da academia. 3 conflitos foram ignorados e 1 etapas ainda precisam de atenção.",
+    );
+  });
+
+  it("localizes timer break recommendation messages with interpolated mode labels", () => {
+    mockWindow({ browserLanguage: "pt-BR" });
+
+    const markup = renderToStaticMarkup(
+      <I18nProvider>
+        <TimerRecommendationProbe />
+      </I18nProvider>,
+    );
+
+    expect(markup).toContain(
+      "Próxima etapa: Pausa curta. Você concluiu 1 sessão de foco, então o ciclo segue com uma recuperação curta antes do próximo bloco.",
+    );
+    expect(markup).toContain(
+      "Próxima etapa: Pausa longa. Você concluiu 4 sessões de foco, então a cadência de 4 sessões prepara uma recuperação mais longa.",
+    );
+    expect(markup).toContain(
+      "Override manual ativo: Pomodoro selecionado. A recomendação do ciclo para esta etapa continua sendo Pausa curta.",
     );
   });
 });
