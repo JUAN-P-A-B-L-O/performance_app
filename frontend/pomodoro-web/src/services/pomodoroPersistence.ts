@@ -46,11 +46,20 @@ export type ActivePomodoroSession = {
   startedAt: string;
   plannedMinutes: number;
   mode: PomodoroPersistenceMode;
+  state?: "running" | "paused";
+  accumulatedElapsedSeconds?: number;
 };
 
 export type RecoveredPomodoroSession =
   | {
       state: "running";
+      activeSession: ActivePomodoroSession;
+      session: PomodoroSession;
+      elapsedSeconds: number;
+      remainingSeconds: number;
+    }
+  | {
+      state: "paused";
       activeSession: ActivePomodoroSession;
       session: PomodoroSession;
       elapsedSeconds: number;
@@ -197,6 +206,8 @@ export async function startPomodoroSession(
     startedAt: session.startedAt,
     plannedMinutes: body.minutes,
     mode,
+    state: "running",
+    accumulatedElapsedSeconds: 0,
   });
 
   return session;
@@ -204,11 +215,38 @@ export async function startPomodoroSession(
 
 export async function finishPomodoroSession(
   sessionId: string,
-  mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
+  mode: PomodoroPersistenceMode = getPomodoroPersistenceMode(),
+  expectedElapsedSeconds?: number
 ): Promise<PomodoroSession> {
   if (mode === "authenticated") {
-    const session = await finishPomodoroApi(sessionId);
+    let session = await finishPomodoroApi(sessionId);
     clearActivePomodoroSession(sessionId);
+
+    const normalizedExpectedElapsedSeconds = normalizeElapsedSeconds(
+      expectedElapsedSeconds
+    );
+
+    if (
+      normalizedExpectedElapsedSeconds != null &&
+      session.finishedAt != null &&
+      session.elapsedSeconds !== normalizedExpectedElapsedSeconds
+    ) {
+      try {
+        session = await updatePomodoroSessionApi(sessionId, {
+          elapsedSeconds: normalizedExpectedElapsedSeconds,
+        });
+      } catch {
+        session = {
+          ...session,
+          elapsedSeconds: normalizedExpectedElapsedSeconds,
+          status: getSessionStatus(
+            session.type,
+            normalizedExpectedElapsedSeconds
+          ),
+        };
+      }
+    }
+
     return session;
   }
 
@@ -220,11 +258,16 @@ export async function finishPomodoroSession(
   }
 
   const finishedAt = session.finishedAt ?? new Date().toISOString();
+  const normalizedExpectedElapsedSeconds = normalizeElapsedSeconds(
+    expectedElapsedSeconds
+  );
 
   const finishedSession: PomodoroSession = {
     ...session,
     finishedAt,
-    elapsedSeconds: calculateElapsedSeconds(session.startedAt, finishedAt),
+    elapsedSeconds:
+      normalizedExpectedElapsedSeconds
+      ?? calculateElapsedSeconds(session.startedAt, finishedAt),
   };
   finishedSession.status = getSessionStatus(
     finishedSession.type,
@@ -286,16 +329,27 @@ export async function getRecoveredPomodoroSession(): Promise<RecoveredPomodoroSe
     };
   }
 
-  const elapsedSeconds = calculateElapsedSeconds(
-    activeSession.startedAt,
-    new Date().toISOString()
-  );
+  const elapsedSeconds = getElapsedSecondsForActiveSession(activeSession);
   const plannedDurationSeconds = Math.max(0, activeSession.plannedMinutes) * 60;
+  const remainingSeconds = Math.max(0, plannedDurationSeconds - elapsedSeconds);
+
+  if (activeSession.state === "paused") {
+    persistActivePomodoroSession(activeSession);
+
+    return {
+      state: "paused",
+      activeSession,
+      session,
+      elapsedSeconds,
+      remainingSeconds,
+    };
+  }
 
   if (elapsedSeconds >= plannedDurationSeconds) {
     const finishedSession = await finishPomodoroSession(
       activeSession.sessionId,
-      activeSession.mode
+      activeSession.mode,
+      plannedDurationSeconds
     );
 
     return {
@@ -313,8 +367,12 @@ export async function getRecoveredPomodoroSession(): Promise<RecoveredPomodoroSe
     activeSession,
     session,
     elapsedSeconds,
-    remainingSeconds: plannedDurationSeconds - elapsedSeconds,
+    remainingSeconds,
   };
+}
+
+export function updateActivePomodoroSession(session: ActivePomodoroSession) {
+  persistActivePomodoroSession(session);
 }
 
 export async function getCompletedPomodorosTodayCount(
@@ -457,6 +515,29 @@ function calculateElapsedSeconds(startedAt: string, finishedAt: string) {
   );
 }
 
+function normalizeElapsedSeconds(value?: number) {
+  if (value == null || !Number.isFinite(value)) {
+    return null;
+  }
+
+  return Math.max(0, Math.round(value));
+}
+
+function getElapsedSecondsForActiveSession(session: ActivePomodoroSession) {
+  const accumulatedElapsedSeconds = normalizeElapsedSeconds(
+    session.accumulatedElapsedSeconds
+  ) ?? 0;
+
+  if (session.state === "paused") {
+    return accumulatedElapsedSeconds;
+  }
+
+  return accumulatedElapsedSeconds + calculateElapsedSeconds(
+    session.startedAt,
+    new Date().toISOString()
+  );
+}
+
 function getSessionStatus(
   type: PomodoroType,
   elapsedSeconds: number
@@ -497,8 +578,20 @@ function persistActivePomodoroSession(session: ActivePomodoroSession) {
   writeValue(ACTIVE_SESSION_KEY, session);
 }
 
-function readActivePomodoroSession() {
-  return readValue<ActivePomodoroSession>(ACTIVE_SESSION_KEY);
+function readActivePomodoroSession(): ActivePomodoroSession | null {
+  const session = readValue<ActivePomodoroSession>(ACTIVE_SESSION_KEY);
+
+  if (session == null) {
+    return null;
+  }
+
+  return {
+    ...session,
+    state: session.state === "paused" ? "paused" as const : "running" as const,
+    accumulatedElapsedSeconds: normalizeElapsedSeconds(
+      session.accumulatedElapsedSeconds
+    ) ?? 0,
+  };
 }
 
 function clearActivePomodoroSession(sessionId?: string) {

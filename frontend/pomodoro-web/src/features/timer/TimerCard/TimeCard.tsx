@@ -6,7 +6,6 @@ import {
   MODE_MINUTES,
   MODE_TO_TYPE,
   formatMMSS,
-  resolvePersistenceOutcome,
 } from "../../../domain/pomodoro/timer/timerMachine";
 import type { BreakRecommendation, Mode } from "../../../domain/pomodoro/timer/timerMachine";
 import type { PomodoroSessionStatus, PomodoroType } from "@/domain/pomodoro/pomodoroTypes";
@@ -15,6 +14,8 @@ import {
   getPomodoroPersistenceMode,
   getRecoveredPomodoroSession,
   startPomodoroSession,
+  updateActivePomodoroSession,
+  type ActivePomodoroSession,
   type PomodoroPersistenceMode,
 } from "@/services/pomodoroPersistence";
 
@@ -23,6 +24,18 @@ type Props = {
   completedTodayCount: number;
   dailyTarget: number;
   onPomodoroCompleted?: () => void;
+};
+
+type TimerActiveSession = {
+  id: string;
+  groupId: string;
+  mode: PomodoroPersistenceMode;
+  type: PomodoroType;
+  startedAt: string;
+  plannedMinutes: number;
+  state: "running" | "paused";
+  accumulatedElapsedSeconds: number;
+  token: number;
 };
 
 export function TimerCard({
@@ -34,6 +47,7 @@ export function TimerCard({
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>("pomodoro");
   const [running, setRunning] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(MODE_MINUTES.pomodoro * 60);
   const [completionNotice, setCompletionNotice] = useState<{
     sessionId: string;
@@ -42,7 +56,7 @@ export function TimerCard({
   const [saveState, setSaveState] = useState<"idle" | "saving-completed" | "saving-partial">("idle");
   const [isRecoveringSession, setIsRecoveringSession] = useState(true);
   const [recoveryNotice, setRecoveryNotice] = useState<{
-    status: "running" | "completed" | "partial";
+    status: "running" | "paused" | "completed" | "partial";
     elapsedSeconds?: number;
     remainingSeconds?: number;
   } | null>(null);
@@ -51,14 +65,7 @@ export function TimerCard({
   const [completedPomodorosCount, setCompletedPomodorosCount] = useState(0);
   const [breakRecommendation, setBreakRecommendation] = useState<BreakRecommendation | null>(null);
   const [isRecommendationOverridden, setIsRecommendationOverridden] = useState(false);
-  const activeSessionRef = useRef<{
-    id: string;
-    mode: PomodoroPersistenceMode;
-    type: PomodoroType;
-    startedAt: string;
-    plannedMinutes: number;
-    token: number;
-  } | null>(null);
+  const activeSessionRef = useRef<TimerActiveSession | null>(null);
   const runningRef = useRef(running);
   const modeRef = useRef(mode);
   const pendingModeRef = useRef<Mode | null>(null);
@@ -143,14 +150,12 @@ export function TimerCard({
       return;
     }
 
-    const remainingSeconds = getRemainingSeconds(
-      activeSession.startedAt,
-      activeSession.plannedMinutes
-    );
+    const remainingSeconds = getRemainingSecondsForActiveSession(activeSession);
 
     if (remainingSeconds <= 0) {
       setSecondsLeft(0);
       setRunning(false);
+      setIsPaused(false);
       void persistActiveSession("completed");
       return;
     }
@@ -172,22 +177,24 @@ export function TimerCard({
         if (recoveredSession.state === "running") {
           const recoveredMode = getModeFromType(recoveredSession.activeSession.type);
           const recoveryToken = ++startTokenRef.current;
-          const remainingSeconds = getRemainingSeconds(
-            recoveredSession.activeSession.startedAt,
-            recoveredSession.activeSession.plannedMinutes
-          );
+          const remainingSeconds = recoveredSession.remainingSeconds;
 
           activeSessionRef.current = {
             id: recoveredSession.activeSession.sessionId,
+            groupId: recoveredSession.activeSession.groupId,
             mode: recoveredSession.activeSession.mode,
             type: recoveredSession.activeSession.type,
             startedAt: recoveredSession.activeSession.startedAt,
             plannedMinutes: recoveredSession.activeSession.plannedMinutes,
+            state: recoveredSession.activeSession.state ?? "running",
+            accumulatedElapsedSeconds:
+              recoveredSession.activeSession.accumulatedElapsedSeconds ?? 0,
             token: recoveryToken,
           };
           setMode(recoveredMode);
           setSecondsLeft(remainingSeconds);
           setRunning(true);
+          setIsPaused(false);
           setLastSavedStatus(null);
           setLastSavedElapsedSeconds(null);
           setCompletionNotice(null);
@@ -199,8 +206,40 @@ export function TimerCard({
           return;
         }
 
+        if (recoveredSession.state === "paused") {
+          const recoveredMode = getModeFromType(recoveredSession.activeSession.type);
+          const recoveryToken = ++startTokenRef.current;
+
+          activeSessionRef.current = {
+            id: recoveredSession.activeSession.sessionId,
+            groupId: recoveredSession.activeSession.groupId,
+            mode: recoveredSession.activeSession.mode,
+            type: recoveredSession.activeSession.type,
+            startedAt: recoveredSession.activeSession.startedAt,
+            plannedMinutes: recoveredSession.activeSession.plannedMinutes,
+            state: "paused",
+            accumulatedElapsedSeconds:
+              recoveredSession.activeSession.accumulatedElapsedSeconds ?? recoveredSession.elapsedSeconds,
+            token: recoveryToken,
+          };
+          setMode(recoveredMode);
+          setSecondsLeft(recoveredSession.remainingSeconds);
+          setRunning(false);
+          setIsPaused(true);
+          setLastSavedStatus(null);
+          setLastSavedElapsedSeconds(null);
+          setCompletionNotice(null);
+          setRecoveryNotice({
+            status: "paused",
+            elapsedSeconds: recoveredSession.elapsedSeconds,
+            remainingSeconds: recoveredSession.remainingSeconds,
+          });
+          return;
+        }
+
         activeSessionRef.current = null;
         setRunning(false);
+        setIsPaused(false);
         setLastSavedStatus(null);
         setLastSavedElapsedSeconds(null);
         setCompletionNotice(null);
@@ -222,6 +261,7 @@ export function TimerCard({
       } catch {
         if (!cancelled) {
           activeSessionRef.current = null;
+          setIsPaused(false);
         }
       } finally {
         if (!cancelled) {
@@ -269,6 +309,22 @@ export function TimerCard({
     }
 
     if (!running) {
+      const activeSession = activeSessionRef.current;
+
+      if (activeSession?.state === "paused") {
+        const resumedSession = resumeActiveSession(activeSession);
+
+        activeSessionRef.current = resumedSession;
+        setSecondsLeft(getRemainingSecondsForActiveSession(resumedSession));
+        setRunning(true);
+        setIsPaused(false);
+        setRecoveryNotice(null);
+        setLastSavedStatus(null);
+        setLastSavedElapsedSeconds(null);
+        setCompletionNotice(null);
+        return;
+      }
+
       if (!groupId) {
         alert(t("pomodoro.timer.alert.selectGroup"));
         return;
@@ -278,6 +334,7 @@ export function TimerCard({
         setSecondsLeft(MODE_MINUTES[mode] * 60);
       }
       setRunning(true);
+      setIsPaused(false);
       setRecoveryNotice(null);
       setLastSavedStatus(null);
       setLastSavedElapsedSeconds(null);
@@ -300,13 +357,16 @@ export function TimerCard({
 
         activeSessionRef.current = {
           id: session.id,
+          groupId: session.groupId,
           mode: persistenceMode,
           type: sessionType,
           startedAt: session.startedAt,
           plannedMinutes: MODE_MINUTES[mode],
+          state: "running",
+          accumulatedElapsedSeconds: 0,
           token: startToken,
         };
-        setSecondsLeft(getRemainingSeconds(session.startedAt, MODE_MINUTES[mode]));
+        setSecondsLeft(getRemainingSecondsForActiveSession(activeSessionRef.current));
 
         if (breakRecommendation != null) {
           setBreakRecommendation(null);
@@ -336,9 +396,24 @@ export function TimerCard({
       return;
     }
 
+    const activeSession = activeSessionRef.current;
+
+    if (activeSession == null) {
+      setRunning(false);
+      return;
+    }
+
+    const pausedSession = pauseActiveSession(activeSession);
+
+    activeSessionRef.current = pausedSession;
     setRunning(false);
-    stopAfterStartRef.current = true;
-    void persistActiveSession("partial");
+    setIsPaused(true);
+    setSecondsLeft(getRemainingSecondsForActiveSession(pausedSession));
+    setRecoveryNotice({
+      status: "paused",
+      elapsedSeconds: pausedSession.accumulatedElapsedSeconds,
+      remainingSeconds: getRemainingSecondsForActiveSession(pausedSession),
+    });
   }
 
   function selectMode(nextMode: Mode) {
@@ -358,16 +433,23 @@ export function TimerCard({
     if (running) {
       pendingModeRef.current = nextMode;
       setRunning(false);
-      stopAfterStartRef.current = true;
       void persistActiveSession("partial");
       return;
     }
+
+    if (activeSessionRef.current != null) {
+      pendingModeRef.current = nextMode;
+      void persistActiveSession("partial");
+      return;
+    }
+
     applyMode(nextMode);
   }
 
   function applyMode(nextMode: Mode) {
     setMode(nextMode);
     setSecondsLeft(MODE_MINUTES[nextMode] * 60);
+    setIsPaused(false);
     setCompletionNotice(null);
     setRecoveryNotice(null);
   }
@@ -386,6 +468,7 @@ export function TimerCard({
         applyMode(nextMode);
       } else if (outcome === "partial") {
         setSecondsLeft(MODE_MINUTES[mode] * 60);
+        setIsPaused(false);
       }
       return;
     }
@@ -394,14 +477,20 @@ export function TimerCard({
       return;
     }
 
-    const resolvedOutcome = resolvePersistenceOutcome(
-      outcome,
-      activeSession.startedAt,
-      activeSession.plannedMinutes,
-    );
+    const elapsedSeconds = getElapsedSecondsForActiveSession(activeSession);
+    const plannedDurationSeconds = activeSession.plannedMinutes * 60;
+    const resolvedOutcome =
+      outcome === "completed" || elapsedSeconds >= plannedDurationSeconds
+        ? "completed"
+        : "partial";
+    const persistedElapsedSeconds =
+      resolvedOutcome === "completed"
+        ? plannedDurationSeconds
+        : elapsedSeconds;
 
     activeSessionRef.current = null;
     persistingSessionIdRef.current = activeSession.id;
+    setIsPaused(false);
     setLastSavedStatus(null);
     setLastSavedElapsedSeconds(null);
     updateSaveState(
@@ -413,7 +502,8 @@ export function TimerCard({
     try {
       const savedSession = await finishPomodoroSession(
         activeSession.id,
-        activeSession.mode
+        activeSession.mode,
+        persistedElapsedSeconds
       );
 
       setLastSavedStatus(savedSession.status ?? null);
@@ -454,6 +544,7 @@ export function TimerCard({
           applyMode(autoPreparedBreakMode);
         } else if (resolvedOutcome === "partial") {
           setSecondsLeft(MODE_MINUTES[modeRef.current] * 60);
+          setIsPaused(false);
         }
       }
     }
@@ -511,7 +602,9 @@ export function TimerCard({
           ? t("pomodoro.timer.saving.cta")
           : running
             ? t("pomodoro.timer.pause")
-            : t("pomodoro.timer.start")}
+            : isPaused
+              ? t("pomodoro.timer.resume")
+              : t("pomodoro.timer.start")}
       </button>
 
       <div className={styles.hint}>
@@ -551,6 +644,10 @@ export function TimerCard({
             ? t("pomodoro.timer.recovery.resumed", {
                 time: formatMMSS(recoveryNotice.remainingSeconds ?? 0),
               })
+            : recoveryNotice.status === "paused"
+              ? t("pomodoro.timer.recovery.paused", {
+                  time: formatMMSS(recoveryNotice.remainingSeconds ?? 0),
+                })
             : recoveryNotice.status === "partial"
               ? t("pomodoro.timer.recovery.partial", {
                   time: formatMMSS(recoveryNotice.elapsedSeconds ?? 0),
@@ -605,21 +702,83 @@ function getModeFromType(type: PomodoroType): Mode {
   }
 }
 
-function getRemainingSeconds(
-  startedAt: string,
-  plannedMinutes: number,
+function pauseActiveSession(
+  session: TimerActiveSession
+): TimerActiveSession {
+  const accumulatedElapsedSeconds = getElapsedSecondsForActiveSession(session);
+  const pausedSession = {
+    ...session,
+    state: "paused" as const,
+    accumulatedElapsedSeconds,
+  };
+
+  updateActivePomodoroSession({
+    ...toStoredActiveSession(pausedSession),
+  });
+
+  return pausedSession;
+}
+
+function resumeActiveSession(
+  session: TimerActiveSession
+): TimerActiveSession {
+  const resumedSession = {
+    ...session,
+    startedAt: new Date().toISOString(),
+    state: "running" as const,
+  };
+
+  updateActivePomodoroSession({
+    ...toStoredActiveSession(resumedSession),
+  });
+
+  return resumedSession;
+}
+
+function getElapsedSecondsForActiveSession(
+  session: TimerActiveSession,
   now = Date.now()
 ) {
-  const startedAtTime = Date.parse(startedAt);
+  const accumulatedElapsedSeconds = Math.max(
+    0,
+    session.accumulatedElapsedSeconds ?? 0
+  );
 
-  if (Number.isNaN(startedAtTime)) {
-    return Math.max(0, plannedMinutes) * 60;
+  if (session.state === "paused") {
+    return accumulatedElapsedSeconds;
   }
 
-  const plannedDurationSeconds = Math.max(0, plannedMinutes) * 60;
-  const elapsedSeconds = Math.max(0, Math.floor((now - startedAtTime) / 1000));
+  const startedAtTime = Date.parse(session.startedAt);
 
-  return Math.max(0, plannedDurationSeconds - elapsedSeconds);
+  if (Number.isNaN(startedAtTime)) {
+    return accumulatedElapsedSeconds;
+  }
+
+  return accumulatedElapsedSeconds + Math.max(
+    0,
+    Math.floor((now - startedAtTime) / 1000)
+  );
+}
+
+function getRemainingSecondsForActiveSession(
+  session: TimerActiveSession,
+  now = Date.now()
+) {
+  const plannedDurationSeconds = Math.max(0, session.plannedMinutes) * 60;
+  return Math.max(0, plannedDurationSeconds - getElapsedSecondsForActiveSession(session, now));
+}
+
+function toStoredActiveSession(session: TimerActiveSession): ActivePomodoroSession {
+  return {
+    sessionId: session.id,
+    groupId: session.groupId,
+    type: session.type,
+    startedAt: session.startedAt,
+    plannedMinutes: session.plannedMinutes,
+    mode: session.mode,
+    state: session.state,
+    accumulatedElapsedSeconds: session.accumulatedElapsedSeconds,
+  };
 }
 
 function getSessionLabel(
