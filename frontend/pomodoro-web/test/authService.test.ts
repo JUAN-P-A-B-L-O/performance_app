@@ -5,6 +5,7 @@ const authStorageMocks = vi.hoisted(() => ({
   getAuth: vi.fn(),
   getPendingVerification: vi.fn(),
   setAuth: vi.fn(),
+  setAuthRecoveryState: vi.fn(),
   setPendingVerification: vi.fn(),
 }));
 
@@ -51,6 +52,7 @@ describe("authService session recovery", () => {
     authStorageMocks.getAuth.mockReset();
     authStorageMocks.getPendingVerification.mockReset();
     authStorageMocks.setAuth.mockReset();
+    authStorageMocks.setAuthRecoveryState.mockReset();
     authStorageMocks.setPendingVerification.mockReset();
     axiosMocks.instance.get.mockReset();
     axiosMocks.instance.post.mockReset();
@@ -82,6 +84,11 @@ describe("authService session recovery", () => {
       email: "pending@example.com",
       state: "PENDING_VERIFICATION",
     });
+    expect(authStorageMocks.setAuthRecoveryState).toHaveBeenCalledWith({
+      reason: "PENDING_VERIFICATION",
+      errorCode: "ACCOUNT_PENDING_VERIFICATION",
+      email: "pending@example.com",
+    });
     expect(result).toEqual({
       status: "pending-verification",
       pendingVerification: {
@@ -105,12 +112,17 @@ describe("authService session recovery", () => {
     };
     authStorageMocks.getAuth.mockReturnValue(auth);
     authStorageMocks.getPendingVerification.mockReturnValue(null);
-    axiosMocks.instance.post.mockRejectedValue(axiosError(401, "INVALID_CREDENTIALS"));
+    axiosMocks.instance.post.mockRejectedValue(axiosError(401, "REFRESH_TOKEN_INVALID"));
 
     const { refreshAuthSession } = await importAuthService();
     const result = await refreshAuthSession();
 
     expect(authStorageMocks.clearAuth).toHaveBeenCalledTimes(1);
+    expect(authStorageMocks.setAuthRecoveryState).toHaveBeenCalledWith({
+      reason: "SESSION_EXPIRED",
+      errorCode: "REFRESH_TOKEN_INVALID",
+      email: "stale@example.com",
+    });
     expect(authStorageMocks.setPendingVerification).not.toHaveBeenCalled();
     expect(result).toBeNull();
   });
@@ -145,7 +157,7 @@ describe("authService session recovery", () => {
     const { AuthServiceError, login } = await importAuthService();
 
     await expect(login("User@Example.com", "secret123")).rejects.toEqual(
-      new AuthServiceError("RATE_LIMITED", "Too many signup attempts. Please try again later.")
+      new AuthServiceError("RATE_LIMITED", "Too many sign-in attempts. Please try again later.")
     );
     expect(axiosMocks.instance.post).toHaveBeenCalledWith("/auth", {
       email: "user@example.com",

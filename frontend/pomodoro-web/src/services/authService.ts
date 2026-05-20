@@ -1,17 +1,21 @@
 import axios from "axios";
 import {
   clearAuth,
+  setAuthRecoveryState,
   getAuth,
   getPendingVerification,
   setPendingVerification,
   setAuth,
+  type AuthRecoveryState,
   type AuthPayload,
   type AuthUser,
   type PendingVerificationPayload,
 } from "./authStorage";
 
 export type AuthErrorCode =
+  | "AUTHENTICATION_REQUIRED"
   | "INVALID_CREDENTIALS"
+  | "INVALID_TOKEN"
   | "REFRESH_TOKEN_INVALID"
   | "ACCOUNT_PENDING_VERIFICATION"
   | "EMAIL_ALREADY_IN_USE"
@@ -25,10 +29,12 @@ export type AuthErrorCode =
 
 export class AuthServiceError extends Error {
   code: AuthErrorCode;
+  retryAfterSeconds?: number;
 
-  constructor(code: AuthErrorCode, message: string) {
+  constructor(code: AuthErrorCode, message: string, options?: { retryAfterSeconds?: number }) {
     super(message);
     this.code = code;
+    this.retryAfterSeconds = options?.retryAfterSeconds;
   }
 }
 
@@ -175,7 +181,7 @@ async function getCurrentUserWithToken(token: string | null): Promise<AuthUser> 
     return data;
   } catch (error) {
     throw mapAuthError(error, {
-      401: { code: "INVALID_CREDENTIALS", message: "Authentication required." },
+      401: { code: "AUTHENTICATION_REQUIRED", message: "Authentication required." },
       403: {
         code: "ACCOUNT_PENDING_VERIFICATION",
         message: "Account verification is required before signing in.",
@@ -239,13 +245,25 @@ function mapAuthError(
 ) {
   if (axios.isAxiosError(error)) {
     const errorCode = readErrorCode(error.response?.data);
+    const retryAfterSeconds = readRetryAfterSeconds(error.response?.data);
+
+    if (errorCode === "AUTHENTICATION_REQUIRED") {
+      return new AuthServiceError("AUTHENTICATION_REQUIRED", "Authentication required.");
+    }
 
     if (errorCode === "INVALID_CREDENTIALS") {
       return new AuthServiceError("INVALID_CREDENTIALS", "Invalid credentials.");
     }
 
-    if (errorCode === "REFRESH_TOKEN_INVALID" || errorCode === "INVALID_TOKEN") {
-      return new AuthServiceError("REFRESH_TOKEN_INVALID", "Refresh token is invalid or expired.");
+    if (errorCode === "INVALID_TOKEN") {
+      return new AuthServiceError("INVALID_TOKEN", "Your session token is invalid or expired.");
+    }
+
+    if (errorCode === "REFRESH_TOKEN_INVALID") {
+      return new AuthServiceError(
+        "REFRESH_TOKEN_INVALID",
+        "Refresh token is invalid or expired."
+      );
     }
 
     if (errorCode === "ACCOUNT_PENDING_VERIFICATION") {
@@ -268,7 +286,11 @@ function mapAuthError(
       || errorCode === "VERIFICATION_RATE_LIMITED"
       || errorCode === "REFRESH_RATE_LIMITED"
     ) {
-      return new AuthServiceError("RATE_LIMITED", "Too many signup attempts. Please try again later.");
+      return new AuthServiceError(
+        "RATE_LIMITED",
+        mapRateLimitedMessage(errorCode),
+        { retryAfterSeconds }
+      );
     }
 
     if (errorCode === "VALIDATION_ERROR" || errorCode === "BAD_REQUEST") {
@@ -300,7 +322,7 @@ function mapAuthError(
     const mappedError = error.response?.status != null ? statusMap[error.response.status] : undefined;
 
     if (mappedError != null) {
-      return new AuthServiceError(mappedError.code, mappedError.message);
+      return new AuthServiceError(mappedError.code, mappedError.message, { retryAfterSeconds });
     }
   }
 
@@ -314,6 +336,28 @@ function readErrorCode(data: unknown) {
 
   const errorCode = (data as ErrorResponse).errorCode;
   return typeof errorCode === "string" ? errorCode : null;
+}
+
+function readRetryAfterSeconds(data: unknown) {
+  if (data == null || typeof data !== "object") {
+    return undefined;
+  }
+
+  const retryAfterSeconds = (data as ErrorResponse).retryAfterSeconds;
+  return typeof retryAfterSeconds === "number" ? retryAfterSeconds : undefined;
+}
+
+function mapRateLimitedMessage(errorCode: string) {
+  switch (errorCode) {
+    case "LOGIN_RATE_LIMITED":
+      return "Too many sign-in attempts. Please try again later.";
+    case "VERIFICATION_RATE_LIMITED":
+      return "Too many verification attempts. Please try again later.";
+    case "REFRESH_RATE_LIMITED":
+      return "Too many session refresh attempts. Please try again later.";
+    default:
+      return "Too many signup attempts. Please try again later.";
+  }
 }
 
 function readTokenSubject(token: string): string | null {
@@ -379,12 +423,15 @@ async function refreshAuthSessionInternal(): Promise<AuthPayload | null> {
 
 export function handleRejectedSessionError(
   error: unknown,
-  email: string
+  email: string,
+  options?: {
+    reason?: Extract<AuthRecoveryState["reason"], "LOGIN_REQUIRED" | "SESSION_EXPIRED">;
+  }
 ): Extract<AuthSessionResolution, { status: "pending-verification" | "unauthenticated" }> {
   const authError = error instanceof AuthServiceError
     ? error
     : mapAuthError(error, {
-      401: { code: "INVALID_CREDENTIALS", message: "Authentication required." },
+      401: { code: "AUTHENTICATION_REQUIRED", message: "Authentication required." },
       403: {
         code: "ACCOUNT_PENDING_VERIFICATION",
         message: "Account verification is required before signing in.",
@@ -399,11 +446,22 @@ export function handleRejectedSessionError(
       state: "PENDING_VERIFICATION",
     } satisfies PendingVerificationPayload;
     setPendingVerification(pendingVerification);
+    setAuthRecoveryState({
+      reason: "PENDING_VERIFICATION",
+      errorCode: authError.code,
+      email: pendingVerification.email,
+    });
     return {
       status: "pending-verification",
       pendingVerification,
     };
   }
+
+  setAuthRecoveryState({
+    reason: options?.reason ?? "SESSION_EXPIRED",
+    errorCode: authError.code,
+    email: normalizeEmail(email),
+  });
 
   return { status: "unauthenticated" };
 }

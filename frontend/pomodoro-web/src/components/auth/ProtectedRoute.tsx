@@ -7,14 +7,22 @@ type ProtectedRouteProps = {
 };
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { authStatus, isHydrating } = useAuth();
+  const { authRecovery, authStatus, isHydrating } = useAuth();
 
   if (isHydrating) {
     return null;
   }
 
   if (authStatus !== "authenticated") {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{
+          reason: authRecovery?.reason === "SESSION_EXPIRED" ? "session-expired" : "login-required",
+        }}
+      />
+    );
   }
 
   return <>{children}</>;

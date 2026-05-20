@@ -2,14 +2,17 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AuthContext } from "./AuthContext";
 import {
   AUTH_CHANGED_EVENT,
+  clearAuthRecoveryState,
   clearPendingVerification,
   clearAuth,
   getAuth,
+  getAuthRecoveryState,
   getPendingVerification,
   isTokenExpired,
   setPendingVerification,
   setAuth,
   type AuthPayload,
+  type AuthRecoveryState,
   type PendingVerificationPayload,
 } from "@/services/authStorage";
 import { migrateAnonymousDataToAccount } from "@/services/accountDataMigration";
@@ -21,6 +24,7 @@ type AuthProviderProps = {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [auth, setAuthState] = useState<AuthPayload | null>(() => getAuth());
+  const [authRecovery, setAuthRecovery] = useState<AuthRecoveryState | null>(() => getAuthRecoveryState());
   const [pendingVerification, setPendingVerificationState] = useState<PendingVerificationPayload | null>(
     () => getPendingVerification()
   );
@@ -29,8 +33,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     function syncAuth() {
       const nextAuth = getAuth();
+      const nextAuthRecovery = getAuthRecoveryState();
       const nextPendingVerification = getPendingVerification();
       setAuthState(nextAuth);
+      setAuthRecovery(nextAuthRecovery);
       setPendingVerificationState(nextPendingVerification);
       setIsHydrating(nextAuth != null);
     }
@@ -140,6 +146,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setPendingVerificationState(null);
   }
 
+  function handleClearAuthRecovery() {
+    clearAuthRecoveryState();
+    setAuthRecovery(null);
+  }
+
   function handleLogout() {
     clearAuth();
     setAuthState(null);
@@ -156,11 +167,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
           : pendingVerification != null
             ? "pending-verification"
             : "unauthenticated",
+        authRecovery,
         pendingVerification,
         isAuthenticated: Boolean(auth?.token),
         isHydrating,
         saveAuth: handleSaveAuth,
         savePendingVerification: handleSavePendingVerification,
+        clearAuthRecovery: handleClearAuthRecovery,
         clearPendingVerification: handleClearPendingVerification,
         logout: handleLogout,
       }}

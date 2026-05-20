@@ -67,17 +67,22 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<?> handle(InvalidCredentialsException ex) {
-        return errorResponse(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", ex.getMessage());
+        return authErrorResponse(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", ex.getMessage(), "RETRY_LOGIN");
     }
 
     @ExceptionHandler(InvalidRefreshTokenException.class)
     public ResponseEntity<?> handle(InvalidRefreshTokenException ex) {
-        return errorResponse(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_INVALID", ex.getMessage());
+        return authErrorResponse(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_INVALID", ex.getMessage(), "REAUTHENTICATE");
     }
 
     @ExceptionHandler(AccountPendingVerificationException.class)
     public ResponseEntity<?> handle(AccountPendingVerificationException ex) {
-        return errorResponse(HttpStatus.FORBIDDEN, "ACCOUNT_PENDING_VERIFICATION", ex.getMessage());
+        return authErrorResponse(
+                HttpStatus.FORBIDDEN,
+                "ACCOUNT_PENDING_VERIFICATION",
+                ex.getMessage(),
+                "VERIFY_ACCOUNT"
+        );
     }
 
     @ExceptionHandler(InvalidAccountVerificationTokenException.class)
@@ -128,11 +133,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
     public ResponseEntity<?> handle(AuthenticationCredentialsNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-                "timestamp", Instant.now().toString(),
-                "errorCode", "AUTHENTICATION_REQUIRED",
-                "message", ex.getMessage()
-        ));
+        return authErrorResponse(
+                HttpStatus.UNAUTHORIZED,
+                "AUTHENTICATION_REQUIRED",
+                ex.getMessage(),
+                "LOGIN"
+        );
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -177,6 +183,20 @@ public class GlobalExceptionHandler {
                 "timestamp", Instant.now().toString(),
                 "errorCode", errorCode,
                 "message", message
+        ));
+    }
+
+    private ResponseEntity<Map<String, Object>> authErrorResponse(
+            HttpStatus status,
+            String errorCode,
+            String message,
+            String action
+    ) {
+        return ResponseEntity.status(status).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "errorCode", errorCode,
+                "message", message,
+                "action", action
         ));
     }
 }

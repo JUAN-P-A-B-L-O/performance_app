@@ -131,7 +131,8 @@ describe("httpClient request interceptor", () => {
 
     expect(authServiceMocks.handleRejectedSessionError).toHaveBeenCalledWith(
       error,
-      "pending@example.com"
+      "pending@example.com",
+      { reason: "SESSION_EXPIRED" }
     );
     expect(authStorageMocks.clearAuth).not.toHaveBeenCalled();
   });

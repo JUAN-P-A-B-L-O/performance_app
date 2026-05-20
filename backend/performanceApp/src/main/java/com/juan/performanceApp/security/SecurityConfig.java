@@ -15,6 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Configuration
@@ -45,15 +46,23 @@ public class SecurityConfig {
                             String authError = (String) request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE);
                             String errorCode = authError == null ? "AUTHENTICATION_REQUIRED" : "INVALID_TOKEN";
                             String message = authError == null ? "Authentication is required" : authError;
+                            String action = authError == null ? "LOGIN" : "REAUTHENTICATE";
 
-                            writeJsonError(response, HttpServletResponse.SC_UNAUTHORIZED, errorCode, message);
+                            writeJsonError(
+                                    response,
+                                    HttpServletResponse.SC_UNAUTHORIZED,
+                                    errorCode,
+                                    message,
+                                    action
+                            );
                         })
                         .accessDeniedHandler((request, response, accessDeniedException) ->
                                 writeJsonError(
                                         response,
                                         HttpServletResponse.SC_FORBIDDEN,
                                         "ACCESS_DENIED",
-                                        accessDeniedException.getMessage()
+                                        accessDeniedException.getMessage(),
+                                        null
                                 )
                         )
                 )
@@ -74,16 +83,22 @@ public class SecurityConfig {
             HttpServletResponse response,
             int status,
             String errorCode,
-            String message
+            String message,
+            String action
     ) throws java.io.IOException {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        objectMapper.writeValue(response.getWriter(), Map.of(
-                "timestamp", Instant.now().toString(),
-                "errorCode", errorCode,
-                "message", message
-        ));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", Instant.now().toString());
+        body.put("errorCode", errorCode);
+        body.put("message", message);
+
+        if (action != null) {
+            body.put("action", action);
+        }
+
+        objectMapper.writeValue(response.getWriter(), body);
     }
 
     @Bean

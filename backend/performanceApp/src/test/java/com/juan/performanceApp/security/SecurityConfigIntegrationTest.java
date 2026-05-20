@@ -163,6 +163,25 @@ class SecurityConfigIntegrationTest {
     }
 
     @Test
+    void missingAuthenticationReturnsStructuredLoginRequiredResponse() throws Exception {
+        mockMvc.perform(get("/gym/user"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.message").value("Authentication is required"))
+                .andExpect(jsonPath("$.action").value("LOGIN"));
+    }
+
+    @Test
+    void invalidBearerTokenReturnsStructuredReauthenticationResponse() throws Exception {
+        mockMvc.perform(get("/gym/user")
+                        .header("Authorization", "Bearer invalid-token"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_TOKEN"))
+                .andExpect(jsonPath("$.message").value(JwtAuthenticationFilter.INVALID_TOKEN_MESSAGE))
+                .andExpect(jsonPath("$.action").value("REAUTHENTICATE"));
+    }
+
+    @Test
     void validBearerTokenAllowsFetchingSeededGymProfile() throws Exception {
         UUID userId = UUID.randomUUID();
         String accessToken = jwtTokenService.generateAccessToken(new AuthenticatedUser(userId, List.of("USER")));

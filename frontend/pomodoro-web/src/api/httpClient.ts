@@ -79,7 +79,7 @@ http.interceptors.response.use(
       const email = getAuth()?.user.email;
 
       if (email != null) {
-        handleRejectedSessionError(error, email);
+        handleRejectedSessionError(error, email, { reason: "SESSION_EXPIRED" });
       } else {
         clearAuth();
       }

@@ -1,5 +1,5 @@
-import { FormEvent, useMemo, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { VerificationPendingPanel } from "@/components/auth/VerificationPendingPanel";
 import { useAuth } from "@/components/auth/useAuth";
 import { AuthServiceError, login, signup } from "@/services/authService";
@@ -39,11 +39,14 @@ function normalizeEmail(email: string) {
 }
 
 export function LoginPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const { t } = useI18n();
   const {
     auth,
+    authRecovery,
     pendingVerification,
+    clearAuthRecovery,
     saveAuth,
     savePendingVerification,
     clearPendingVerification,
@@ -60,6 +63,29 @@ export function LoginPage() {
 
   const isFormValid = !emailError && !passwordError;
 
+  useEffect(() => {
+    if (pendingVerification != null) {
+      return;
+    }
+
+    const redirectReason = readRedirectReason(location.state);
+    const recoveryReason = authRecovery?.reason;
+
+    if (redirectReason === "session-expired" || recoveryReason === "SESSION_EXPIRED") {
+      setSubmitError(t("login.errors.sessionExpired"));
+    } else if (redirectReason === "login-required" || recoveryReason === "LOGIN_REQUIRED") {
+      setSubmitError(t("login.errors.loginRequired"));
+    } else {
+      return;
+    }
+
+    clearAuthRecovery();
+
+    if (location.state != null) {
+      navigate(location.pathname, { replace: true });
+    }
+  }, [authRecovery?.reason, clearAuthRecovery, location.pathname, location.state, navigate, pendingVerification, t]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -69,6 +95,7 @@ export function LoginPage() {
 
     setSubmitError("");
     setVerificationMessage("");
+    clearAuthRecovery();
     setIsSubmitting(true);
 
     try {
@@ -137,6 +164,7 @@ export function LoginPage() {
   }
 
   function handleResetPendingState() {
+    clearAuthRecovery();
     clearPendingVerification();
     setSubmitError("");
     setVerificationMessage("");
@@ -216,4 +244,13 @@ export function LoginPage() {
       </section>
     </main>
   );
+}
+
+function readRedirectReason(state: unknown) {
+  if (state == null || typeof state !== "object") {
+    return null;
+  }
+
+  const reason = (state as { reason?: unknown }).reason;
+  return reason === "login-required" || reason === "session-expired" ? reason : null;
 }

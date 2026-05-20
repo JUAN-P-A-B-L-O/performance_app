@@ -33,6 +33,7 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("AUTHENTICATION_REQUIRED", body.get("errorCode"));
         assertEquals("Authentication is required", body.get("message"));
+        assertEquals("LOGIN", body.get("action"));
     }
 
     @Test
@@ -64,6 +65,7 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("ACCOUNT_PENDING_VERIFICATION", body.get("errorCode"));
         assertEquals("Account verification is required before signing in", body.get("message"));
+        assertEquals("VERIFY_ACCOUNT", body.get("action"));
     }
 
     @Test
@@ -97,6 +99,7 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("REFRESH_TOKEN_INVALID", body.get("errorCode"));
         assertEquals("Refresh token is invalid or expired", body.get("message"));
+        assertEquals("REAUTHENTICATE", body.get("action"));
     }
 
     @Test

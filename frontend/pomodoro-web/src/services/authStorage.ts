@@ -17,12 +17,19 @@ export type PendingVerificationPayload = {
   state: "PENDING_VERIFICATION";
 };
 
+export type AuthRecoveryState = {
+  reason: "LOGIN_REQUIRED" | "SESSION_EXPIRED" | "PENDING_VERIFICATION";
+  errorCode: string;
+  email?: string;
+};
+
 export const AUTH_TOKEN_KEY = "auth.token";
 export const AUTH_USER_KEY = "auth.user";
 export const AUTH_EXPIRES_AT_KEY = "auth.expiresAt";
 export const AUTH_REFRESH_TOKEN_KEY = "auth.refreshToken";
 export const AUTH_REFRESH_EXPIRES_AT_KEY = "auth.refreshExpiresAt";
 export const AUTH_PENDING_VERIFICATION_KEY = "auth.pendingVerification";
+export const AUTH_RECOVERY_STATE_KEY = "auth.recovery";
 export const AUTH_CHANGED_EVENT = "performance-app-auth-changed";
 
 export function getAuth(): AuthPayload | null {
@@ -58,6 +65,8 @@ export function setAuth(payload: AuthPayload) {
   writeAuth(window.sessionStorage, payload);
   clearPendingVerificationStorage(window.sessionStorage);
   clearPendingVerificationStorage(window.localStorage);
+  clearAuthRecoveryStorage(window.sessionStorage);
+  clearAuthRecoveryStorage(window.localStorage);
   clearStoredAuth(window.localStorage);
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
@@ -67,6 +76,8 @@ export function clearAuth() {
   clearStoredAuth(window.localStorage);
   clearPendingVerificationStorage(window.sessionStorage);
   clearPendingVerificationStorage(window.localStorage);
+  clearAuthRecoveryStorage(window.sessionStorage);
+  clearAuthRecoveryStorage(window.localStorage);
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
@@ -94,12 +105,47 @@ export function setPendingVerification(payload: PendingVerificationPayload) {
   clearStoredAuth(window.localStorage);
   writePendingVerification(window.sessionStorage, payload);
   clearPendingVerificationStorage(window.localStorage);
+  clearAuthRecoveryStorage(window.sessionStorage);
+  clearAuthRecoveryStorage(window.localStorage);
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
 export function clearPendingVerification() {
   clearPendingVerificationStorage(window.sessionStorage);
   clearPendingVerificationStorage(window.localStorage);
+  clearAuthRecoveryStorage(window.sessionStorage);
+  clearAuthRecoveryStorage(window.localStorage);
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
+
+export function getAuthRecoveryState(): AuthRecoveryState | null {
+  const sessionRecoveryState = readAuthRecoveryState(window.sessionStorage);
+
+  if (sessionRecoveryState != null) {
+    return sessionRecoveryState;
+  }
+
+  const legacyRecoveryState = readAuthRecoveryState(window.localStorage);
+
+  if (legacyRecoveryState == null) {
+    return null;
+  }
+
+  writeAuthRecoveryState(window.sessionStorage, legacyRecoveryState);
+  clearAuthRecoveryStorage(window.localStorage);
+
+  return legacyRecoveryState;
+}
+
+export function setAuthRecoveryState(payload: AuthRecoveryState) {
+  writeAuthRecoveryState(window.sessionStorage, payload);
+  clearAuthRecoveryStorage(window.localStorage);
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
+
+export function clearAuthRecoveryState() {
+  clearAuthRecoveryStorage(window.sessionStorage);
+  clearAuthRecoveryStorage(window.localStorage);
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
@@ -181,6 +227,41 @@ function writePendingVerification(storage: Storage, payload: PendingVerification
 
 function clearPendingVerificationStorage(storage: Storage) {
   storage.removeItem(AUTH_PENDING_VERIFICATION_KEY);
+}
+
+function readAuthRecoveryState(storage: Storage): AuthRecoveryState | null {
+  const rawValue = storage.getItem(AUTH_RECOVERY_STATE_KEY);
+
+  if (rawValue == null) {
+    return null;
+  }
+
+  try {
+    const parsedValue = JSON.parse(rawValue) as AuthRecoveryState;
+
+    if (
+      typeof parsedValue.errorCode !== "string"
+      || !["LOGIN_REQUIRED", "SESSION_EXPIRED", "PENDING_VERIFICATION"].includes(parsedValue.reason)
+    ) {
+      return null;
+    }
+
+    if (parsedValue.email != null && typeof parsedValue.email !== "string") {
+      return null;
+    }
+
+    return parsedValue;
+  } catch {
+    return null;
+  }
+}
+
+function writeAuthRecoveryState(storage: Storage, payload: AuthRecoveryState) {
+  storage.setItem(AUTH_RECOVERY_STATE_KEY, JSON.stringify(payload));
+}
+
+function clearAuthRecoveryStorage(storage: Storage) {
+  storage.removeItem(AUTH_RECOVERY_STATE_KEY);
 }
 
 function canKeepSession(payload: AuthPayload) {
