@@ -159,7 +159,7 @@ class SecurityConfigIntegrationTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.fieldErrors[*].field").isArray());
+                .andExpect(jsonPath("$.fieldErrors[*].field", Matchers.hasItems("email", "token")));
     }
 
     @Test
