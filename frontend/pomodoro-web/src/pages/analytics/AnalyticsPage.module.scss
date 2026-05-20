@@ -80,6 +80,16 @@
   gap: 16px;
 }
 
+.loginRequired {
+  margin-top: 20px;
+}
+
+.loginRequiredActions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .filterGroup,
 .filterDates {
   display: grid;

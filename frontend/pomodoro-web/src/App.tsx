@@ -42,6 +42,7 @@ export default function App() {
           </Route>
           <Route element={<AppShell navigationMode="public" />}>
             <Route path="/pomodoro/history" element={<PomodoroHistoryPage />} />
+            <Route path="/pomodoro/analytics" element={<AnalyticsPage />} />
             <Route path="/pomodoro" element={<HomePage />} />
           </Route>
           <Route
@@ -51,7 +52,6 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/pomodoro/analytics" element={<AnalyticsPage />} />
             <Route
               path="/gym"
               element={<GymRoutes />}

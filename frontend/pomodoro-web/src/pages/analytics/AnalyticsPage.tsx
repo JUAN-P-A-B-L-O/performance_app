@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/components/auth/useAuth";
 import { StatePanel } from "@/components/state/StatePanel";
 import {
   getPomodoroAnalytics,
@@ -48,6 +49,7 @@ function buildTrendPath(values: number[]) {
 
 export function AnalyticsPage() {
   const { t, formatDate, formatDuration, formatNumber } = useI18n();
+  const { isAuthenticated, isHydrating } = useAuth();
   const [preset, setPreset] = useState<RangePreset>("LAST_30_DAYS");
   const [grouping, setGrouping] = useState<AnalyticsGrouping>("DAY");
   const [customStartDate, setCustomStartDate] = useState(getIsoDateDaysAgo(29));
@@ -63,6 +65,17 @@ export function AnalyticsPage() {
   );
 
   useEffect(() => {
+    if (isHydrating) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      setAnalytics(null);
+      setError("");
+      setIsLoading(false);
+      return;
+    }
+
     let cancelled = false;
 
     async function loadAnalytics() {
@@ -96,13 +109,14 @@ export function AnalyticsPage() {
     return () => {
       cancelled = true;
     };
-  }, [effectiveRange.endDate, effectiveRange.startDate, grouping, reloadVersion, t]);
+  }, [effectiveRange.endDate, effectiveRange.startDate, grouping, isAuthenticated, isHydrating, reloadVersion, t]);
 
   const trendValues = analytics?.periods.map((period) => period.focusMinutes) ?? [];
   const trendPath = buildTrendPath(trendValues);
   const activePeriods = analytics?.periods.filter((period) => period.sessions > 0).length ?? 0;
   const isEmpty = !isLoading && !!analytics && analytics.summary.totalSessions === 0;
   const isSparse = !isEmpty && activePeriods < 2;
+  const showLoginRequired = !isHydrating && !isAuthenticated;
 
   return (
     <main className={styles.page}>
@@ -175,6 +189,27 @@ export function AnalyticsPage() {
         ) : null}
       </section>
 
+      {showLoginRequired ? (
+        <StatePanel
+          status={t("common.state.notice")}
+          title={t("pomodoro.analytics.loginRequired.title")}
+          body={t("pomodoro.analytics.loginRequired.body")}
+          tone="neutral"
+          appearance="dark"
+          className={styles.loginRequired}
+          actions={(
+            <div className={styles.loginRequiredActions}>
+              <Link className={styles.filterActive} to="/login">
+                {t("pomodoro.analytics.loginRequired.cta")}
+              </Link>
+              <Link className={styles.backLink} to="/pomodoro">
+                {t("pomodoro.analytics.back")}
+              </Link>
+            </div>
+          )}
+        />
+      ) : null}
+
       {error ? (
         <StatePanel
           status={t("common.state.error")}
@@ -204,7 +239,7 @@ export function AnalyticsPage() {
         />
       ) : null}
 
-      {!isLoading && analytics ? (
+      {!showLoginRequired && !isLoading && analytics ? (
         <>
           <section className={styles.summaryGrid}>
             <SummaryCard
