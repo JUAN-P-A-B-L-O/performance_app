@@ -23,11 +23,13 @@ import type {
 } from "@/domain/pomodoro/pomodoroTypes";
 import {
   countsTowardDailyGoal,
+  getDailyGoalProgressContribution,
   getPlannedDurationSecondsForPomodoroType,
   getSessionStatusFromElapsed,
 } from "@/domain/pomodoro/timer/sessionOutcomeRules";
 import {
   ensureAuthenticatedPomodoroGroupId,
+  getImportedPomodoroDailyGoalProgress,
   getImportedPomodoroCompletedTodayCount,
   listImportedPomodoroGroups,
 } from "@/services/accountDataMigration";
@@ -411,6 +413,29 @@ export async function getCompletedPomodorosTodayCount(
   }).length;
 }
 
+export async function getDailyGoalProgressToday(
+  mode: PomodoroPersistenceMode = getPomodoroPersistenceMode(),
+  timezone: string = getPomodoroTimezone(),
+): Promise<number> {
+  if (mode === "authenticated") {
+    const today = getCurrentPomodoroDateKey(timezone);
+    const remoteSessions = await listPomodoroSessionsApi({
+      startDate: today,
+      endDate: today,
+      timezone,
+      type: "POMODORO",
+    });
+    const userId = getAuth()?.user.id;
+
+    return roundProgressUnits(
+      sumDailyGoalProgress(remoteSessions, timezone)
+        + (userId == null ? 0 : getImportedPomodoroDailyGoalProgress(userId, timezone)),
+    );
+  }
+
+  return roundProgressUnits(sumDailyGoalProgress(readAnonymousSessions(), timezone));
+}
+
 export async function listPomodoroSessions(
   filters: PomodoroHistoryFilters = {},
   mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
@@ -523,6 +548,29 @@ function calculateElapsedSeconds(startedAt: string, finishedAt: string) {
     0,
     Math.floor((finishedAtDate.getTime() - startedAtDate.getTime()) / 1000)
   );
+}
+
+function sumDailyGoalProgress(
+  sessions: PomodoroSession[],
+  timezone: string
+) {
+  const today = getCurrentPomodoroDateKey(timezone);
+
+  return sessions.reduce((total, session) => {
+    if (session.type !== "POMODORO" || session.finishedAt == null) {
+      return total;
+    }
+
+    if (formatDateKey(session.finishedAt, timezone) !== today) {
+      return total;
+    }
+
+    return total + getDailyGoalProgressContribution(
+      session.type,
+      session.status,
+      session.elapsedSeconds,
+    );
+  }, 0);
 }
 
 function normalizeElapsedSeconds(value?: number) {
@@ -672,6 +720,10 @@ function formatDateKey(value: Date | string, timezone: string) {
   } catch {
     return buildDateKey(date, "UTC");
   }
+}
+
+function roundProgressUnits(value: number) {
+  return Math.round(value * 100) / 100;
 }
 
 function buildDateKey(date: Date, timezone: string) {

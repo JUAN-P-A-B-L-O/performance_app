@@ -38,14 +38,37 @@ describe("TimerCard daily progress", () => {
 
     const markup = renderToStaticMarkup(
       <I18nProvider>
-        <TimerCard groupId="group-1" completedTodayCount={1} dailyTarget={24} />
+        <TimerCard
+          groupId="group-1"
+          completedTodayCount={1}
+          dailyGoalProgress={1}
+          dailyTarget={24}
+        />
       </I18nProvider>,
     );
 
     expect(markup).toContain(">Daily target<");
-    expect(markup).toContain(">1 / 24 focus sessions<");
-    expect(markup).toContain(">23 remaining today<");
+    expect(markup).toContain(">1 / 24 focus units<");
+    expect(markup).toContain(">1 completed sessions · 23 remaining today<");
     expect(markup).toContain('width:8%');
+  });
+
+  it("shows fractional progress for valid partial focus work", () => {
+    mockWindow();
+
+    const markup = renderToStaticMarkup(
+      <I18nProvider>
+        <TimerCard
+          groupId="group-1"
+          completedTodayCount={1}
+          dailyGoalProgress={1.4}
+          dailyTarget={8}
+        />
+      </I18nProvider>,
+    );
+
+    expect(markup).toContain(">1.4 / 8 focus units<");
+    expect(markup).toContain(">1 completed sessions · 6.6 remaining today<");
   });
 
   it("caps the progress fill at 100 percent and never shows negative remaining sessions", () => {
@@ -53,12 +76,17 @@ describe("TimerCard daily progress", () => {
 
     const markup = renderToStaticMarkup(
       <I18nProvider>
-        <TimerCard groupId="group-1" completedTodayCount={10} dailyTarget={8} />
+        <TimerCard
+          groupId="group-1"
+          completedTodayCount={10}
+          dailyGoalProgress={10}
+          dailyTarget={8}
+        />
       </I18nProvider>,
     );
 
-    expect(markup).toContain(">10 / 8 focus sessions<");
-    expect(markup).toContain(">0 remaining today<");
+    expect(markup).toContain(">10 / 8 focus units<");
+    expect(markup).toContain(">10 completed sessions · 0 remaining today<");
     expect(markup).toContain('width:100%');
   });
 });

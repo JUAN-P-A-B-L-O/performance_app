@@ -26,8 +26,9 @@ import {
 type Props = {
   groupId: string | null;
   completedTodayCount: number;
+  dailyGoalProgress: number;
   dailyTarget: number;
-  onPomodoroCompleted?: () => void;
+  onPomodoroSaved?: () => void;
 };
 
 type TimerActiveSession = {
@@ -45,10 +46,11 @@ type TimerActiveSession = {
 export function TimerCard({
   groupId,
   completedTodayCount,
+  dailyGoalProgress,
   dailyTarget,
-  onPomodoroCompleted,
+  onPomodoroSaved,
 }: Props) {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const [mode, setMode] = useState<Mode>("pomodoro");
   const [running, setRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -95,8 +97,14 @@ export function TimerCard({
   const theme = useMemo(() => (mode === "pomodoro" ? "pomodoro" : mode), [mode]);
   const isPersisting = saveState !== "idle";
   const isBusy = isPersisting || isRecoveringSession;
-  const dailyProgressRatio = dailyTarget <= 0 ? 0 : Math.min(1, completedTodayCount / dailyTarget);
-  const remainingTodayCount = Math.max(0, dailyTarget - completedTodayCount);
+  const dailyProgressRatio = dailyTarget <= 0 ? 0 : Math.min(1, dailyGoalProgress / dailyTarget);
+  const remainingTodayCount = Math.max(0, dailyTarget - dailyGoalProgress);
+  const formattedDailyGoalProgress = formatNumber(dailyGoalProgress, {
+    maximumFractionDigits: 1,
+  });
+  const formattedRemainingToday = formatNumber(remainingTodayCount, {
+    maximumFractionDigits: 1,
+  });
 
   useEffect(() => {
     runningRef.current = running;
@@ -271,7 +279,7 @@ export function TimerCard({
           );
 
           if (recoveredSession.activeSession.type === "POMODORO") {
-            onPomodoroCompleted?.();
+            onPomodoroSaved?.();
           }
         }
       } catch {
@@ -291,7 +299,7 @@ export function TimerCard({
     return () => {
       cancelled = true;
     };
-  }, [onPomodoroCompleted]);
+  }, [onPomodoroSaved]);
 
   useEffect(() => {
     if (!running) return;
@@ -550,7 +558,10 @@ export function TimerCard({
         setBreakRecommendation(nextRecommendation);
         setIsRecommendationOverridden(false);
         autoPreparedBreakMode = nextRecommendation.mode;
-        onPomodoroCompleted?.();
+      }
+
+      if (activeSession.type === "POMODORO") {
+        onPomodoroSaved?.();
       }
 
       if (savedSession.status === "COMPLETED") {
@@ -667,7 +678,7 @@ export function TimerCard({
           <span className={styles.dailyProgressLabel}>{t("pomodoro.summary.dailyTarget")}</span>
           <strong className={styles.dailyProgressValue}>
             {t("pomodoro.summary.progressValue", {
-              completed: completedTodayCount,
+              progress: formattedDailyGoalProgress,
               target: dailyTarget,
             })}
           </strong>
@@ -675,11 +686,17 @@ export function TimerCard({
         <div className={styles.dailyProgressBar} aria-hidden="true">
           <div
             className={styles.dailyProgressFill}
-            style={{ width: `${Math.max(dailyProgressRatio * 100, completedTodayCount > 0 ? 8 : 0)}%` }}
+            style={{ width: `${Math.max(dailyProgressRatio * 100, dailyGoalProgress > 0 ? 8 : 0)}%` }}
           />
         </div>
         <div className={styles.dailyProgressHint}>
-          {t("pomodoro.summary.remaining", { count: remainingTodayCount })}
+          {t("pomodoro.summary.completedAndRemaining", {
+            completed: completedTodayCount,
+            remaining: formattedRemainingToday,
+          })}
+        </div>
+        <div className={styles.dailyProgressHint}>
+          {t("pomodoro.summary.progressHint", { threshold: 5 })}
         </div>
       </div>
 

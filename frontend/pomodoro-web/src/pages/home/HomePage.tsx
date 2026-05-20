@@ -12,6 +12,7 @@ import { TimerCard } from "../../features/timer/TimerCard/TimeCard";
 import { CreateGroupModal } from "../../features/groups/CreateGroupModal";
 import {
   createPomodoroGroup,
+  getDailyGoalProgressToday,
   getDailyPomodoroTarget,
   getDefaultDailyPomodoroTarget,
   getCompletedPomodorosTodayCount,
@@ -23,7 +24,7 @@ import {
 } from "@/services/pomodoroPersistence";
 
 export function HomePage() {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const { isAuthenticated } = useAuth();
   const timezone = getPomodoroTimezone();
   const [groupId, setGroupId] = useState<string | null>(null);
@@ -32,6 +33,7 @@ export function HomePage() {
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [completedTodayCount, setCompletedTodayCount] = useState(0);
+  const [dailyGoalProgress, setDailyGoalProgress] = useState(0);
   const [dailyTarget, setDailyTarget] = useState(() => getDailyPomodoroTarget());
   const [dailyTargetInput, setDailyTargetInput] = useState(() => String(getDailyPomodoroTarget()));
   const [migrationReport, setMigrationReport] = useState<AuthDataMigrationReport | null>(null);
@@ -42,8 +44,14 @@ export function HomePage() {
     () => groups.find((group) => group.id === groupId) ?? null,
     [groups, groupId]
   );
-  const remainingTodayCount = Math.max(0, dailyTarget - completedTodayCount);
-  const progressRatio = dailyTarget <= 0 ? 0 : Math.min(1, completedTodayCount / dailyTarget);
+  const remainingTodayCount = Math.max(0, dailyTarget - dailyGoalProgress);
+  const progressRatio = dailyTarget <= 0 ? 0 : Math.min(1, dailyGoalProgress / dailyTarget);
+  const formattedDailyGoalProgress = formatNumber(dailyGoalProgress, {
+    maximumFractionDigits: 1,
+  });
+  const formattedRemainingToday = formatNumber(remainingTodayCount, {
+    maximumFractionDigits: 1,
+  });
 
   useEffect(() => {
     function syncMigrationState() {
@@ -102,23 +110,28 @@ export function HomePage() {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadCompletedTodayCount() {
+    async function loadDailySummary() {
       try {
-        const count = await getCompletedPomodorosTodayCount(undefined, timezone);
+        const [count, progress] = await Promise.all([
+          getCompletedPomodorosTodayCount(undefined, timezone),
+          getDailyGoalProgressToday(undefined, timezone),
+        ]);
 
         if (!cancelled) {
           currentDateKeyRef.current = getCurrentPomodoroDateKey(timezone);
           setCompletedTodayCount(count);
+          setDailyGoalProgress(progress);
         }
       } catch {
         if (!cancelled) {
           currentDateKeyRef.current = getCurrentPomodoroDateKey(timezone);
           setCompletedTodayCount(0);
+          setDailyGoalProgress(0);
         }
       }
     }
 
-    void loadCompletedTodayCount();
+    void loadDailySummary();
 
     return () => {
       cancelled = true;
@@ -134,9 +147,18 @@ export function HomePage() {
       }
 
       currentDateKeyRef.current = nextDateKey;
-      void getCompletedPomodorosTodayCount(undefined, timezone)
-        .then((count) => setCompletedTodayCount(count))
-        .catch(() => setCompletedTodayCount(0));
+      void Promise.all([
+        getCompletedPomodorosTodayCount(undefined, timezone),
+        getDailyGoalProgressToday(undefined, timezone),
+      ])
+        .then(([count, progress]) => {
+          setCompletedTodayCount(count);
+          setDailyGoalProgress(progress);
+        })
+        .catch(() => {
+          setCompletedTodayCount(0);
+          setDailyGoalProgress(0);
+        });
     }, 60_000);
 
     return () => window.clearInterval(interval);
@@ -153,10 +175,19 @@ export function HomePage() {
     setGroupError("");
   }
 
-  function handlePomodoroCompleted() {
-    void getCompletedPomodorosTodayCount(undefined, timezone)
-      .then((count) => setCompletedTodayCount(count))
-      .catch(() => setCompletedTodayCount(0));
+  function handlePomodoroSaved() {
+    void Promise.all([
+      getCompletedPomodorosTodayCount(undefined, timezone),
+      getDailyGoalProgressToday(undefined, timezone),
+    ])
+      .then(([count, progress]) => {
+        setCompletedTodayCount(count);
+        setDailyGoalProgress(progress);
+      })
+      .catch(() => {
+        setCompletedTodayCount(0);
+        setDailyGoalProgress(0);
+      });
   }
 
   function handleDailyTargetInputChange(value: string) {
@@ -242,21 +273,24 @@ export function HomePage() {
           <div className={styles.summaryProgressRow}>
             <strong className={styles.summaryProgressValue}>
               {t("pomodoro.summary.progressValue", {
-                completed: completedTodayCount,
+                progress: formattedDailyGoalProgress,
                 target: dailyTarget,
               })}
             </strong>
             <span className={styles.summaryRemaining}>
-              {t("pomodoro.summary.remaining", { count: remainingTodayCount })}
+              {t("pomodoro.summary.remaining", { count: formattedRemainingToday })}
             </span>
           </div>
+          <p className={styles.summaryHint}>
+            {t("pomodoro.summary.progressHint", { threshold: 5 })}
+          </p>
           <div
             className={styles.summaryProgressBar}
             aria-hidden="true"
           >
             <div
               className={styles.summaryProgressFill}
-              style={{ width: `${Math.max(progressRatio * 100, completedTodayCount > 0 ? 8 : 0)}%` }}
+              style={{ width: `${Math.max(progressRatio * 100, dailyGoalProgress > 0 ? 8 : 0)}%` }}
             />
           </div>
           <label className={styles.targetControl}>
@@ -286,8 +320,9 @@ export function HomePage() {
       <TimerCard
         groupId={groupId}
         completedTodayCount={completedTodayCount}
+        dailyGoalProgress={dailyGoalProgress}
         dailyTarget={dailyTarget}
-        onPomodoroCompleted={handlePomodoroCompleted}
+        onPomodoroSaved={handlePomodoroSaved}
       />
 
       <section className={styles.section}>

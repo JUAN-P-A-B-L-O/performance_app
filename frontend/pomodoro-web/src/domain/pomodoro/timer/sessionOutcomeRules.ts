@@ -50,6 +50,8 @@ type ResolveTransitionInput = {
   type?: PomodoroType;
 };
 
+const MIN_FOCUS_PROGRESS_THRESHOLD_SECONDS = 5 * 60;
+
 /**
  * Source-of-truth timer outcome rules:
  * - active/paused are transient UI states and are never written to history
@@ -147,10 +149,54 @@ export function countsTowardDailyGoal(type?: PomodoroType, status?: PomodoroSess
   return type === "POMODORO" && status === "COMPLETED";
 }
 
+export function getDailyGoalProgressContribution(
+  type?: PomodoroType,
+  status?: PomodoroSessionStatus | null,
+  elapsedSeconds?: number | null,
+  plannedDurationSeconds?: number,
+) {
+  if (type !== "POMODORO") {
+    return 0;
+  }
+
+  if (status === "COMPLETED") {
+    return 1;
+  }
+
+  if (status !== "PARTIAL") {
+    return 0;
+  }
+
+  const normalizedElapsedSeconds = normalizeElapsedSeconds(elapsedSeconds ?? 0);
+  const resolvedPlannedDurationSeconds = Math.max(
+    0,
+    plannedDurationSeconds ?? getPlannedDurationSecondsForPomodoroType(type),
+  );
+
+  if (
+    normalizedElapsedSeconds < MIN_FOCUS_PROGRESS_THRESHOLD_SECONDS
+    || resolvedPlannedDurationSeconds === 0
+  ) {
+    return 0;
+  }
+
+  return roundProgressUnits(
+    Math.min(1, normalizedElapsedSeconds / resolvedPlannedDurationSeconds),
+  );
+}
+
+export function getMinimumFocusProgressThresholdSeconds() {
+  return MIN_FOCUS_PROGRESS_THRESHOLD_SECONDS;
+}
+
 function normalizeElapsedSeconds(value: number) {
   if (!Number.isFinite(value)) {
     return 0;
   }
 
   return Math.max(0, Math.round(value));
+}
+
+function roundProgressUnits(value: number) {
+  return Math.round(value * 100) / 100;
 }

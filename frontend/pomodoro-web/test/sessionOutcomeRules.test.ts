@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   countsTowardDailyGoal,
+  getDailyGoalProgressContribution,
+  getMinimumFocusProgressThresholdSeconds,
   getSessionStatusFromElapsed,
   resolveSessionTransition,
   resolveTerminalOutcome,
@@ -93,5 +95,32 @@ describe("session outcome helpers", () => {
     expect(countsTowardDailyGoal("POMODORO", "COMPLETED")).toBe(true);
     expect(countsTowardDailyGoal("POMODORO", "PARTIAL")).toBe(false);
     expect(countsTowardDailyGoal("SHORT_BREAK", "COMPLETED")).toBe(false);
+  });
+
+  it("credits partial focus progress only after the minimum threshold", () => {
+    expect(
+      getDailyGoalProgressContribution(
+        "POMODORO",
+        "PARTIAL",
+        getMinimumFocusProgressThresholdSeconds() - 1,
+      ),
+    ).toBe(0);
+
+    expect(
+      getDailyGoalProgressContribution(
+        "POMODORO",
+        "PARTIAL",
+        getMinimumFocusProgressThresholdSeconds(),
+      ),
+    ).toBe(0.2);
+  });
+
+  it("keeps completed focus sessions at one full progress unit", () => {
+    expect(
+      getDailyGoalProgressContribution("POMODORO", "COMPLETED", 1500),
+    ).toBe(1);
+    expect(
+      getDailyGoalProgressContribution("SHORT_BREAK", "COMPLETED", 300),
+    ).toBe(0);
   });
 });

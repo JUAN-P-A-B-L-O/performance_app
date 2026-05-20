@@ -17,6 +17,7 @@ const pomodoroGroupsApiMocks = vi.hoisted(() => ({
 
 const accountDataMigrationMocks = vi.hoisted(() => ({
   ensureAuthenticatedPomodoroGroupId: vi.fn(),
+  getImportedPomodoroDailyGoalProgress: vi.fn(),
   getImportedPomodoroCompletedTodayCount: vi.fn(),
   listImportedPomodoroGroups: vi.fn(),
 }));
@@ -57,6 +58,7 @@ describe("finishPomodoroSession", () => {
     vi.resetModules();
     pomodorosApiMocks.finishPomodoro.mockReset();
     pomodorosApiMocks.updatePomodoroSession.mockReset();
+    accountDataMigrationMocks.getImportedPomodoroDailyGoalProgress.mockReset();
     authStorageMocks.getAuth.mockReset();
     authStorageMocks.getAuth.mockReturnValue(null);
   });
@@ -110,6 +112,111 @@ describe("finishPomodoroSession", () => {
   });
 });
 
+describe("getDailyGoalProgressToday", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-19T12:00:00.000Z"));
+    pomodorosApiMocks.listPomodoroSessions.mockReset();
+    accountDataMigrationMocks.getImportedPomodoroDailyGoalProgress.mockReset();
+    authStorageMocks.getAuth.mockReset();
+    authStorageMocks.getAuth.mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+
+    if (originalLocalStorage === undefined) {
+      Reflect.deleteProperty(globalThis, "localStorage");
+      return;
+    }
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: originalLocalStorage,
+      writable: true,
+    });
+  });
+
+  it("counts partial anonymous focus sessions toward daily goal progress after the threshold", async () => {
+    const localStorage = createStorage({
+      [ANONYMOUS_SESSIONS_KEY]: JSON.stringify([
+        {
+          id: "focus-complete",
+          groupId: "group-1",
+          type: "POMODORO",
+          startedAt: "2026-05-19T10:00:00.000Z",
+          finishedAt: "2026-05-19T10:25:00.000Z",
+          elapsedSeconds: 1500,
+          status: "COMPLETED",
+        },
+        {
+          id: "focus-partial",
+          groupId: "group-1",
+          type: "POMODORO",
+          startedAt: "2026-05-19T11:00:00.000Z",
+          finishedAt: "2026-05-19T11:10:00.000Z",
+          elapsedSeconds: 600,
+          status: "PARTIAL",
+        },
+        {
+          id: "focus-too-short",
+          groupId: "group-1",
+          type: "POMODORO",
+          startedAt: "2026-05-19T11:30:00.000Z",
+          finishedAt: "2026-05-19T11:33:00.000Z",
+          elapsedSeconds: 180,
+          status: "PARTIAL",
+        },
+      ]),
+    });
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    const { getDailyGoalProgressToday } = await importPomodoroPersistence();
+
+    await expect(getDailyGoalProgressToday("anonymous", "UTC")).resolves.toBe(1.4);
+  });
+
+  it("adds imported progress to authenticated daily goal progress", async () => {
+    authStorageMocks.getAuth.mockReturnValue({
+      user: { id: "user-1" },
+      token: "token",
+    });
+    pomodorosApiMocks.listPomodoroSessions.mockResolvedValue([
+      {
+        id: "focus-partial",
+        groupId: "group-1",
+        type: "POMODORO",
+        startedAt: "2026-05-19T10:00:00.000Z",
+        finishedAt: "2026-05-19T10:12:30.000Z",
+        elapsedSeconds: 750,
+        status: "PARTIAL",
+      },
+    ]);
+    accountDataMigrationMocks.getImportedPomodoroDailyGoalProgress.mockReturnValue(1);
+
+    const { getDailyGoalProgressToday } = await importPomodoroPersistence();
+    const result = await getDailyGoalProgressToday("authenticated", "UTC");
+
+    expect(pomodorosApiMocks.listPomodoroSessions).toHaveBeenCalledWith({
+      startDate: "2026-05-19",
+      endDate: "2026-05-19",
+      timezone: "UTC",
+      type: "POMODORO",
+    });
+    expect(accountDataMigrationMocks.getImportedPomodoroDailyGoalProgress).toHaveBeenCalledWith(
+      "user-1",
+      "UTC",
+    );
+    expect(result).toBe(1.5);
+  });
+});
+
 describe("getRecoveredPomodoroSession", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -125,6 +232,7 @@ describe("getRecoveredPomodoroSession", () => {
     pomodoroGroupsApiMocks.createPomodoroGroup.mockReset();
     pomodoroGroupsApiMocks.listPomodoroGroups.mockReset();
     accountDataMigrationMocks.ensureAuthenticatedPomodoroGroupId.mockReset();
+    accountDataMigrationMocks.getImportedPomodoroDailyGoalProgress.mockReset();
     accountDataMigrationMocks.getImportedPomodoroCompletedTodayCount.mockReset();
     accountDataMigrationMocks.listImportedPomodoroGroups.mockReset();
     authStorageMocks.getAuth.mockReset();

@@ -8,6 +8,7 @@ import type {
   PomodoroSessionStatus,
   PomodoroType,
 } from "@/domain/pomodoro/pomodoroTypes";
+import { getDailyGoalProgressContribution } from "@/domain/pomodoro/timer/sessionOutcomeRules";
 import type { AuthPayload } from "@/services/authStorage";
 
 const AUTH_DATA_MIGRATION_REPORT_KEY = "auth.dataMigration.report.v1";
@@ -207,6 +208,26 @@ export function getImportedPomodoroCompletedTodayCount(userId: string, timezone:
 
     return formatDateKey(session.finishedAt, timezone) === today;
   }).length;
+}
+
+export function getImportedPomodoroDailyGoalProgress(userId: string, timezone: string): number {
+  const today = formatDateKey(new Date(), timezone);
+
+  return roundProgressUnits(readImportedPomodoroSessions(userId).reduce((total, session) => {
+    if (session.type !== "POMODORO" || session.finishedAt == null) {
+      return total;
+    }
+
+    if (formatDateKey(session.finishedAt, timezone) !== today) {
+      return total;
+    }
+
+    return total + getDailyGoalProgressContribution(
+      session.type,
+      session.status,
+      session.elapsedSeconds,
+    );
+  }, 0));
 }
 
 export function mergeImportedPomodoroAnalytics<
@@ -788,6 +809,10 @@ function calculateStreaks(activeDates: string[]) {
   }
 
   return { current, longest };
+}
+
+function roundProgressUnits(value: number) {
+  return Math.round(value * 100) / 100;
 }
 
 function mergePeriods<
