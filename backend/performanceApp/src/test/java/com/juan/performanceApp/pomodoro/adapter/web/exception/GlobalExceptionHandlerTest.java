@@ -5,6 +5,7 @@ import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerif
 import com.juan.performanceApp.auth.application.service.auth.AuthRateLimitExceededException;
 import com.juan.performanceApp.auth.application.service.auth.AuthSensitiveAction;
 import com.juan.performanceApp.auth.application.service.auth.ExpiredAccountVerificationTokenException;
+import com.juan.performanceApp.auth.application.service.auth.InvalidCredentialsException;
 import com.juan.performanceApp.auth.application.service.auth.InvalidAccountVerificationTokenException;
 import com.juan.performanceApp.auth.application.service.auth.InvalidRefreshTokenException;
 import com.juan.performanceApp.notification.application.service.EmailDeliveryFailedException;
@@ -34,6 +35,18 @@ class GlobalExceptionHandlerTest {
         assertEquals("AUTHENTICATION_REQUIRED", body.get("errorCode"));
         assertEquals("Authentication is required", body.get("message"));
         assertEquals("LOGIN", body.get("action"));
+    }
+
+    @Test
+    void mapsInvalidCredentialsToUnauthorizedResponse() {
+        ResponseEntity<?> response = handler.handle(new InvalidCredentialsException());
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("INVALID_CREDENTIALS", body.get("errorCode"));
+        assertEquals("Invalid credentials", body.get("message"));
+        assertEquals("RETRY_LOGIN", body.get("action"));
     }
 
     @Test
