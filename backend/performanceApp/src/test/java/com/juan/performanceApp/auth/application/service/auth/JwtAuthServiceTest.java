@@ -48,6 +48,9 @@ class JwtAuthServiceTest {
         assertNotNull(verification);
         assertEquals("new.user@example.com", emailSender.lastCommand.recipientEmail());
         assertEquals(createdUser.getId(), emailSender.lastCommand.userId());
+        assertEquals("generated-verification-token", emailSender.lastCommand.verificationToken());
+        assertEquals(verification.getExpiresAt(), emailSender.lastCommand.expiresAt());
+        assertEquals(verification.getResendAvailableAt(), emailSender.lastCommand.resendAvailableAt());
     }
 
     @Test
@@ -220,10 +223,14 @@ class JwtAuthServiceTest {
         JwtAuthService authService = authService(repository, verificationRepository, emailSender);
 
         AccountLifecycleResult result = authService.signup("pending@example.com", "password123");
+        AccountVerification reissuedVerification = verificationRepository.findByUserId(pendingUser.getId());
 
         assertEquals(AccountLifecycleState.PENDING_VERIFICATION, result.state());
         assertEquals("pending@example.com", emailSender.lastCommand.recipientEmail());
         assertEquals(pendingUser.getId(), emailSender.lastCommand.userId());
+        assertEquals("generated-verification-token", emailSender.lastCommand.verificationToken());
+        assertEquals(reissuedVerification.getExpiresAt(), emailSender.lastCommand.expiresAt());
+        assertEquals(reissuedVerification.getResendAvailableAt(), emailSender.lastCommand.resendAvailableAt());
     }
 
     @Test
