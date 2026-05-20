@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { StatePanel } from "@/components/state/StatePanel";
 import { getIsoDateDaysAgo, getTodayIsoDate } from "@/domain/pomodoro/dateRange";
 import { useI18n } from "@/i18n/useI18n";
 import {
@@ -45,6 +46,14 @@ export function PomodoroHistoryPage() {
   const [draftElapsedMinutes, setDraftElapsedMinutes] = useState("");
   const [actionError, setActionError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
+
+  function resetFilters() {
+    setStartDate(getIsoDateDaysAgo(29));
+    setEndDate(getTodayIsoDate());
+    setGroupId("");
+    setStatus("ALL");
+    setType("ALL");
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -287,14 +296,48 @@ export function PomodoroHistoryPage() {
 
       {actionMessage ? <div className={styles.notice}>{actionMessage}</div> : null}
       {actionError ? <div className={styles.error}>{actionError}</div> : null}
-      {error ? <div className={styles.error}>{error}</div> : null}
-      {isLoading ? <div className={styles.loading}>{t("pomodoro.history.loading")}</div> : null}
+      {error ? (
+        <StatePanel
+          status={t("common.state.error")}
+          title={t("pomodoro.history.loadError")}
+          body={t("common.state.errorHint")}
+          tone="error"
+          appearance="dark"
+          actions={(
+            <button type="button" className={styles.primaryButton} onClick={resetFilters}>
+              {t("pomodoro.history.empty.reset")}
+            </button>
+          )}
+        />
+      ) : null}
+      {isLoading ? (
+        <StatePanel
+          status={t("common.state.loading")}
+          title={t("pomodoro.history.loading")}
+          body={t("common.state.loadingHint")}
+          tone="loading"
+          appearance="dark"
+        />
+      ) : null}
 
       {!isLoading && !error && sessions.length === 0 ? (
-        <section className={styles.emptyState}>
-          <h2>{t("pomodoro.history.empty.title")}</h2>
-          <p>{t("pomodoro.history.empty.body")}</p>
-        </section>
+        <StatePanel
+          status={t("common.state.empty")}
+          title={t("pomodoro.history.empty.title")}
+          body={t("pomodoro.history.empty.body")}
+          tone="empty"
+          appearance="dark"
+          actions={(
+            <>
+              <button type="button" className={styles.primaryButton} onClick={resetFilters}>
+                {t("pomodoro.history.empty.reset")}
+              </button>
+              <Link to="/pomodoro" className={styles.secondaryButton}>
+                {t("pomodoro.history.back")}
+              </Link>
+            </>
+          )}
+        />
       ) : null}
 
       {!isLoading && sessions.length > 0 ? (

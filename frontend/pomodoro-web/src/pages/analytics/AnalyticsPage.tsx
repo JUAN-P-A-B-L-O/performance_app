@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { StatePanel } from "@/components/state/StatePanel";
 import {
   getPomodoroAnalytics,
   type AnalyticsGrouping,
@@ -54,6 +55,7 @@ export function AnalyticsPage() {
   const [analytics, setAnalytics] = useState<PomodoroAnalytics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadVersion, setReloadVersion] = useState(0);
 
   const effectiveRange = useMemo(
     () => getEffectiveRange(preset, customStartDate, customEndDate),
@@ -94,7 +96,7 @@ export function AnalyticsPage() {
     return () => {
       cancelled = true;
     };
-  }, [effectiveRange.endDate, effectiveRange.startDate, grouping, t]);
+  }, [effectiveRange.endDate, effectiveRange.startDate, grouping, reloadVersion, t]);
 
   const trendValues = analytics?.periods.map((period) => period.focusMinutes) ?? [];
   const trendPath = buildTrendPath(trendValues);
@@ -173,9 +175,34 @@ export function AnalyticsPage() {
         ) : null}
       </section>
 
-      {error ? <div className={styles.errorCard}>{error}</div> : null}
+      {error ? (
+        <StatePanel
+          status={t("common.state.error")}
+          title={t("pomodoro.analytics.error")}
+          body={t("common.state.errorHint")}
+          tone="error"
+          appearance="dark"
+          actions={(
+            <button
+              type="button"
+              className={styles.filterActive}
+              onClick={() => setReloadVersion((current) => current + 1)}
+            >
+              {t("common.retry")}
+            </button>
+          )}
+        />
+      ) : null}
 
-      {isLoading ? <div className={styles.loadingCard}>{t("pomodoro.analytics.loading")}</div> : null}
+      {isLoading ? (
+        <StatePanel
+          status={t("common.state.loading")}
+          title={t("pomodoro.analytics.loading")}
+          body={t("common.state.loadingHint")}
+          tone="loading"
+          appearance="dark"
+        />
+      ) : null}
 
       {!isLoading && analytics ? (
         <>
@@ -209,13 +236,18 @@ export function AnalyticsPage() {
           </section>
 
           {isEmpty ? (
-            <section className={styles.emptyState}>
-              <h2>{t("pomodoro.analytics.empty.title")}</h2>
-              <p>{t("pomodoro.analytics.empty.body")}</p>
-              <Link to="/pomodoro" className={styles.backLink}>
-                {t("pomodoro.analytics.empty.cta")}
-              </Link>
-            </section>
+            <StatePanel
+              status={t("common.state.empty")}
+              title={t("pomodoro.analytics.empty.title")}
+              body={t("pomodoro.analytics.empty.body")}
+              tone="empty"
+              appearance="dark"
+              actions={(
+                <Link to="/pomodoro" className={styles.filterActive}>
+                  {t("pomodoro.analytics.empty.cta")}
+                </Link>
+              )}
+            />
           ) : (
             <>
               {isSparse ? <div className={styles.notice}>{t("pomodoro.analytics.sparse")}</div> : null}

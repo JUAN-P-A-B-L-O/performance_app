@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { StatePanel } from "@/components/state/StatePanel";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./GymAnalyticsPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
@@ -194,22 +195,39 @@ export function GymAnalyticsPage() {
       </Card>
 
       {isLoading ? (
-        <Card>
-          <p className={styles.muted}>{t("gym.analytics.loading")}</p>
-        </Card>
+        <StatePanel
+          status={t("common.state.loading")}
+          title={t("gym.analytics.loading")}
+          body={t("common.state.loadingHint")}
+          tone="loading"
+          appearance="light"
+        />
       ) : null}
 
       {!isLoading && errorMessage ? (
-        <Card>
-          <p className={styles.error}>{errorMessage}</p>
-        </Card>
+        <StatePanel
+          status={t("common.state.error")}
+          title={t("gym.analytics.loadError")}
+          body={errorMessage}
+          tone="error"
+          appearance="light"
+          actions={(
+            <Button variant="secondary" onClick={() => void loadSnapshot()}>
+              {t("common.retry")}
+            </Button>
+          )}
+        />
       ) : null}
 
       {!isLoading && analytics && !analytics.hasAnyData ? (
         <EmptyState
           title={t("gym.analytics.emptyTitle")}
           body={t("gym.analytics.emptyBody")}
-        />
+        >
+          <Link to="/gym">
+            <Button>{t("common.back")}</Button>
+          </Link>
+        </EmptyState>
       ) : null}
 
       {!isLoading && analytics && analytics.hasAnyData ? (

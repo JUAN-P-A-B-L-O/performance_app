@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/components/auth/useAuth";
 import { DisclosureSection } from "@/components/disclosure/DisclosureSection";
+import { StatePanel } from "@/components/state/StatePanel";
 import { useI18n } from "@/i18n/useI18n";
 import {
   AUTH_DATA_MIGRATION_COMPLETED_EVENT,
@@ -249,6 +250,7 @@ export function HomePage() {
       }
     );
   }, [migrationReport, t]);
+  const shouldShowGroupState = isLoadingGroups || Boolean(groupError) || groups.length === 0;
 
   return (
     <div className={styles.container}>
@@ -357,29 +359,63 @@ export function HomePage() {
                 </button>
               </div>
 
-              <div className={styles.groupRow}>
-                <select
-                  className={styles.select}
-                  value={groupId ?? ""}
-                  onChange={(event) => setGroupId(event.target.value || null)}
-                  disabled={isLoadingGroups}
-                >
-                  <option value="">{t("pomodoro.group.none")}</option>
-                  {groups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
-                </select>
+              {shouldShowGroupState ? (
+                <StatePanel
+                  status={t(
+                    isLoadingGroups
+                      ? "common.state.loading"
+                      : groupError
+                        ? "common.state.error"
+                        : "common.state.empty"
+                  )}
+                  title={t(
+                    isLoadingGroups
+                      ? "pomodoro.group.loadingTitle"
+                      : groupError
+                        ? "pomodoro.group.errorTitle"
+                        : "pomodoro.group.emptyTitle"
+                  )}
+                  body={
+                    isLoadingGroups
+                      ? t("pomodoro.group.loadingBody")
+                      : groupError || t("pomodoro.group.emptyBody")
+                  }
+                  tone={isLoadingGroups ? "loading" : groupError ? "error" : "empty"}
+                  appearance="dark"
+                  className={styles.groupState}
+                  actions={!isLoadingGroups ? (
+                    <button
+                      type="button"
+                      className={styles.smallBtn}
+                      onClick={() => setIsCreateModalOpen(true)}
+                    >
+                      {t("pomodoro.group.new")}
+                    </button>
+                  ) : undefined}
+                />
+              ) : (
+                <div className={styles.groupRow}>
+                  <select
+                    className={styles.select}
+                    value={groupId ?? ""}
+                    onChange={(event) => setGroupId(event.target.value || null)}
+                    disabled={isLoadingGroups}
+                  >
+                    <option value="">{t("pomodoro.group.none")}</option>
+                    {groups.map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {group.name}
+                      </option>
+                    ))}
+                  </select>
 
-                {groupError ? <div className={styles.selectedHint}>{groupError}</div> : null}
-
-                {selectedGroup ? (
-                  <div className={styles.selectedHint}>
-                    {t("pomodoro.group.selected", { name: selectedGroup.name })}
-                  </div>
-                ) : null}
-              </div>
+                  {selectedGroup ? (
+                    <div className={styles.selectedHint}>
+                      {t("pomodoro.group.selected", { name: selectedGroup.name })}
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </section>
         </DisclosureSection>
 

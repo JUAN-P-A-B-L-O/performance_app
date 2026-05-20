@@ -1,0 +1,130 @@
+.panel {
+  --panel-bg: #fff;
+  --panel-border: rgba(148, 163, 184, 0.28);
+  --panel-title: #0f172a;
+  --panel-body: #475569;
+  --panel-status-bg: rgba(15, 23, 42, 0.08);
+  --panel-status-text: #334155;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--panel-border);
+  background:
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.6), transparent 38%),
+    var(--panel-bg);
+}
+
+.dark {
+  --panel-bg: rgba(10, 14, 20, 0.72);
+  --panel-border: rgba(255, 255, 255, 0.12);
+  --panel-title: rgba(255, 255, 255, 0.96);
+  --panel-body: rgba(255, 255, 255, 0.72);
+  --panel-status-bg: rgba(255, 255, 255, 0.1);
+  --panel-status-text: rgba(255, 255, 255, 0.82);
+}
+
+.copy {
+  display: grid;
+  gap: 8px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--panel-status-bg);
+  color: var(--panel-status-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title,
+.body {
+  margin: 0;
+}
+
+.title {
+  color: var(--panel-title);
+  font-size: clamp(1.15rem, 3vw, 1.5rem);
+  line-height: 1.12;
+}
+
+.body {
+  max-width: 46ch;
+  color: var(--panel-body);
+  line-height: 1.5;
+}
+
+.content {
+  display: grid;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.center {
+  justify-items: center;
+  text-align: center;
+}
+
+.center .status,
+.center .body {
+  justify-self: center;
+}
+
+.loading {
+  --panel-status-bg: rgba(8, 145, 178, 0.14);
+  --panel-status-text: #0f766e;
+}
+
+.empty {
+  --panel-status-bg: rgba(15, 23, 42, 0.08);
+  --panel-status-text: #475569;
+}
+
+.error {
+  --panel-status-bg: rgba(185, 28, 28, 0.12);
+  --panel-status-text: #b91c1c;
+}
+
+.success {
+  --panel-status-bg: rgba(22, 101, 52, 0.12);
+  --panel-status-text: #166534;
+}
+
+.dark.loading {
+  --panel-status-bg: rgba(34, 211, 238, 0.14);
+  --panel-status-text: #a5f3fc;
+}
+
+.dark.empty {
+  --panel-status-bg: rgba(255, 255, 255, 0.1);
+  --panel-status-text: rgba(255, 255, 255, 0.82);
+}
+
+.dark.error {
+  --panel-status-bg: rgba(248, 113, 113, 0.14);
+  --panel-status-text: #fecaca;
+}
+
+.dark.success {
+  --panel-status-bg: rgba(74, 222, 128, 0.16);
+  --panel-status-text: #bbf7d0;
+}
+
+@media (min-width: 768px) {
+  .panel {
+    padding: 22px;
+  }
+}

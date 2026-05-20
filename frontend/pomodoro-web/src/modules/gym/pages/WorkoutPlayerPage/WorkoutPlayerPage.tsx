@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { StatePanel } from "@/components/state/StatePanel";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./WorkoutPlayerPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
@@ -217,6 +218,12 @@ export function WorkoutPlayerPage() {
           title={t("gym.nav.workouts")}
           subtitle={t("gym.workout.loadingSession")}
         />
+        <StatePanel
+          status={t("common.state.loading")}
+          title={t("gym.workout.loadingSession")}
+          body={t("common.state.loadingHint")}
+          tone="loading"
+        />
       </main>
     );
   }
@@ -228,12 +235,17 @@ export function WorkoutPlayerPage() {
           title={t("gym.nav.workouts")}
           subtitle={t("gym.workout.sessionUnavailable")}
         />
-        <Card>
-          <p>{t("gym.workout.programDayMissing")}</p>
-          <Button variant="secondary" onClick={() => navigate("/gym/programs")}>
-            {t("gym.programs.title")}
-          </Button>
-        </Card>
+        <StatePanel
+          status={t("common.state.empty")}
+          title={t("gym.workout.sessionUnavailable")}
+          body={t("gym.workout.programDayMissing")}
+          tone="empty"
+          actions={(
+            <Button variant="secondary" onClick={() => navigate("/gym/programs")}>
+              {t("gym.programs.title")}
+            </Button>
+          )}
+        />
       </main>
     );
   }
@@ -245,12 +257,17 @@ export function WorkoutPlayerPage() {
           title={`${t("gym.nav.workouts")}: ${translateValue("program_day", programDay.name)}`}
           subtitle={t("gym.workout.sessionUnavailable")}
         />
-        <Card>
-          <p>{t("gym.workout.programDayIncomplete")}</p>
-          <Button variant="secondary" onClick={() => navigate("/gym/programs")}>
-            {t("gym.programs.title")}
-          </Button>
-        </Card>
+        <StatePanel
+          status={t("common.state.notice")}
+          title={t("gym.workout.sessionUnavailable")}
+          body={t("gym.workout.programDayIncomplete")}
+          tone="empty"
+          actions={(
+            <Button variant="secondary" onClick={() => navigate("/gym/programs")}>
+              {t("gym.programs.title")}
+            </Button>
+          )}
+        />
       </main>
     );
   }
