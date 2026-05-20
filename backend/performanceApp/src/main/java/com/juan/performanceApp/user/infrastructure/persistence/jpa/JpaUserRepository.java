@@ -22,7 +22,7 @@ public class JpaUserRepository implements UserRepositoryI {
 
     @Override
     public User findByEmail(String email) {
-        return userJpaRepository.findByEmail(email)
+        return userJpaRepository.findByNormalizedEmail(email)
                 .map(userEntityMapper::toDomain)
                 .orElse(null);
     }
@@ -54,7 +54,7 @@ public class JpaUserRepository implements UserRepositoryI {
 
     @Override
     public User verifyByEmail(String email) {
-        UserEntity userEntity = userJpaRepository.findByEmail(email).orElse(null);
+        UserEntity userEntity = userJpaRepository.findByNormalizedEmail(email).orElse(null);
 
         if (userEntity == null) {
             return null;
@@ -82,13 +82,51 @@ public class JpaUserRepository implements UserRepositoryI {
         while (current != null) {
             String message = current.getMessage();
 
-            if (message != null && message.toLowerCase().contains("uk_users_email")) {
-                return true;
+            if (message != null) {
+                String normalizedMessage = message.toLowerCase();
+
+                if (normalizedMessage.contains("uk_users_email")) {
+                    return true;
+                }
+
+                if (normalizedMessage.contains("email")
+                        && (normalizedMessage.contains("duplicate")
+                        || normalizedMessage.contains("unique"))) {
+                    return true;
+                }
+            }
+
+            if (current instanceof org.hibernate.exception.ConstraintViolationException constraintViolationException) {
+                String constraintName = constraintViolationException.getConstraintName();
+
+                if (constraintName != null && constraintName.toLowerCase().contains("email")) {
+                    return true;
+                }
+            }
+
+            if (current instanceof java.sql.SQLException sqlException) {
+                if ("23505".equals(sqlException.getSQLState()) && messageContainsEmail(sqlException.getMessage())) {
+                    return true;
+                }
             }
 
             current = current.getCause();
         }
 
         return false;
+    }
+
+    private boolean messageContainsEmail(String message) {
+        if (message == null) {
+            return false;
+        }
+
+        String normalizedMessage = message.toLowerCase();
+
+        if (normalizedMessage.contains("uk_users_email")) {
+                return true;
+        }
+
+        return normalizedMessage.contains("email");
     }
 }
