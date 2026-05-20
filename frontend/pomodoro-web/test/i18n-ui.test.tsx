@@ -117,6 +117,18 @@ function TimerCompletionAlertProbe() {
   );
 }
 
+function TimerSwitchingMessagesProbe() {
+  const { t } = useI18n();
+
+  return (
+    <div>
+      <span>{t("pomodoro.timer.switching.completed")}</span>
+      <span>{t("pomodoro.timer.switching.partial")}</span>
+      <span>{t("pomodoro.timer.alert.switchError")}</span>
+    </div>
+  );
+}
+
 afterEach(() => {
   if (originalWindow === undefined) {
     Reflect.deleteProperty(globalThis, "window");
@@ -256,5 +268,35 @@ describe("i18n UI wiring", () => {
 
     expect(markup).toContain(">Pausa curta concluído<");
     expect(markup).toContain(">Pausa curta terminou. Hora de trocar de etapa.<");
+  });
+
+  it("localizes timer mode-switch save status and fallback alert copy", () => {
+    mockWindow({ browserLanguage: "en-US" });
+
+    const englishMarkup = renderToStaticMarkup(
+      <I18nProvider>
+        <TimerSwitchingMessagesProbe />
+      </I18nProvider>,
+    );
+
+    expect(englishMarkup).toContain(">Saving completed session before switching...<");
+    expect(englishMarkup).toContain(">Saving current session before switching...<");
+    expect(englishMarkup).toContain(
+      ">Could not switch modes because the current session was not saved. Your focus session was paused to preserve progress.<",
+    );
+
+    mockWindow({ browserLanguage: "pt-BR" });
+
+    const portugueseMarkup = renderToStaticMarkup(
+      <I18nProvider>
+        <TimerSwitchingMessagesProbe />
+      </I18nProvider>,
+    );
+
+    expect(portugueseMarkup).toContain(">Salvando sessao concluida antes de trocar de modo...<");
+    expect(portugueseMarkup).toContain(">Salvando sessao atual antes de trocar de modo...<");
+    expect(portugueseMarkup).toContain(
+      ">Nao foi possivel trocar de modo porque a sessao atual nao foi salva. Sua sessao de foco foi pausada para preservar o progresso.<",
+    );
   });
 });

@@ -90,6 +90,11 @@ async function flushEffects() {
   await Promise.resolve();
 }
 
+async function flushMicrotasks() {
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
 describe("TimerCard recovery behavior", () => {
   beforeEach(() => {
     hookMocks.effects = [];
@@ -121,6 +126,7 @@ describe("TimerCard recovery behavior", () => {
     Object.defineProperty(globalThis, "window", {
       configurable: true,
       value: {
+        alert: vi.fn(),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
         clearInterval: vi.fn(),
@@ -129,10 +135,17 @@ describe("TimerCard recovery behavior", () => {
       },
       writable: true,
     });
+
+    Object.defineProperty(globalThis, "alert", {
+      configurable: true,
+      value: vi.fn(),
+      writable: true,
+    });
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    Reflect.deleteProperty(globalThis, "alert");
     Reflect.deleteProperty(globalThis, "document");
     Reflect.deleteProperty(globalThis, "window");
   });
@@ -260,5 +273,107 @@ describe("TimerCard recovery behavior", () => {
       elapsedSeconds: 600,
       remainingSeconds: 900,
     });
+  });
+
+  it("persists the active session as a mode switch before applying the requested mode", async () => {
+    persistenceMocks.getRecoveredPomodoroSession.mockResolvedValue(null);
+    persistenceMocks.finishPomodoroSession.mockResolvedValue({
+      id: "session-switch",
+      groupId: "group-7",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:53:00.000Z",
+      finishedAt: "2026-05-19T12:00:00.000Z",
+      elapsedSeconds: 420,
+      status: "PARTIAL",
+    });
+
+    const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
+    const tree = TimerCard({ groupId: "group-7", completedTodayCount: 0, dailyTarget: 8 });
+
+    hookMocks.refs[0].current = {
+      id: "session-switch",
+      groupId: "group-7",
+      mode: "anonymous",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:53:00.000Z",
+      plannedMinutes: 25,
+      state: "paused",
+      accumulatedElapsedSeconds: 420,
+      token: 0,
+    };
+
+    const shortModeButton = tree.props.children[0].props.children[1];
+    shortModeButton.props.onClick();
+    await flushMicrotasks();
+
+    expect(persistenceMocks.finishPomodoroSession).toHaveBeenCalledWith(
+      "session-switch",
+      "anonymous",
+      420,
+    );
+    expect(persistenceMocks.updateActivePomodoroSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: "session-switch",
+        state: "paused",
+        accumulatedElapsedSeconds: 420,
+      }),
+    );
+    expect(
+      hookMocks.setters.some((setter) =>
+        setter.mock.calls.some((call) => call[0] === "switching-partial"),
+      ),
+    ).toBe(true);
+    expect(
+      hookMocks.setters.some((setter) =>
+        setter.mock.calls.some((call) => call[0] === "short"),
+      ),
+    ).toBe(true);
+    expect(hookMocks.refs[0].current).toBeNull();
+    expect(hookMocks.refs[3].current).toBeNull();
+  });
+
+  it("pauses and preserves progress when a mode switch save fails", async () => {
+    persistenceMocks.getRecoveredPomodoroSession.mockResolvedValue(null);
+    persistenceMocks.finishPomodoroSession.mockRejectedValue(new Error("save failed"));
+
+    const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
+    const tree = TimerCard({ groupId: "group-7", completedTodayCount: 0, dailyTarget: 8 });
+
+    hookMocks.refs[0].current = {
+      id: "session-switch",
+      groupId: "group-7",
+      mode: "anonymous",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:53:00.000Z",
+      plannedMinutes: 25,
+      state: "paused",
+      accumulatedElapsedSeconds: 420,
+      token: 0,
+    };
+
+    const shortModeButton = tree.props.children[0].props.children[1];
+    shortModeButton.props.onClick();
+    await flushMicrotasks();
+
+    expect(persistenceMocks.finishPomodoroSession).toHaveBeenCalledWith(
+      "session-switch",
+      "anonymous",
+      420,
+    );
+    expect(hookMocks.refs[0].current).toEqual(
+      expect.objectContaining({
+        id: "session-switch",
+        state: "paused",
+        accumulatedElapsedSeconds: 420,
+      }),
+    );
+    expect(hookMocks.setters[2]).toHaveBeenCalledWith(1080);
+    expect(hookMocks.setters[6]).toHaveBeenCalledWith({
+      status: "paused",
+      elapsedSeconds: 420,
+      remainingSeconds: 1080,
+    });
+    expect(globalThis.alert).toHaveBeenCalledWith("pomodoro.timer.alert.switchError");
+    expect(hookMocks.refs[3].current).toBeNull();
   });
 });
