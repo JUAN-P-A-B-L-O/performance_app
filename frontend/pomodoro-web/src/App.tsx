@@ -20,9 +20,9 @@ export default function App() {
         <NavigationHistoryTracker />
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
           <Route element={<AppShell />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
             <Route
               path="/pomodoro/analytics"
               element={

@@ -113,33 +113,12 @@ export function GymDashboardPage() {
         .slice(0, 3),
     [bodyWeight, goals, nutritionRange, today, workouts]
   );
-  const navItems = [
-    { label: t("gym.nav.analytics"), path: "/gym/analytics" },
-    { label: t("gym.nav.workouts"), path: "/gym/workouts" },
-    { label: t("gym.nav.exercises"), path: "/gym/exercises" },
-    { label: t("gym.nav.nutrition"), path: "/gym/nutrition" },
-    { label: t("gym.nav.body"), path: "/gym/body" },
-    { label: t("gym.nav.recovery"), path: "/gym/recovery" },
-    { label: "Goals", path: "/gym/goals" },
-    { label: t("gym.nav.programs"), path: "/gym/programs" },
-    { label: t("gym.nav.settings"), path: "/gym/settings" },
-  ];
 
   return (
     <main className={styles.page}>
       <SectionHeader
         title={t("gym.dashboard.title")}
         subtitle={t("gym.dashboard.subtitle", { suffix: subtitleSuffix })}
-        actions={
-          <div className={styles.headerActions}>
-            <Link to="/gym/analytics">
-              <Button variant="secondary">{t("gym.dashboard.viewAnalytics")}</Button>
-            </Link>
-            <Link to="/gym/workouts">
-              <Button variant="secondary">{t("gym.dashboard.viewHistory")}</Button>
-            </Link>
-          </div>
-        }
       />
 
       <section className={styles.grid}>
@@ -288,17 +267,6 @@ export function GymDashboardPage() {
             <p className={styles.muted}>{t("gym.dashboard.noNutrition")}</p>
           )}
         </Card>
-      </section>
-
-      <section className={styles.grid}>
-        {navItems.map((item) => (
-          <Link key={item.label} to={item.path} className={styles.navCard}>
-            <Card>
-              <h3>{item.label}</h3>
-              <p className={styles.muted}>{t("gym.nav.openModule", { label: item.label })}</p>
-            </Card>
-          </Link>
-        ))}
       </section>
     </main>
   );

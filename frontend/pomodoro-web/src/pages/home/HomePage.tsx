@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { useAuth } from "@/components/auth/useAuth";
 import { useI18n } from "@/i18n/useI18n";
 import {
@@ -249,18 +248,21 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className={styles.actions}>
-          <Link className={styles.pill} to={isAuthenticated ? "/pomodoro/analytics" : "/login"}>
-            {t("pomodoro.header.report")}
-          </Link>
-          <Link className={styles.pill} to="/pomodoro/history">
-            {t("pomodoro.header.history")}
-          </Link>
-          <Link className={styles.pill} to={isAuthenticated ? "/" : "/login"}>
-            {isAuthenticated ? t("pomodoro.header.account") : t("pomodoro.header.signIn")}
-          </Link>
-        </div>
       </header>
+
+      {migrationMessage ? (
+        <section className={styles.migrationNotice}>
+          {migrationMessage}
+        </section>
+      ) : null}
+
+      <TimerCard
+        groupId={groupId}
+        completedTodayCount={completedTodayCount}
+        dailyGoalProgress={dailyGoalProgress}
+        dailyTarget={dailyTarget}
+        onPomodoroSaved={handlePomodoroSaved}
+      />
 
       <section className={styles.summaryCard}>
         <div className={styles.summaryContent}>
@@ -310,20 +312,6 @@ export function HomePage() {
         </div>
         <div className={styles.summaryValue}>{completedTodayCount}</div>
       </section>
-
-      {migrationMessage ? (
-        <section className={styles.migrationNotice}>
-          {migrationMessage}
-        </section>
-      ) : null}
-
-      <TimerCard
-        groupId={groupId}
-        completedTodayCount={completedTodayCount}
-        dailyGoalProgress={dailyGoalProgress}
-        dailyTarget={dailyTarget}
-        onPomodoroSaved={handlePomodoroSaved}
-      />
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
