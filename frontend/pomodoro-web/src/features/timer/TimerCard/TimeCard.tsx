@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./TimerCard.module.scss";
 import {
+  getBreakRecommendation,
   MODE_MINUTES,
   MODE_TO_TYPE,
   formatMMSS,
   resolvePersistenceOutcome,
 } from "../../../domain/pomodoro/timer/timerMachine";
-import type { Mode } from "../../../domain/pomodoro/timer/timerMachine";
+import type { BreakRecommendation, Mode } from "../../../domain/pomodoro/timer/timerMachine";
 import type { PomodoroSessionStatus, PomodoroType } from "@/domain/pomodoro/pomodoroTypes";
 import {
   finishPomodoroSession,
@@ -29,6 +30,9 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   const [saveState, setSaveState] = useState<"idle" | "saving-completed" | "saving-partial">("idle");
   const [lastSavedStatus, setLastSavedStatus] = useState<PomodoroSessionStatus | null>(null);
   const [lastSavedElapsedSeconds, setLastSavedElapsedSeconds] = useState<number | null>(null);
+  const [completedPomodorosCount, setCompletedPomodorosCount] = useState(0);
+  const [breakRecommendation, setBreakRecommendation] = useState<BreakRecommendation | null>(null);
+  const [isRecommendationOverridden, setIsRecommendationOverridden] = useState(false);
   const activeSessionRef = useRef<{
     id: string;
     mode: PomodoroPersistenceMode;
@@ -44,6 +48,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   const saveStateRef = useRef<"idle" | "saving-completed" | "saving-partial">("idle");
   const stopAfterStartRef = useRef(false);
   const startTokenRef = useRef(0);
+  const completedPomodorosCountRef = useRef(0);
 
   const theme = useMemo(() => (mode === "pomodoro" ? "pomodoro" : mode), [mode]);
   const isPersisting = saveState !== "idle";
@@ -57,6 +62,10 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   }, [mode]);
 
   useEffect(() => {
+    completedPomodorosCountRef.current = completedPomodorosCount;
+  }, [completedPomodorosCount]);
+
+  useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
@@ -66,6 +75,10 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       : t("pomodoro.timer.documentTitle.idle");
   }, [secondsLeft, running, t]);
 
+  const handleCompletedTick = useEffectEvent(() => {
+    void persistActiveSession("completed");
+  });
+
   useEffect(() => {
     if (!running) return;
 
@@ -73,7 +86,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           setRunning(false);
-          void persistActiveSession("completed");
+          handleCompletedTick();
           return 0;
         }
         return prev - 1;
@@ -81,7 +94,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [onPomodoroCompleted, running]);
+  }, [running]);
 
   async function handleToggle() {
     if (saveStateRef.current !== "idle") {
@@ -125,6 +138,11 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
           token: startToken,
         };
 
+        if (breakRecommendation != null) {
+          setBreakRecommendation(null);
+          setIsRecommendationOverridden(false);
+        }
+
         if (!runningRef.current || stopAfterStartRef.current || pendingModeRef.current != null) {
           stopAfterStartRef.current = false;
           void persistActiveSession("partial");
@@ -154,6 +172,10 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   function selectMode(nextMode: Mode) {
     if (nextMode === mode) {
       return;
+    }
+
+    if (breakRecommendation != null) {
+      setIsRecommendationOverridden(nextMode !== breakRecommendation.mode);
     }
 
     if (saveStateRef.current !== "idle") {
@@ -212,6 +234,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       resolvedOutcome === "completed" ? "saving-completed" : "saving-partial"
     );
     const sessionToken = activeSession.token;
+    let autoPreparedBreakMode: Mode | null = null;
 
     try {
       const savedSession = await finishPomodoroSession(
@@ -226,6 +249,14 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
         savedSession.status === "COMPLETED" &&
         activeSession.type === "POMODORO"
       ) {
+        const nextCompletedPomodoros = completedPomodorosCountRef.current + 1;
+        const nextRecommendation = getBreakRecommendation(nextCompletedPomodoros);
+
+        completedPomodorosCountRef.current = nextCompletedPomodoros;
+        setCompletedPomodorosCount(nextCompletedPomodoros);
+        setBreakRecommendation(nextRecommendation);
+        setIsRecommendationOverridden(false);
+        autoPreparedBreakMode = nextRecommendation.mode;
         onPomodoroCompleted?.();
       }
     } catch {
@@ -235,20 +266,17 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       persistingSessionIdRef.current = null;
       updateSaveState("idle");
 
-      if (sessionToken !== startTokenRef.current) {
-        return;
-      }
+      if (sessionToken === startTokenRef.current) {
+        const nextMode = pendingModeRef.current;
+        pendingModeRef.current = null;
 
-      const nextMode = pendingModeRef.current;
-      pendingModeRef.current = null;
-
-      if (nextMode != null) {
-        applyMode(nextMode);
-        return;
-      }
-
-      if (resolvedOutcome === "partial") {
-        setSecondsLeft(MODE_MINUTES[modeRef.current] * 60);
+        if (nextMode != null) {
+          applyMode(nextMode);
+        } else if (autoPreparedBreakMode != null) {
+          applyMode(autoPreparedBreakMode);
+        } else if (resolvedOutcome === "partial") {
+          setSecondsLeft(MODE_MINUTES[modeRef.current] * 60);
+        }
       }
     }
   }
@@ -257,6 +285,30 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
     saveStateRef.current = nextState;
     setSaveState(nextState);
   }
+
+  function getModeLabel(value: Mode) {
+    switch (value) {
+      case "pomodoro":
+        return t("pomodoro.timer.pomodoro");
+      case "short":
+        return t("pomodoro.timer.short");
+      case "long":
+        return t("pomodoro.timer.long");
+    }
+  }
+
+  const recommendationMessage = breakRecommendation == null
+    ? null
+    : isRecommendationOverridden
+      ? t("pomodoro.timer.recommendation.override", {
+          currentMode: getModeLabel(mode),
+          suggestedMode: getModeLabel(breakRecommendation.mode),
+        })
+      : t(`pomodoro.timer.recommendation.${breakRecommendation.mode}`, {
+          completed: breakRecommendation.completedPomodoros,
+          interval: breakRecommendation.interval,
+          mode: getModeLabel(breakRecommendation.mode),
+        });
 
   return (
     <div className={styles.card}>
@@ -285,6 +337,12 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       <div className={styles.hint}>
         {groupId ? t("pomodoro.timer.linked") : t("pomodoro.timer.unlinked")}
       </div>
+
+      {recommendationMessage ? (
+        <div className={styles.recommendation}>
+          {recommendationMessage}
+        </div>
+      ) : null}
 
       {saveState === "saving-completed" ? (
         <div className={`${styles.sessionStatus} ${styles.saving}`}>

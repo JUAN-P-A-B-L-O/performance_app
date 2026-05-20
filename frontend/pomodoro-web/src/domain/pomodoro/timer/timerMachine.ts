@@ -13,6 +13,12 @@ export type TimerPersistenceOutcome =
   | "completed"
   | "partial";
 
+export type BreakRecommendation = {
+  completedPomodoros: number;
+  interval: number;
+  mode: Exclude<Mode, "pomodoro">;
+};
+
 /**
  * Duração padrão de cada modo (em minutos)
  */
@@ -21,6 +27,8 @@ export const MODE_MINUTES: Record<Mode, number> = {
   short: 5,
   long: 15,
 };
+
+export const LONG_BREAK_INTERVAL = 4;
 
 /**
  * Mapeia modo da UI para o tipo do backend
@@ -63,4 +71,17 @@ export function resolvePersistenceOutcome(
   return now - startedAtTime >= Math.max(0, plannedMinutes) * 60 * 1000
     ? "completed"
     : "partial";
+}
+
+export function getBreakRecommendation(
+  completedPomodoros: number,
+  interval = LONG_BREAK_INTERVAL,
+): BreakRecommendation {
+  const shouldTakeLongBreak = completedPomodoros > 0 && completedPomodoros % interval === 0;
+
+  return {
+    completedPomodoros,
+    interval,
+    mode: shouldTakeLongBreak ? "long" : "short",
+  };
 }
