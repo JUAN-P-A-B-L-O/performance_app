@@ -8,6 +8,7 @@ import com.juan.performanceApp.user.infrastructure.persistence.mappers.UserEntit
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -22,7 +23,7 @@ public class JpaUserRepository implements UserRepositoryI {
 
     @Override
     public User findByEmail(String email) {
-        return userJpaRepository.findByNormalizedEmail(email)
+        return findByNormalizedEmail(email)
                 .map(userEntityMapper::toDomain)
                 .orElse(null);
     }
@@ -54,7 +55,7 @@ public class JpaUserRepository implements UserRepositoryI {
 
     @Override
     public User verifyByEmail(String email) {
-        UserEntity userEntity = userJpaRepository.findByNormalizedEmail(email).orElse(null);
+        UserEntity userEntity = findByNormalizedEmail(email).orElse(null);
 
         if (userEntity == null) {
             return null;
@@ -128,5 +129,10 @@ public class JpaUserRepository implements UserRepositoryI {
         }
 
         return normalizedMessage.contains("email");
+    }
+
+    private Optional<UserEntity> findByNormalizedEmail(String email) {
+        return Optional.ofNullable(userJpaRepository.findByNormalizedEmail(email))
+                .orElse(Optional.empty());
     }
 }

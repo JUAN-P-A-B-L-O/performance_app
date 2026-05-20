@@ -51,6 +51,18 @@ class JpaUserRepositoryTest {
     }
 
     @Test
+    void returnsNullWhenNormalizedEmailLookupReturnsNullOptional() {
+        StubUserJpaRepository stub = new StubUserJpaRepository();
+        stub.userByNormalizedEmail = null;
+        JpaUserRepository repository = new JpaUserRepository(stub.repository(), userEntityMapper);
+
+        User foundUser = repository.findByEmail("missing@example.com");
+
+        assertEquals("missing@example.com", stub.lastNormalizedLookup);
+        assertNull(foundUser);
+    }
+
+    @Test
     void verifiesUsersByNormalizedEmail() {
         StubUserJpaRepository stub = new StubUserJpaRepository();
         UserEntity userEntity = new UserEntity("User", " Pending@Example.com ", "encoded-password", false);
