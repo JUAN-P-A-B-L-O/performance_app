@@ -154,6 +154,10 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
+.compactBottomNav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .navItem {
   min-height: 3.75rem;
   padding: 0.65rem 0.45rem;

@@ -5,7 +5,7 @@ import styles from "./LandingPage.module.scss";
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const { auth, logout } = useAuth();
+  const { auth, isAuthenticated, logout } = useAuth();
   const { t } = useI18n();
 
   function handleLogout() {
@@ -24,8 +24,8 @@ export function LandingPage() {
             {t("landing.pomodoro")}
           </Link>
 
-          <Link to="/gym" className={styles.button}>
-            {t("landing.gym")}
+          <Link to={isAuthenticated ? "/gym" : "/login"} className={styles.button}>
+            {isAuthenticated ? t("landing.gym") : t("pomodoro.header.signIn")}
           </Link>
         </div>
 

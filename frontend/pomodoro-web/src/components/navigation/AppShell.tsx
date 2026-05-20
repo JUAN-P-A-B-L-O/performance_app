@@ -7,6 +7,10 @@ import styles from "./AppShell.module.scss";
 
 const HOME_PATHS = new Set(["/pomodoro", "/gym"]);
 
+type AppShellProps = {
+  navigationMode?: "public" | "private";
+};
+
 function normalizePathname(pathname: string) {
   const normalized = pathname.replace(/\/+$/, "");
 
@@ -81,14 +85,21 @@ function isRouteActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell() {
+export function AppShell({ navigationMode = "private" }: AppShellProps) {
   const { isAuthenticated } = useAuth();
   const { t } = useI18n();
   const location = useLocation();
   const pathname = normalizePathname(location.pathname);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const hasPrivateAccess = navigationMode === "private" && isAuthenticated;
   const isGymRoute = pathname.startsWith("/gym");
   const showBackButton = !HOME_PATHS.has(pathname);
+  const bottomNavClassName = [
+    styles.bottomNav,
+    !isGymRoute && !hasPrivateAccess ? styles.compactBottomNav : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const shellClassName = [
     styles.shell,
     showBackButton ? styles.withBack : "",
@@ -100,8 +111,8 @@ export function AppShell() {
   const topLink = isGymRoute
     ? { to: "/pomodoro", label: t("shell.pomodoro") }
     : {
-        to: isAuthenticated ? "/gym" : "/login",
-        label: isAuthenticated ? t("shell.gym") : t("pomodoro.header.signIn"),
+        to: hasPrivateAccess ? "/gym" : "/login",
+        label: hasPrivateAccess ? t("shell.gym") : t("pomodoro.header.signIn"),
       };
   const bottomNavItems = isGymRoute
     ? [
@@ -110,12 +121,18 @@ export function AppShell() {
         { to: "/gym/exercises", label: t("gym.nav.exercises"), icon: "exercises" },
         { to: "/gym/analytics", label: t("gym.nav.analytics"), icon: "analytics" },
       ]
-    : [
-        { to: "/pomodoro", label: t("shell.nav.timer"), icon: "timer" },
-        { to: "/pomodoro/history", label: t("pomodoro.header.history"), icon: "history" },
-        { to: "/pomodoro/analytics", label: t("pomodoro.header.report"), icon: "analytics" },
-        { to: "/gym", label: t("shell.gym"), icon: "module" },
-      ];
+    : hasPrivateAccess
+      ? [
+          { to: "/pomodoro", label: t("shell.nav.timer"), icon: "timer" },
+          { to: "/pomodoro/history", label: t("pomodoro.header.history"), icon: "history" },
+          { to: "/pomodoro/analytics", label: t("pomodoro.header.report"), icon: "analytics" },
+          { to: "/gym", label: t("shell.gym"), icon: "module" },
+        ]
+      : [
+          { to: "/pomodoro", label: t("shell.nav.timer"), icon: "timer" },
+          { to: "/pomodoro/history", label: t("pomodoro.header.history"), icon: "history" },
+          { to: "/login", label: t("pomodoro.header.signIn"), icon: "account" },
+        ];
   const menuItems = isGymRoute
     ? [
         { to: "/gym/nutrition", label: t("gym.nav.nutrition") },
@@ -125,14 +142,20 @@ export function AppShell() {
         { to: "/gym/programs", label: t("gym.nav.programs") },
         { to: "/gym/settings", label: t("gym.nav.settings") },
       ]
-    : [
-        { to: "/pomodoro/history", label: t("pomodoro.header.history") },
-        { to: "/pomodoro/analytics", label: t("pomodoro.header.report") },
-        {
-          to: isAuthenticated ? "/" : "/login",
-          label: isAuthenticated ? t("pomodoro.header.account") : t("pomodoro.header.signIn"),
-        },
-      ];
+    : hasPrivateAccess
+      ? [
+          { to: "/pomodoro/history", label: t("pomodoro.header.history") },
+          { to: "/pomodoro/analytics", label: t("pomodoro.header.report") },
+          {
+            to: "/",
+            label: t("pomodoro.header.account"),
+          },
+        ]
+      : [
+          { to: "/pomodoro/history", label: t("pomodoro.header.history") },
+          { to: "/login", label: t("pomodoro.header.signIn") },
+          { to: "/signup", label: t("signup.title") },
+        ];
   const isMoreActive = isGymRoute
     ? menuItems.some((item) => isRouteActive(pathname, item.to))
     : false;
@@ -194,7 +217,7 @@ export function AppShell() {
         </main>
       </div>
 
-      <nav className={styles.bottomNav} aria-label={t("shell.primaryNavigation")}>
+      <nav className={bottomNavClassName} aria-label={t("shell.primaryNavigation")}>
         {bottomNavItems.map((item) => (
           <NavLink
             key={item.to}
@@ -266,6 +289,15 @@ function ShellIcon({ name }: { name: string }) {
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth="1.8"
+          />
+        </svg>
+      );
+    case "account":
+      return (
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path
+            d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.33 0-6 1.79-6 4v1h12v-1c0-2.21-2.67-4-6-4Z"
+            fill="currentColor"
           />
         </svg>
       );
