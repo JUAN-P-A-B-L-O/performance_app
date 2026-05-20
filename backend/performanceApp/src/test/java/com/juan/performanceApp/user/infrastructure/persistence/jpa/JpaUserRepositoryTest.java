@@ -4,11 +4,12 @@ import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import com.juan.performanceApp.user.domain.model.User;
 import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import com.juan.performanceApp.user.infrastructure.persistence.mappers.UserEntityMapper;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import java.lang.reflect.Proxy;
 import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JpaUserRepositoryTest {
 
@@ -49,6 +51,22 @@ class JpaUserRepositoryTest {
     }
 
     @Test
+    void verifiesUsersByNormalizedEmail() {
+        StubUserJpaRepository stub = new StubUserJpaRepository();
+        UserEntity userEntity = new UserEntity("User", " Pending@Example.com ", "encoded-password", false);
+        setField(userEntity, "id", UUID.randomUUID());
+        stub.userByNormalizedEmail = Optional.of(userEntity);
+        JpaUserRepository repository = new JpaUserRepository(stub.repository(), userEntityMapper);
+
+        User verifiedUser = repository.verifyByEmail(" pending@example.com ");
+
+        assertEquals(" pending@example.com ", stub.lastNormalizedLookup);
+        assertTrue(stub.lastSavedEntity.isVerified());
+        assertTrue(verifiedUser.isVerified());
+        assertEquals("pending@example.com", verifiedUser.getEmail());
+    }
+
+    @Test
     void wrapsEmailUniqueConstraintViolations() {
         StubUserJpaRepository stub = new StubUserJpaRepository();
         stub.saveException = new DataIntegrityViolationException(
@@ -57,6 +75,35 @@ class JpaUserRepositoryTest {
                         "duplicate key value violates unique constraint \"users_email_key\" Detail: Key (email)=(test@example.com) already exists.",
                         "23505"
                 )
+        );
+        JpaUserRepository repository = new JpaUserRepository(stub.repository(), userEntityMapper);
+        User user = User.newUser("User", "test@example.com", "password123");
+
+        assertThrows(EmailAlreadyInUseException.class, () -> repository.create(user));
+    }
+
+    @Test
+    void wrapsConstraintViolationsWhenConstraintNameMentionsEmail() {
+        StubUserJpaRepository stub = new StubUserJpaRepository();
+        stub.saveException = new DataIntegrityViolationException(
+                "constraint violation",
+                new ConstraintViolationException(
+                        "duplicate key value violates unique constraint",
+                        new SQLException("duplicate key value violates unique constraint", "23505"),
+                        "users_email_key"
+                )
+        );
+        JpaUserRepository repository = new JpaUserRepository(stub.repository(), userEntityMapper);
+        User user = User.newUser("User", "test@example.com", "password123");
+
+        assertThrows(EmailAlreadyInUseException.class, () -> repository.create(user));
+    }
+
+    @Test
+    void wrapsGenericIntegrityViolationsWhenMessageMentionsUniqueEmail() {
+        StubUserJpaRepository stub = new StubUserJpaRepository();
+        stub.saveException = new DataIntegrityViolationException(
+                "duplicate value for email unique constraint"
         );
         JpaUserRepository repository = new JpaUserRepository(stub.repository(), userEntityMapper);
         User user = User.newUser("User", "test@example.com", "password123");
@@ -90,6 +137,7 @@ class JpaUserRepositoryTest {
         private Optional<UserEntity> userByNormalizedEmail = Optional.empty();
         private DataIntegrityViolationException saveException;
         private String lastNormalizedLookup;
+        private UserEntity lastSavedEntity;
 
         private UserJpaRepository repository() {
             return (UserJpaRepository) Proxy.newProxyInstance(
@@ -106,7 +154,8 @@ class JpaUserRepositoryTest {
                                     throw saveException;
                                 }
 
-                                yield args[0];
+                                lastSavedEntity = (UserEntity) args[0];
+                                yield lastSavedEntity;
                             }
                             case "findById" -> Optional.empty();
                             case "hashCode" -> System.identityHashCode(proxy);
