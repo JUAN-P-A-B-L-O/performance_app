@@ -14,6 +14,8 @@ export type AuthErrorCode =
   | "EMAIL_ALREADY_IN_USE"
   | "VALIDATION_ERROR"
   | "RATE_LIMITED"
+  | "EMAIL_DELIVERY_FAILED"
+  | "EMAIL_DELIVERY_TEMPORARILY_UNAVAILABLE"
   | "NETWORK_ERROR";
 
 export class AuthServiceError extends Error {
@@ -40,6 +42,10 @@ type AccountLifecycleResponse = {
 type CurrentUserResponse = AuthUser;
 type RefreshRequest = {
   refreshToken: string;
+};
+
+type ErrorResponse = {
+  errorCode?: string;
 };
 
 const authHttp = axios.create({
@@ -89,21 +95,11 @@ export async function signup(email: string, password: string): Promise<PendingVe
       400: { code: "VALIDATION_ERROR", message: "The submitted data is invalid." },
       409: { code: "EMAIL_ALREADY_IN_USE", message: "An account with this email already exists." },
       429: { code: "RATE_LIMITED", message: "Too many signup attempts. Please try again later." },
-    });
-  }
-}
-
-export async function verifyAccount(email: string): Promise<AccountLifecycleResponse> {
-  try {
-    const normalizedEmail = normalizeEmail(email);
-    const { data } = await authHttp.post<AccountLifecycleResponse>("/auth/verify", {
-      email: normalizedEmail,
-    });
-
-    return data;
-  } catch (error) {
-    throw mapAuthError(error, {
-      400: { code: "VALIDATION_ERROR", message: "The submitted data is invalid." },
+      502: { code: "EMAIL_DELIVERY_FAILED", message: "We could not deliver the verification email." },
+      503: {
+        code: "EMAIL_DELIVERY_TEMPORARILY_UNAVAILABLE",
+        message: "Verification email delivery is temporarily unavailable.",
+      },
     });
   }
 }
@@ -176,6 +172,48 @@ function mapAuthError(
   statusMap: Partial<Record<number, { code: AuthErrorCode; message: string }>>
 ) {
   if (axios.isAxiosError(error)) {
+    const errorCode = readErrorCode(error.response?.data);
+
+    if (errorCode === "INVALID_CREDENTIALS") {
+      return new AuthServiceError("INVALID_CREDENTIALS", "Invalid credentials.");
+    }
+
+    if (errorCode === "ACCOUNT_PENDING_VERIFICATION") {
+      return new AuthServiceError(
+        "ACCOUNT_PENDING_VERIFICATION",
+        "Account verification is required before signing in."
+      );
+    }
+
+    if (errorCode === "EMAIL_ALREADY_IN_USE") {
+      return new AuthServiceError(
+        "EMAIL_ALREADY_IN_USE",
+        "An account with this email already exists."
+      );
+    }
+
+    if (errorCode === "SIGNUP_RATE_LIMITED") {
+      return new AuthServiceError("RATE_LIMITED", "Too many signup attempts. Please try again later.");
+    }
+
+    if (errorCode === "VALIDATION_ERROR" || errorCode === "BAD_REQUEST") {
+      return new AuthServiceError("VALIDATION_ERROR", "The submitted data is invalid.");
+    }
+
+    if (errorCode === "EMAIL_DELIVERY_FAILED") {
+      return new AuthServiceError(
+        "EMAIL_DELIVERY_FAILED",
+        "We could not deliver the verification email."
+      );
+    }
+
+    if (errorCode === "EMAIL_DELIVERY_TEMPORARILY_UNAVAILABLE") {
+      return new AuthServiceError(
+        "EMAIL_DELIVERY_TEMPORARILY_UNAVAILABLE",
+        "Verification email delivery is temporarily unavailable."
+      );
+    }
+
     const mappedError = error.response?.status != null ? statusMap[error.response.status] : undefined;
 
     if (mappedError != null) {
@@ -184,6 +222,15 @@ function mapAuthError(
   }
 
   return new AuthServiceError("NETWORK_ERROR", "Network error.");
+}
+
+function readErrorCode(data: unknown) {
+  if (data == null || typeof data !== "object") {
+    return null;
+  }
+
+  const errorCode = (data as ErrorResponse).errorCode;
+  return typeof errorCode === "string" ? errorCode : null;
 }
 
 function readTokenSubject(token: string): string | null {

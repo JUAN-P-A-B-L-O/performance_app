@@ -1,7 +1,8 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { VerificationPendingPanel } from "@/components/auth/VerificationPendingPanel";
 import { useAuth } from "@/components/auth/useAuth";
-import { AuthServiceError, login, verifyAccount } from "@/services/authService";
+import { AuthServiceError, login, signup } from "@/services/authService";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./LoginPage.module.scss";
 
@@ -33,14 +34,24 @@ function getPasswordError(password: string, t: (key: string) => string) {
   return "";
 }
 
+function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const { t } = useI18n();
-  const { auth, pendingVerification, saveAuth, clearPendingVerification } = useAuth();
+  const {
+    auth,
+    pendingVerification,
+    saveAuth,
+    savePendingVerification,
+    clearPendingVerification,
+  } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
 
@@ -71,6 +82,9 @@ export function LoginPage() {
         error instanceof AuthServiceError
         && error.code === "ACCOUNT_PENDING_VERIFICATION"
       ) {
+        const normalizedEmail = normalizeEmail(email);
+        savePendingVerification({ email: normalizedEmail, state: "PENDING_VERIFICATION" });
+        setEmail(normalizedEmail);
         setSubmitError(t("login.errors.pendingVerification"));
       } else {
         setSubmitError(t("login.errors.network"));
@@ -80,29 +94,47 @@ export function LoginPage() {
     }
   }
 
-  async function handleVerifyAccount() {
-    if (pendingVerification == null || isVerifying) {
+  async function handleResendVerification() {
+    if (pendingVerification == null || isResending || passwordError || !password) {
       return;
     }
 
     setSubmitError("");
     setVerificationMessage("");
-    setIsVerifying(true);
+    setIsResending(true);
 
     try {
-      await verifyAccount(pendingVerification.email);
-      clearPendingVerification();
+      const result = await signup(pendingVerification.email, password);
+      savePendingVerification(result);
       setEmail(pendingVerification.email);
-      setVerificationMessage(t("login.verification.success"));
+      setVerificationMessage(t("login.verification.resent"));
     } catch (error) {
-      if (error instanceof AuthServiceError && error.code === "VALIDATION_ERROR") {
-        setSubmitError(t("login.verification.error"));
+      if (error instanceof AuthServiceError) {
+        if (error.code === "RATE_LIMITED") {
+          setSubmitError(t("login.verification.rateLimited"));
+        } else if (error.code === "VALIDATION_ERROR") {
+          setSubmitError(t("login.verification.error"));
+        } else if (error.code === "EMAIL_DELIVERY_FAILED") {
+          setSubmitError(t("login.verification.deliveryFailed"));
+        } else if (error.code === "EMAIL_DELIVERY_TEMPORARILY_UNAVAILABLE") {
+          setSubmitError(t("login.verification.deliveryUnavailable"));
+        } else if (error.code === "EMAIL_ALREADY_IN_USE") {
+          setVerificationMessage(t("login.verification.alreadyPending"));
+        } else {
+          setSubmitError(t("login.errors.network"));
+        }
       } else {
         setSubmitError(t("login.errors.network"));
       }
     } finally {
-      setIsVerifying(false);
+      setIsResending(false);
     }
+  }
+
+  function handleResetPendingState() {
+    clearPendingVerification();
+    setSubmitError("");
+    setVerificationMessage("");
   }
 
   if (auth != null) {
@@ -117,19 +149,20 @@ export function LoginPage() {
 
         {pendingVerification != null ? (
           <div className={styles.pendingNotice}>
-            <p>{t("login.verification.pending", { email: pendingVerification.email })}</p>
-            <button
-              className={styles.submit}
-              type="button"
-              onClick={handleVerifyAccount}
-              disabled={isVerifying}
-            >
-              {isVerifying ? t("login.verification.verifying") : t("login.verification.cta")}
-            </button>
+            <VerificationPendingPanel
+              variant="login"
+              email={pendingVerification.email}
+              password={password}
+              passwordError={password ? passwordError : ""}
+              resendError={submitError}
+              resendMessage={verificationMessage}
+              isResending={isResending}
+              onPasswordChange={setPassword}
+              onResend={handleResendVerification}
+              onReset={handleResetPendingState}
+            />
           </div>
         ) : null}
-
-        {verificationMessage ? <p className={styles.successText}>{verificationMessage}</p> : null}
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <label className={styles.field}>
@@ -162,7 +195,7 @@ export function LoginPage() {
             {passwordError ? <p className={styles.errorText}>{passwordError}</p> : null}
           </label>
 
-          {submitError ? <p className={styles.errorText}>{submitError}</p> : null}
+          {submitError && pendingVerification == null ? <p className={styles.errorText}>{submitError}</p> : null}
 
           <button className={styles.submit} type="submit" disabled={!isFormValid || isSubmitting}>
             {isSubmitting ? t("login.submitting") : t("login.submit")}
