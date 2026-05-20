@@ -13,6 +13,7 @@ const persistenceMocks = vi.hoisted(() => ({
   getPomodoroPersistenceMode: vi.fn(() => "anonymous"),
   getRecoveredPomodoroSession: vi.fn(),
   startPomodoroSession: vi.fn(),
+  updateActivePomodoroSession: vi.fn(),
 }));
 
 vi.mock("react", async () => {
@@ -59,10 +60,14 @@ vi.mock("@/i18n/useI18n", () => ({
           return "START";
         case "pomodoro.timer.pause":
           return "PAUSE";
+        case "pomodoro.timer.resume":
+          return "RESUME";
         case "pomodoro.timer.linked":
           return "Session linked to selected group";
         case "pomodoro.timer.unlinked":
           return "No group selected";
+        case "pomodoro.timer.recovery.paused":
+          return `Session paused. ${values?.time} remaining.`;
         case "pomodoro.timer.documentTitle.idle":
           return "Pomodoro";
         case "pomodoro.timer.documentTitle.running":
@@ -96,6 +101,7 @@ describe("TimerCard recovery behavior", () => {
     persistenceMocks.getPomodoroPersistenceMode.mockClear();
     persistenceMocks.getRecoveredPomodoroSession.mockReset();
     persistenceMocks.startPomodoroSession.mockReset();
+    persistenceMocks.updateActivePomodoroSession.mockReset();
     vi.resetModules();
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-19T12:00:00.000Z"));
@@ -214,5 +220,45 @@ describe("TimerCard recovery behavior", () => {
       elapsedSeconds: 1500,
     });
     expect(onPomodoroCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores a recovered paused session without restarting the countdown", async () => {
+    persistenceMocks.getRecoveredPomodoroSession.mockResolvedValue({
+      state: "paused",
+      activeSession: {
+        sessionId: "session-paused",
+        groupId: "group-5",
+        type: "POMODORO",
+        startedAt: "2026-05-19T11:50:00.000Z",
+        plannedMinutes: 25,
+        mode: "anonymous",
+        state: "paused",
+        accumulatedElapsedSeconds: 600,
+      },
+      session: {
+        id: "session-paused",
+        groupId: "group-5",
+        type: "POMODORO",
+        startedAt: "2026-05-19T11:50:00.000Z",
+        finishedAt: undefined,
+        elapsedSeconds: undefined,
+        status: undefined,
+      },
+      elapsedSeconds: 600,
+      remainingSeconds: 900,
+    });
+
+    const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
+    TimerCard({ groupId: "group-5", completedTodayCount: 0, dailyTarget: 8 });
+
+    await flushEffects();
+
+    expect(hookMocks.setters[2]).toHaveBeenCalledWith(900);
+    expect(hookMocks.setters[1]).toHaveBeenCalledWith(false);
+    expect(hookMocks.setters[6]).toHaveBeenCalledWith({
+      status: "paused",
+      elapsedSeconds: 600,
+      remainingSeconds: 900,
+    });
   });
 });
