@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/components/auth/useAuth";
 import { useI18n } from "@/i18n/useI18n";
 import {
@@ -31,6 +32,8 @@ export function HomePage() {
   const [groupError, setGroupError] = useState("");
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isSetupOpen, setIsSetupOpen] = useState(false);
+  const [isToolsOpen, setIsToolsOpen] = useState(false);
   const [completedTodayCount, setCompletedTodayCount] = useState(0);
   const [dailyGoalProgress, setDailyGoalProgress] = useState(0);
   const [dailyTarget, setDailyTarget] = useState(() => getDailyPomodoroTarget());
@@ -163,6 +166,16 @@ export function HomePage() {
     return () => window.clearInterval(interval);
   }, [timezone]);
 
+  useEffect(() => {
+    if (isLoadingGroups) {
+      return;
+    }
+
+    if (selectedGroup == null || groupError) {
+      setIsSetupOpen(true);
+    }
+  }, [groupError, isLoadingGroups, selectedGroup]);
+
   async function handleCreateGroup(name: string) {
     const createdGroup = await createPomodoroGroup({
       name,
@@ -238,23 +251,25 @@ export function HomePage() {
 
   return (
     <div className={styles.container}>
-      <header className={styles.topbar}>
-        <div>
-          <div className={styles.brand}>{t("pomodoro.header.brand")}</div>
+      <section className={styles.hero}>
+        <div className={styles.heroIntro}>
           <p className={styles.subtitle}>
             {isAuthenticated
               ? t("pomodoro.header.synced")
               : t("pomodoro.header.signInHint")}
           </p>
+          <div className={styles.heroStats} aria-label={t("pomodoro.summary.completedToday")}>
+            <span className={styles.heroStat}>
+              <strong>{completedTodayCount}</strong>
+              <span>{t("pomodoro.summary.completedToday")}</span>
+            </span>
+            <span className={styles.heroStat}>
+              <strong>{formattedRemainingToday}</strong>
+              <span>{t("pomodoro.summary.remainingLabel")}</span>
+            </span>
+          </div>
         </div>
-
-      </header>
-
-      {migrationMessage ? (
-        <section className={styles.migrationNotice}>
-          {migrationMessage}
-        </section>
-      ) : null}
+      </section>
 
       <TimerCard
         groupId={groupId}
@@ -264,91 +279,151 @@ export function HomePage() {
         onPomodoroSaved={handlePomodoroSaved}
       />
 
-      <section className={styles.summaryCard}>
-        <div className={styles.summaryContent}>
-          <p className={styles.summaryLabel}>{t("pomodoro.summary.completedToday")}</p>
-          <p className={styles.summaryHint}>
-            {isAuthenticated
-              ? t("pomodoro.summary.completedTodayHint.authenticated")
-              : t("pomodoro.summary.completedTodayHint.anonymous")}
-          </p>
-          <div className={styles.summaryProgressRow}>
-            <strong className={styles.summaryProgressValue}>
-              {t("pomodoro.summary.progressValue", {
-                progress: formattedDailyGoalProgress,
-                target: dailyTarget,
-              })}
-            </strong>
-            <span className={styles.summaryRemaining}>
-              {t("pomodoro.summary.remaining", { count: formattedRemainingToday })}
-            </span>
-          </div>
-          <p className={styles.summaryHint}>
-            {t("pomodoro.summary.progressHint", { threshold: 5 })}
-          </p>
-          <div
-            className={styles.summaryProgressBar}
-            aria-hidden="true"
-          >
-            <div
-              className={styles.summaryProgressFill}
-              style={{ width: `${Math.max(progressRatio * 100, dailyGoalProgress > 0 ? 8 : 0)}%` }}
-            />
-          </div>
-          <label className={styles.targetControl}>
-            <span className={styles.targetLabel}>{t("pomodoro.summary.dailyTarget")}</span>
-            <input
-              className={styles.targetInput}
-              type="number"
-              min={1}
-              max={24}
-              step={1}
-              inputMode="numeric"
-              value={dailyTargetInput}
-              onChange={(event) => handleDailyTargetInputChange(event.target.value)}
-              onBlur={handleDailyTargetInputBlur}
-            />
-          </label>
-        </div>
-        <div className={styles.summaryValue}>{completedTodayCount}</div>
-      </section>
+      {migrationMessage ? (
+        <section className={styles.migrationNotice}>
+          {migrationMessage}
+        </section>
+      ) : null}
 
-      <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <div className={styles.sectionTitle}>{t("pomodoro.group.title")}</div>
-
-          <button
-            className={styles.smallBtn}
-            type="button"
-            onClick={() => setIsCreateModalOpen(true)}
-          >
-            {t("pomodoro.group.new")}
-          </button>
-        </div>
-
-        <div className={styles.groupRow}>
-          <select
-            className={styles.select}
-            value={groupId ?? ""}
-            onChange={(event) => setGroupId(event.target.value || null)}
-            disabled={isLoadingGroups}
-          >
-            <option value="">{t("pomodoro.group.none")}</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-
-          {groupError ? <div className={styles.selectedHint}>{groupError}</div> : null}
-
-          {selectedGroup ? (
-            <div className={styles.selectedHint}>
-              {t("pomodoro.group.selected", { name: selectedGroup.name })}
+      <section className={styles.disclosureStack}>
+        <details
+          className={styles.disclosure}
+          open={isSetupOpen}
+          onToggle={(event) => setIsSetupOpen((event.currentTarget as HTMLDetailsElement).open)}
+        >
+          <summary className={styles.disclosureSummary}>
+            <div>
+              <div className={styles.disclosureTitle}>{t("pomodoro.home.setup")}</div>
+              <p className={styles.disclosureHint}>{t("pomodoro.home.setupHint")}</p>
             </div>
-          ) : null}
-        </div>
+            <span className={styles.disclosureIndicator} aria-hidden="true">
+              {isSetupOpen ? "−" : "+"}
+            </span>
+          </summary>
+
+          <div className={styles.disclosureContent}>
+            <section className={styles.summaryCard}>
+              <div className={styles.summaryContent}>
+                <p className={styles.summaryLabel}>{t("pomodoro.summary.completedToday")}</p>
+                <p className={styles.summaryHint}>
+                  {isAuthenticated
+                    ? t("pomodoro.summary.completedTodayHint.authenticated")
+                    : t("pomodoro.summary.completedTodayHint.anonymous")}
+                </p>
+                <div className={styles.summaryProgressRow}>
+                  <strong className={styles.summaryProgressValue}>
+                    {t("pomodoro.summary.progressValue", {
+                      progress: formattedDailyGoalProgress,
+                      target: dailyTarget,
+                    })}
+                  </strong>
+                  <span className={styles.summaryRemaining}>
+                    {t("pomodoro.summary.remaining", { count: formattedRemainingToday })}
+                  </span>
+                </div>
+                <p className={styles.summaryHint}>
+                  {t("pomodoro.summary.progressHint", { threshold: 5 })}
+                </p>
+                <div
+                  className={styles.summaryProgressBar}
+                  aria-hidden="true"
+                >
+                  <div
+                    className={styles.summaryProgressFill}
+                    style={{ width: `${Math.max(progressRatio * 100, dailyGoalProgress > 0 ? 8 : 0)}%` }}
+                  />
+                </div>
+                <label className={styles.targetControl}>
+                  <span className={styles.targetLabel}>{t("pomodoro.summary.dailyTarget")}</span>
+                  <input
+                    className={styles.targetInput}
+                    type="number"
+                    min={1}
+                    max={24}
+                    step={1}
+                    inputMode="numeric"
+                    value={dailyTargetInput}
+                    onChange={(event) => handleDailyTargetInputChange(event.target.value)}
+                    onBlur={handleDailyTargetInputBlur}
+                  />
+                </label>
+              </div>
+              <div className={styles.summaryValue}>{completedTodayCount}</div>
+            </section>
+
+            <section className={styles.section}>
+              <div className={styles.sectionHeader}>
+                <div className={styles.sectionTitle}>{t("pomodoro.group.title")}</div>
+
+                <button
+                  className={styles.smallBtn}
+                  type="button"
+                  onClick={() => setIsCreateModalOpen(true)}
+                >
+                  {t("pomodoro.group.new")}
+                </button>
+              </div>
+
+              <div className={styles.groupRow}>
+                <select
+                  className={styles.select}
+                  value={groupId ?? ""}
+                  onChange={(event) => setGroupId(event.target.value || null)}
+                  disabled={isLoadingGroups}
+                >
+                  <option value="">{t("pomodoro.group.none")}</option>
+                  {groups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </select>
+
+                {groupError ? <div className={styles.selectedHint}>{groupError}</div> : null}
+
+                {selectedGroup ? (
+                  <div className={styles.selectedHint}>
+                    {t("pomodoro.group.selected", { name: selectedGroup.name })}
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          </div>
+        </details>
+
+        <details
+          className={styles.disclosure}
+          open={isToolsOpen}
+          onToggle={(event) => setIsToolsOpen((event.currentTarget as HTMLDetailsElement).open)}
+        >
+          <summary className={styles.disclosureSummary}>
+            <div>
+              <div className={styles.disclosureTitle}>{t("pomodoro.home.tools")}</div>
+              <p className={styles.disclosureHint}>
+                {isAuthenticated
+                  ? t("pomodoro.home.toolsHint.authenticated")
+                  : t("pomodoro.home.toolsHint.anonymous")}
+              </p>
+            </div>
+            <span className={styles.disclosureIndicator} aria-hidden="true">
+              {isToolsOpen ? "−" : "+"}
+            </span>
+          </summary>
+
+          <div className={styles.disclosureContent}>
+            <div className={styles.actions}>
+              <Link className={styles.pill} to="/pomodoro/history">
+                {t("pomodoro.header.history")}
+              </Link>
+              <Link className={styles.pill} to={isAuthenticated ? "/pomodoro/analytics" : "/login"}>
+                {t("pomodoro.header.report")}
+              </Link>
+              <Link className={styles.pill} to={isAuthenticated ? "/" : "/login"}>
+                {isAuthenticated ? t("pomodoro.header.account") : t("pomodoro.header.signIn")}
+              </Link>
+            </div>
+          </div>
+        </details>
       </section>
 
       <CreateGroupModal
