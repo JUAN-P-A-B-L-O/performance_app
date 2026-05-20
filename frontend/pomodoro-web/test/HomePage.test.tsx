@@ -8,6 +8,8 @@ const authMocks = vi.hoisted(() => ({
   isAuthenticated: false,
 }));
 
+const timerCardMock = vi.hoisted(() => vi.fn(() => <div data-timer-card="true" />));
+
 vi.mock("@/components/auth/useAuth", () => ({
   useAuth: () => ({
     isAuthenticated: authMocks.isAuthenticated,
@@ -20,7 +22,7 @@ vi.mock("@/services/accountDataMigration", () => ({
 }));
 
 vi.mock("@/features/timer/TimerCard/TimeCard", () => ({
-  TimerCard: () => <div data-timer-card="true" />,
+  TimerCard: timerCardMock,
 }));
 
 vi.mock("@/features/groups/CreateGroupModal", () => ({
@@ -69,6 +71,7 @@ function renderHomePage(language: string) {
 
 afterEach(() => {
   authMocks.isAuthenticated = false;
+  timerCardMock.mockClear();
 
   if (originalWindow === undefined) {
     Reflect.deleteProperty(globalThis, "window");
@@ -104,6 +107,11 @@ describe("HomePage", () => {
     expect(markup).toContain('href="/pomodoro/history"');
     expect(markup).toContain('href="/login">Report<');
     expect(markup).toContain('href="/login">Sign In<');
+    expect(timerCardMock.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        persistenceMode: "anonymous",
+      }),
+    );
   });
 
   it("localizes the new home copy and authenticated tool routes in Portuguese", () => {
@@ -124,5 +132,10 @@ describe("HomePage", () => {
     expect(markup).toContain('href="/pomodoro/history">Histórico<');
     expect(markup).toContain('href="/pomodoro/analytics">Relatório<');
     expect(markup).toContain('href="/">Conta<');
+    expect(timerCardMock.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        persistenceMode: "authenticated",
+      }),
+    );
   });
 });

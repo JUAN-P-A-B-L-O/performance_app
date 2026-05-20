@@ -543,6 +543,47 @@ describe("getRecoveredPomodoroSession", () => {
       JSON.stringify(activeSession),
     );
   });
+
+  it("does not retry authenticated recovery when auth is unavailable", async () => {
+    const localStorage = createStorage({
+      [ACTIVE_SESSION_KEY]: JSON.stringify({
+        sessionId: "session-6",
+        groupId: "group-6",
+        type: "POMODORO",
+        startedAt: "2026-05-19T11:50:00.000Z",
+        plannedMinutes: 25,
+        mode: "authenticated",
+      }),
+      [ANONYMOUS_SESSIONS_KEY]: JSON.stringify([]),
+    });
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    pomodorosApiMocks.getPomodoroSession.mockRejectedValue(new Error("remote unavailable"));
+
+    const { getRecoveredPomodoroSession } = await importPomodoroPersistence();
+    await expect(getRecoveredPomodoroSession()).resolves.toBeNull();
+
+    expect(pomodorosApiMocks.getPomodoroSession).not.toHaveBeenCalled();
+    expect(localStorage.removeItem).toHaveBeenCalledWith(ACTIVE_SESSION_KEY);
+  });
+});
+
+describe("resolvePomodoroPersistenceMode", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  it("maps authentication state to the matching persistence mode", async () => {
+    const { resolvePomodoroPersistenceMode } = await importPomodoroPersistence();
+
+    expect(resolvePomodoroPersistenceMode(true)).toBe("authenticated");
+    expect(resolvePomodoroPersistenceMode(false)).toBe("anonymous");
+  });
 });
 
 describe("daily pomodoro target persistence", () => {

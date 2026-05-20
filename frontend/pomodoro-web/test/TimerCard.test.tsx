@@ -10,7 +10,6 @@ const hookMocks = vi.hoisted(() => ({
 
 const persistenceMocks = vi.hoisted(() => ({
   finishPomodoroSession: vi.fn(),
-  getPomodoroPersistenceMode: vi.fn(() => "anonymous"),
   getRecoveredPomodoroSession: vi.fn(),
   startPomodoroSession: vi.fn(),
   updateActivePomodoroSession: vi.fn(),
@@ -103,7 +102,6 @@ describe("TimerCard recovery behavior", () => {
     hookMocks.stateIndex = 0;
     hookMocks.refIndex = 0;
     persistenceMocks.finishPomodoroSession.mockReset();
-    persistenceMocks.getPomodoroPersistenceMode.mockClear();
     persistenceMocks.getRecoveredPomodoroSession.mockReset();
     persistenceMocks.startPomodoroSession.mockReset();
     persistenceMocks.updateActivePomodoroSession.mockReset();
@@ -175,7 +173,13 @@ describe("TimerCard recovery behavior", () => {
     });
 
     const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
-    TimerCard({ groupId: "group-1", completedTodayCount: 0, dailyGoalProgress: 0, dailyTarget: 8 });
+    TimerCard({
+      groupId: "group-1",
+      persistenceMode: "anonymous",
+      completedTodayCount: 0,
+      dailyGoalProgress: 0,
+      dailyTarget: 8,
+    });
 
     await flushEffects();
 
@@ -216,6 +220,7 @@ describe("TimerCard recovery behavior", () => {
     const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
     TimerCard({
       groupId: "group-9",
+      persistenceMode: "anonymous",
       completedTodayCount: 0,
       dailyGoalProgress: 0,
       dailyTarget: 8,
@@ -263,7 +268,13 @@ describe("TimerCard recovery behavior", () => {
     });
 
     const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
-    TimerCard({ groupId: "group-5", completedTodayCount: 0, dailyGoalProgress: 0, dailyTarget: 8 });
+    TimerCard({
+      groupId: "group-5",
+      persistenceMode: "anonymous",
+      completedTodayCount: 0,
+      dailyGoalProgress: 0,
+      dailyTarget: 8,
+    });
 
     await flushEffects();
 
@@ -289,7 +300,13 @@ describe("TimerCard recovery behavior", () => {
     });
 
     const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
-    const tree = TimerCard({ groupId: "group-7", completedTodayCount: 0, dailyGoalProgress: 0, dailyTarget: 8 });
+    const tree = TimerCard({
+      groupId: "group-7",
+      persistenceMode: "anonymous",
+      completedTodayCount: 0,
+      dailyGoalProgress: 0,
+      dailyTarget: 8,
+    });
 
     hookMocks.refs[0].current = {
       id: "session-switch",
@@ -338,7 +355,13 @@ describe("TimerCard recovery behavior", () => {
     persistenceMocks.finishPomodoroSession.mockRejectedValue(new Error("save failed"));
 
     const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
-    const tree = TimerCard({ groupId: "group-7", completedTodayCount: 0, dailyGoalProgress: 0, dailyTarget: 8 });
+    const tree = TimerCard({
+      groupId: "group-7",
+      persistenceMode: "anonymous",
+      completedTodayCount: 0,
+      dailyGoalProgress: 0,
+      dailyTarget: 8,
+    });
 
     hookMocks.refs[0].current = {
       id: "session-switch",
@@ -377,4 +400,5 @@ describe("TimerCard recovery behavior", () => {
     expect(globalThis.alert).toHaveBeenCalledWith("pomodoro.timer.alert.switchError");
     expect(hookMocks.refs[3].current).toBeNull();
   });
+
 });

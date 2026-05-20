@@ -40,6 +40,7 @@ describe("TimerCard daily progress", () => {
       <I18nProvider>
         <TimerCard
           groupId="group-1"
+          persistenceMode="anonymous"
           completedTodayCount={1}
           dailyGoalProgress={1}
           dailyTarget={24}
@@ -60,6 +61,7 @@ describe("TimerCard daily progress", () => {
       <I18nProvider>
         <TimerCard
           groupId="group-1"
+          persistenceMode="anonymous"
           completedTodayCount={1}
           dailyGoalProgress={1.4}
           dailyTarget={8}
@@ -78,6 +80,7 @@ describe("TimerCard daily progress", () => {
       <I18nProvider>
         <TimerCard
           groupId="group-1"
+          persistenceMode="anonymous"
           completedTodayCount={10}
           dailyGoalProgress={10}
           dailyTarget={8}
