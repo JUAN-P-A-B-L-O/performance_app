@@ -96,6 +96,11 @@ describe("HomePage", () => {
       "History stays local for now. Sign in when you want synced reports and account access.",
     );
     expect(markup).toContain(">remaining today<");
+    expect(markup).toContain(">Loading<");
+    expect(markup).toContain(">Loading groups<");
+    expect(markup).toContain(
+      "Fetching your saved groups so the next focus block can be filed correctly.",
+    );
     expect(markup).toContain('href="/pomodoro/history"');
     expect(markup).toContain('href="/login">Report<');
     expect(markup).toContain('href="/login">Sign In<');
