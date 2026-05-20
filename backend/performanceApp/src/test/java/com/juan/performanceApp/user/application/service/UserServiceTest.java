@@ -184,6 +184,25 @@ class UserServiceTest {
             return verifiedUser;
         }
 
+        @Override
+        public User verifyById(UUID id) {
+            User user = findById(id);
+
+            if (user == null) {
+                return null;
+            }
+
+            User verifiedUser = User.existing(
+                    user.getId(),
+                    user.getName(),
+                    user.getEmail(),
+                    user.getPasswordHash(),
+                    true
+            );
+            usersByEmail.put(user.getEmail(), verifiedUser);
+            return verifiedUser;
+        }
+
         private void store(User user) {
             usersByEmail.put(user.getEmail(), user);
         }

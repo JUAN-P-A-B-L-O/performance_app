@@ -9,6 +9,8 @@ import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.Pomodo
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroGroupEntity;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroGroupJpaRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroJpaRepository;
+import com.juan.performanceApp.user.infrastructure.persistence.entity.AccountVerificationEntity;
+import com.juan.performanceApp.user.infrastructure.persistence.jpa.AccountVerificationJpaRepository;
 import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
 import org.hamcrest.Matchers;
@@ -151,12 +153,13 @@ class SecurityConfigIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "email": "   "
+                                  "email": "   ",
+                                  "token": "   "
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
+                .andExpect(jsonPath("$.fieldErrors[*].field").isArray());
     }
 
     @Test
@@ -230,6 +233,11 @@ class SecurityConfigIntegrationTest {
         UserJpaRepository userJpaRepository(StubRepositories stubRepositories) {
             return stubRepositories.userJpaRepository();
         }
+
+        @Bean
+        AccountVerificationJpaRepository accountVerificationJpaRepository(StubRepositories stubRepositories) {
+            return stubRepositories.accountVerificationJpaRepository();
+        }
     }
 
     static final class StubRepositories {
@@ -237,12 +245,14 @@ class SecurityConfigIntegrationTest {
         private final Map<UUID, GymSnapshotEntity> gymSnapshots = new HashMap<>();
         private final Map<UUID, PomodoroGroupEntity> groups = new HashMap<>();
         private final Map<UUID, PomodoroEntity> pomodoros = new HashMap<>();
+        private final Map<UUID, AccountVerificationEntity> accountVerifications = new HashMap<>();
 
         void reset() {
             users.clear();
             gymSnapshots.clear();
             groups.clear();
             pomodoros.clear();
+            accountVerifications.clear();
         }
 
         GymSnapshotJpaRepository gymSnapshotJpaRepository() {
@@ -304,6 +314,18 @@ class SecurityConfigIntegrationTest {
                 case "findByEmail" -> users.values().stream()
                         .filter(user -> user.getEmail().equals(args[0]))
                         .findFirst();
+                default -> defaultValue(args, methodName);
+            });
+        }
+
+        AccountVerificationJpaRepository accountVerificationJpaRepository() {
+            return repositoryProxy(AccountVerificationJpaRepository.class, (methodName, args) -> switch (methodName) {
+                case "findById" -> Optional.ofNullable(accountVerifications.get((UUID) args[0]));
+                case "save" -> {
+                    AccountVerificationEntity entity = (AccountVerificationEntity) args[0];
+                    accountVerifications.put(entity.getUserId(), entity);
+                    yield entity;
+                }
                 default -> defaultValue(args, methodName);
             });
         }

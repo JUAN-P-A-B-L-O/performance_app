@@ -2,6 +2,8 @@ package com.juan.performanceApp.pomodoro.adapter.web.exception;
 
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
 import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
+import com.juan.performanceApp.auth.application.service.auth.ExpiredAccountVerificationTokenException;
+import com.juan.performanceApp.auth.application.service.auth.InvalidAccountVerificationTokenException;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -58,6 +60,28 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("ACCOUNT_PENDING_VERIFICATION", body.get("errorCode"));
         assertEquals("Account verification is required before signing in", body.get("message"));
+    }
+
+    @Test
+    void mapsInvalidVerificationTokenToBadRequestResponse() {
+        ResponseEntity<?> response = handler.handle(new InvalidAccountVerificationTokenException());
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("VERIFICATION_TOKEN_INVALID", body.get("errorCode"));
+        assertEquals("Verification token is invalid", body.get("message"));
+    }
+
+    @Test
+    void mapsExpiredVerificationTokenToGoneResponse() {
+        ResponseEntity<?> response = handler.handle(new ExpiredAccountVerificationTokenException());
+
+        assertEquals(HttpStatus.GONE, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("VERIFICATION_TOKEN_EXPIRED", body.get("errorCode"));
+        assertEquals("Verification token has expired", body.get("message"));
     }
 
     @Test

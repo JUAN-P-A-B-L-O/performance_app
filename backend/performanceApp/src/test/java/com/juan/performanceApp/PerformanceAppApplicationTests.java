@@ -5,6 +5,7 @@ import com.juan.performanceApp.auth.infrastructure.token.JwtTokenService;
 import com.juan.performanceApp.gym.infrastructure.persistence.jpa.GymSnapshotJpaRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroGroupJpaRepository;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.jpa.PomodoroJpaRepository;
+import com.juan.performanceApp.user.infrastructure.persistence.jpa.AccountVerificationJpaRepository;
 import com.juan.performanceApp.user.infrastructure.persistence.jpa.UserJpaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -39,6 +40,7 @@ class PerformanceAppApplicationTests {
 		assertNotNull(applicationContext.getBean(PomodoroJpaRepository.class));
 		assertNotNull(applicationContext.getBean(PomodoroGroupJpaRepository.class));
 		assertNotNull(applicationContext.getBean(UserJpaRepository.class));
+		assertNotNull(applicationContext.getBean(AccountVerificationJpaRepository.class));
 	}
 
 	@TestConfiguration
@@ -62,6 +64,11 @@ class PerformanceAppApplicationTests {
 		@Bean
 		UserJpaRepository userJpaRepository() {
 			return stubRepository(UserJpaRepository.class);
+		}
+
+		@Bean
+		AccountVerificationJpaRepository accountVerificationJpaRepository() {
+			return stubRepository(AccountVerificationJpaRepository.class);
 		}
 
 		private static <T> T stubRepository(Class<T> repositoryType) {

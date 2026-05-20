@@ -2,7 +2,9 @@ package com.juan.performanceApp.auth.application.service.auth;
 
 import com.juan.performanceApp.auth.application.service.token.TokenService;
 import com.juan.performanceApp.user.application.service.UserService;
+import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import com.juan.performanceApp.user.domain.model.User;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -12,15 +14,18 @@ import java.util.List;
 public class JwtAuthService implements AuthService {
     final private TokenService tokenService;
     final private UserService userService;
+    final private AccountVerificationService accountVerificationService;
     final private PasswordEncoder passwordEncoder;
 
     public JwtAuthService(
             TokenService tokenService,
             UserService userService,
+            AccountVerificationService accountVerificationService,
             PasswordEncoder passwordEncoder
     ){
         this.tokenService = tokenService;
         this.userService = userService;
+        this.accountVerificationService = accountVerificationService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -38,7 +43,19 @@ public class JwtAuthService implements AuthService {
     }
 
     @Override
+    @Transactional
     public AccountLifecycleResult signup(String email, String password) {
+        User existingUser = userService.findUserByEmail(email);
+
+        if (existingUser != null) {
+            if (existingUser.isVerified()) {
+                throw new EmailAlreadyInUseException();
+            }
+
+            accountVerificationService.ensureVerificationForPendingUser(existingUser.getId());
+            return new AccountLifecycleResult(existingUser.getEmail(), AccountLifecycleState.PENDING_VERIFICATION);
+        }
+
         User createdUser = userService.createPendingUser(
                 User.newPendingUser(
                         deriveDisplayName(email),
@@ -46,13 +63,26 @@ public class JwtAuthService implements AuthService {
                         password
                 )
         );
+        accountVerificationService.issueForNewUser(createdUser.getId());
 
         return new AccountLifecycleResult(createdUser.getEmail(), AccountLifecycleState.PENDING_VERIFICATION);
     }
 
     @Override
-    public AccountLifecycleResult verify(String email) {
-        User verifiedUser = userService.verifyUserByEmail(email);
+    @Transactional
+    public AccountLifecycleResult verify(String email, String token) {
+        User user = userService.findUserByEmail(email);
+
+        if (user == null) {
+            throw new InvalidAccountVerificationTokenException();
+        }
+
+        if (user.isVerified()) {
+            return new AccountLifecycleResult(user.getEmail(), AccountLifecycleState.VERIFIED);
+        }
+
+        accountVerificationService.consume(user.getId(), token);
+        User verifiedUser = userService.verifyUserById(user.getId());
         return new AccountLifecycleResult(verifiedUser.getEmail(), AccountLifecycleState.VERIFIED);
     }
 

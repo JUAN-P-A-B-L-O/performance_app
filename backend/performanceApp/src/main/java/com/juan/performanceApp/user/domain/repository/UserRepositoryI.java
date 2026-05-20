@@ -9,4 +9,5 @@ public interface UserRepositoryI {
     User findById(UUID id);
     User create(User user);
     User verifyByEmail(String email);
+    User verifyById(UUID id);
 }

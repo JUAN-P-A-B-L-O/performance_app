@@ -4,7 +4,7 @@ public interface AuthService {
 
     LoginResult login(String email, String password);
     AccountLifecycleResult signup(String email, String password);
-    AccountLifecycleResult verify(String email);
+    AccountLifecycleResult verify(String email, String token);
     LoginResult refresh(String refreshToken);
 
 }

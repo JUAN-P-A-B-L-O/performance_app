@@ -90,7 +90,7 @@ public class AuthController {
 
     @PostMapping("/verify")
     public ResponseEntity<AccountLifecycleResponseDto> verify(@Valid @RequestBody VerifyAccountDto requestDto) {
-        AccountLifecycleResult verificationResult = authService.verify(requestDto.email());
+        AccountLifecycleResult verificationResult = authService.verify(requestDto.email(), requestDto.token());
 
         return ResponseEntity.ok(new AccountLifecycleResponseDto(
                 verificationResult.email(),

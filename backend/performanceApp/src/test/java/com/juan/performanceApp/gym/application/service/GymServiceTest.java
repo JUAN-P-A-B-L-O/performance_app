@@ -216,5 +216,12 @@ class GymServiceTest {
                     ? User.existing(user.getId(), user.getName(), user.getEmail(), user.getPasswordHash(), true)
                     : null;
         }
+
+        @Override
+        public User verifyById(UUID id) {
+            return user != null && user.getId().equals(id)
+                    ? User.existing(user.getId(), user.getName(), user.getEmail(), user.getPasswordHash(), true)
+                    : null;
+        }
     }
 }

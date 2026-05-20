@@ -1,7 +1,9 @@
 package com.juan.performanceApp.pomodoro.adapter.web.exception;
 
 import com.juan.performanceApp.auth.application.service.auth.InvalidCredentialsException;
+import com.juan.performanceApp.auth.application.service.auth.InvalidAccountVerificationTokenException;
 import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
+import com.juan.performanceApp.auth.application.service.auth.ExpiredAccountVerificationTokenException;
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
 import com.juan.performanceApp.pomodoro.domain.exception.ResourceNotFoundException;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
@@ -74,6 +76,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                 "timestamp", Instant.now().toString(),
                 "errorCode", "ACCOUNT_PENDING_VERIFICATION",
+                "message", ex.getMessage()
+        ));
+    }
+
+    @ExceptionHandler(InvalidAccountVerificationTokenException.class)
+    public ResponseEntity<?> handle(InvalidAccountVerificationTokenException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "errorCode", "VERIFICATION_TOKEN_INVALID",
+                "message", ex.getMessage()
+        ));
+    }
+
+    @ExceptionHandler(ExpiredAccountVerificationTokenException.class)
+    public ResponseEntity<?> handle(ExpiredAccountVerificationTokenException ex) {
+        return ResponseEntity.status(HttpStatus.GONE).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "errorCode", "VERIFICATION_TOKEN_EXPIRED",
                 "message", ex.getMessage()
         ));
     }

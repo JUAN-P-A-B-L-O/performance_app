@@ -56,6 +56,16 @@ public class UserService implements IUserService
         return verifiedUser;
     }
 
+    public User verifyUserById(UUID userId) {
+        User verifiedUser = userRepository.verifyById(userId);
+
+        if (verifiedUser == null) {
+            throw new ResourceNotFoundException("User", userId);
+        }
+
+        return verifiedUser;
+    }
+
     private User persistNewUser(User user, boolean verified) {
         validatePasswordStrength(user.getPasswordHash());
 

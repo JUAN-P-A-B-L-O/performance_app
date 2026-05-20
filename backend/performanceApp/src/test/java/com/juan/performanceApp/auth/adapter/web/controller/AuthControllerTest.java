@@ -122,10 +122,11 @@ class AuthControllerTest {
         );
 
         ResponseEntity<AccountLifecycleResponseDto> response = controller.verify(
-                new VerifyAccountDto("user@example.com")
+                new VerifyAccountDto("user@example.com", "verification-token")
         );
 
         assertEquals("user@example.com", authService.lastVerifyEmail);
+        assertEquals("verification-token", authService.lastVerifyToken);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(AccountLifecycleState.VERIFIED, response.getBody().state());
     }
@@ -156,6 +157,7 @@ class AuthControllerTest {
         private String lastSignupPassword;
         private String lastRefreshToken;
         private String lastVerifyEmail;
+        private String lastVerifyToken;
 
         @Override
         public LoginResult login(String email, String password) {
@@ -170,8 +172,9 @@ class AuthControllerTest {
         }
 
         @Override
-        public AccountLifecycleResult verify(String email) {
+        public AccountLifecycleResult verify(String email, String token) {
             this.lastVerifyEmail = email;
+            this.lastVerifyToken = token;
             return new AccountLifecycleResult(email, AccountLifecycleState.VERIFIED);
         }
 
@@ -231,6 +234,11 @@ class AuthControllerTest {
 
         @Override
         public User verifyByEmail(String email) {
+            return user;
+        }
+
+        @Override
+        public User verifyById(UUID id) {
             return user;
         }
     }
