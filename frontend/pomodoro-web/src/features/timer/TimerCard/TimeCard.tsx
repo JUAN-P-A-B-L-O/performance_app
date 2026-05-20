@@ -28,6 +28,10 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   const [mode, setMode] = useState<Mode>("pomodoro");
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(MODE_MINUTES.pomodoro * 60);
+  const [completionNotice, setCompletionNotice] = useState<{
+    sessionId: string;
+    message: string;
+  } | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving-completed" | "saving-partial">("idle");
   const [isRecoveringSession, setIsRecoveringSession] = useState(true);
   const [recoveryNotice, setRecoveryNotice] = useState<{
@@ -56,6 +60,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   const stopAfterStartRef = useRef(false);
   const startTokenRef = useRef(0);
   const completedPomodorosCountRef = useRef(0);
+  const completionAlertedSessionIdRef = useRef<string | null>(null);
 
   const theme = useMemo(() => (mode === "pomodoro" ? "pomodoro" : mode), [mode]);
   const isPersisting = saveState !== "idle";
@@ -83,6 +88,67 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       : t("pomodoro.timer.documentTitle.idle");
   }, [secondsLeft, running, t]);
 
+  function showSessionCompletion(sessionId: string, sessionType: PomodoroType) {
+    if (completionAlertedSessionIdRef.current === sessionId) {
+      return;
+    }
+
+    completionAlertedSessionIdRef.current = sessionId;
+    const sessionLabel = getSessionLabel(sessionType, t);
+    const message = t("pomodoro.timer.alert.completed.body", {
+      session: sessionLabel,
+    });
+
+    setCompletionNotice({
+      sessionId,
+      message,
+    });
+    playCompletionSound();
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      const notification = new Notification(
+        t("pomodoro.timer.alert.completed.title", {
+          session: sessionLabel,
+        }),
+        {
+          body: message,
+          tag: `pomodoro-session-${sessionId}`,
+        }
+      );
+
+      notification.onclick = () => {
+        window.focus();
+        notification.close();
+      };
+    }
+  }
+
+  const announceRecoveredSessionCompletion = useEffectEvent((sessionId: string, sessionType: PomodoroType) => {
+    showSessionCompletion(sessionId, sessionType);
+  });
+
+  const syncRunningTimer = useEffectEvent(() => {
+    const activeSession = activeSessionRef.current;
+
+    if (!runningRef.current || activeSession == null) {
+      return;
+    }
+
+    const remainingSeconds = getRemainingSeconds(
+      activeSession.startedAt,
+      activeSession.plannedMinutes
+    );
+
+    if (remainingSeconds <= 0) {
+      setSecondsLeft(0);
+      setRunning(false);
+      void persistActiveSession("completed");
+      return;
+    }
+
+    setSecondsLeft(remainingSeconds);
+  });
+
   useEffect(() => {
     let cancelled = false;
 
@@ -97,6 +163,10 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
         if (recoveredSession.state === "running") {
           const recoveredMode = getModeFromType(recoveredSession.activeSession.type);
           const recoveryToken = ++startTokenRef.current;
+          const remainingSeconds = getRemainingSeconds(
+            recoveredSession.activeSession.startedAt,
+            recoveredSession.activeSession.plannedMinutes
+          );
 
           activeSessionRef.current = {
             id: recoveredSession.activeSession.sessionId,
@@ -107,14 +177,15 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
             token: recoveryToken,
           };
           setMode(recoveredMode);
-          setSecondsLeft(recoveredSession.remainingSeconds);
+          setSecondsLeft(remainingSeconds);
           setRunning(true);
           setLastSavedStatus(null);
           setLastSavedElapsedSeconds(null);
+          setCompletionNotice(null);
           setRecoveryNotice({
             status: "running",
             elapsedSeconds: recoveredSession.elapsedSeconds,
-            remainingSeconds: recoveredSession.remainingSeconds,
+            remainingSeconds,
           });
           return;
         }
@@ -123,16 +194,21 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
         setRunning(false);
         setLastSavedStatus(null);
         setLastSavedElapsedSeconds(null);
+        setCompletionNotice(null);
         setRecoveryNotice({
           status: recoveredSession.state,
           elapsedSeconds: recoveredSession.session.elapsedSeconds ?? recoveredSession.elapsedSeconds,
         });
 
-        if (
-          recoveredSession.state === "completed" &&
-          recoveredSession.activeSession.type === "POMODORO"
-        ) {
-          onPomodoroCompleted?.();
+        if (recoveredSession.state === "completed") {
+          announceRecoveredSessionCompletion(
+            recoveredSession.activeSession.sessionId,
+            recoveredSession.activeSession.type
+          );
+
+          if (recoveredSession.activeSession.type === "POMODORO") {
+            onPomodoroCompleted?.();
+          }
         }
       } catch {
         if (!cancelled) {
@@ -152,25 +228,26 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
     };
   }, [onPomodoroCompleted]);
 
-  const handleCompletedTick = useEffectEvent(() => {
-    void persistActiveSession("completed");
-  });
-
   useEffect(() => {
     if (!running) return;
 
-    const interval = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          handleCompletedTick();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    syncRunningTimer();
 
-    return () => window.clearInterval(interval);
+    const interval = window.setInterval(syncRunningTimer, 1000);
+    const handleVisibilityOrFocus = () => {
+      syncRunningTimer();
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    window.addEventListener("pageshow", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      window.removeEventListener("pageshow", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
   }, [running]);
 
   async function handleToggle() {
@@ -195,6 +272,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       setRecoveryNotice(null);
       setLastSavedStatus(null);
       setLastSavedElapsedSeconds(null);
+      setCompletionNotice(null);
       stopAfterStartRef.current = false;
       const startToken = ++startTokenRef.current;
       const persistenceMode = getPomodoroPersistenceMode();
@@ -219,11 +297,14 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
           plannedMinutes: MODE_MINUTES[mode],
           token: startToken,
         };
+        setSecondsLeft(getRemainingSeconds(session.startedAt, MODE_MINUTES[mode]));
 
         if (breakRecommendation != null) {
           setBreakRecommendation(null);
           setIsRecommendationOverridden(false);
         }
+
+        void requestNotificationPermission();
 
         if (!runningRef.current || stopAfterStartRef.current || pendingModeRef.current != null) {
           stopAfterStartRef.current = false;
@@ -278,6 +359,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   function applyMode(nextMode: Mode) {
     setMode(nextMode);
     setSecondsLeft(MODE_MINUTES[nextMode] * 60);
+    setCompletionNotice(null);
     setRecoveryNotice(null);
   }
 
@@ -341,6 +423,10 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
         setIsRecommendationOverridden(false);
         autoPreparedBreakMode = nextRecommendation.mode;
         onPomodoroCompleted?.();
+      }
+
+      if (savedSession.status === "COMPLETED") {
+        showSessionCompletion(activeSession.id, activeSession.type);
       }
     } catch {
       setLastSavedStatus(null);
@@ -443,6 +529,12 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
         </div>
       ) : null}
 
+      {completionNotice ? (
+        <div className={`${styles.sessionStatus} ${styles.completionAlert}`} role="alert">
+          {completionNotice.message}
+        </div>
+      ) : null}
+
       {saveState === "saving-completed" ? (
         <div className={`${styles.sessionStatus} ${styles.saving}`}>
           {t("pomodoro.timer.saving.completed")}
@@ -480,5 +572,96 @@ function getModeFromType(type: PomodoroType): Mode {
       return "short";
     case "LONG_BREAK":
       return "long";
+  }
+}
+
+function getRemainingSeconds(
+  startedAt: string,
+  plannedMinutes: number,
+  now = Date.now()
+) {
+  const startedAtTime = Date.parse(startedAt);
+
+  if (Number.isNaN(startedAtTime)) {
+    return Math.max(0, plannedMinutes) * 60;
+  }
+
+  const plannedDurationSeconds = Math.max(0, plannedMinutes) * 60;
+  const elapsedSeconds = Math.max(0, Math.floor((now - startedAtTime) / 1000));
+
+  return Math.max(0, plannedDurationSeconds - elapsedSeconds);
+}
+
+function getSessionLabel(
+  type: PomodoroType,
+  t: ReturnType<typeof useI18n>["t"]
+) {
+  switch (type) {
+    case "POMODORO":
+      return t("pomodoro.timer.pomodoro");
+    case "SHORT_BREAK":
+      return t("pomodoro.timer.short");
+    case "LONG_BREAK":
+      return t("pomodoro.timer.long");
+  }
+}
+
+async function requestNotificationPermission() {
+  if (!("Notification" in window)) {
+    return;
+  }
+
+  if (document.visibilityState !== "visible" || Notification.permission !== "default") {
+    return;
+  }
+
+  try {
+    await Notification.requestPermission();
+  } catch {
+    // Ignore notification permission failures and fall back to in-app alerts.
+  }
+}
+
+function playCompletionSound() {
+  const AudioContextConstructor =
+    window.AudioContext ??
+    (window as Window & typeof globalThis & {
+      webkitAudioContext?: typeof AudioContext;
+    }).webkitAudioContext;
+
+  if (AudioContextConstructor == null) {
+    return;
+  }
+
+  try {
+    const audioContext = new AudioContextConstructor();
+    const now = audioContext.currentTime;
+    const notes = [
+      { frequency: 880, start: now, duration: 0.14 },
+      { frequency: 1174, start: now + 0.18, duration: 0.18 },
+      { frequency: 1318, start: now + 0.4, duration: 0.26 },
+    ];
+
+    for (const note of notes) {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.type = "sine";
+      oscillator.frequency.value = note.frequency;
+      gainNode.gain.setValueAtTime(0.0001, note.start);
+      gainNode.gain.exponentialRampToValueAtTime(0.18, note.start + 0.02);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, note.start + note.duration);
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      oscillator.start(note.start);
+      oscillator.stop(note.start + note.duration);
+    }
+
+    const endAt = now + 1;
+    window.setTimeout(() => {
+      void audioContext.close().catch(() => undefined);
+    }, Math.ceil((endAt - now) * 1000));
+  } catch {
+    // Ignore audio failures and rely on other alert mechanisms.
   }
 }

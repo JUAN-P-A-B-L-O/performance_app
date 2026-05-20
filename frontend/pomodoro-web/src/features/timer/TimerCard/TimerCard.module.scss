@@ -116,6 +116,14 @@
   color: var(--text);
 }
 
+.completionAlert {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--btnBg) 18%, white);
+  border: 1px solid color-mix(in srgb, var(--btnBg) 38%, transparent);
+  color: var(--text);
+}
+
 @media (min-width: 520px) {
   .tabs {
     grid-template-columns: repeat(3, minmax(0, 1fr));
