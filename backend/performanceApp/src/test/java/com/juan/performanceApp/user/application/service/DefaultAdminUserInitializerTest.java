@@ -1,5 +1,6 @@
 package com.juan.performanceApp.user.application.service;
 
+import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import com.juan.performanceApp.user.domain.model.User;
 import com.juan.performanceApp.user.domain.repository.UserRepositoryI;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,13 @@ class DefaultAdminUserInitializerTest {
         assertEquals(existingAdmin, repository.findByEmail("adm@gmail.com"));
     }
 
+    @Test
+    void ignoresEmailConflictWhenAdminIsCreatedConcurrently() throws Exception {
+        DefaultAdminUserInitializer initializer = new DefaultAdminUserInitializer(new ConcurrentConflictUserService());
+
+        initializer.run(new DefaultApplicationArguments(new String[0]));
+    }
+
     private static final class InMemoryUserRepository implements UserRepositoryI {
         private final Map<String, User> usersByEmail = new HashMap<>();
 
@@ -107,6 +115,22 @@ class DefaultAdminUserInitializerTest {
 
         private int count() {
             return usersByEmail.size();
+        }
+    }
+
+    private static final class ConcurrentConflictUserService extends UserService {
+        private ConcurrentConflictUserService() {
+            super(new InMemoryUserRepository(), new BCryptPasswordEncoder());
+        }
+
+        @Override
+        public User findUserByEmail(String email) {
+            return null;
+        }
+
+        @Override
+        public User createUser(User user) {
+            throw new EmailAlreadyInUseException();
         }
     }
 }
