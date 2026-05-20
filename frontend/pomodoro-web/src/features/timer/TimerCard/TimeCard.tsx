@@ -57,7 +57,13 @@ export function TimerCard({
     sessionId: string;
     message: string;
   } | null>(null);
-  const [saveState, setSaveState] = useState<"idle" | "saving-completed" | "saving-partial">("idle");
+  const [saveState, setSaveState] = useState<
+    | "idle"
+    | "saving-completed"
+    | "saving-partial"
+    | "switching-completed"
+    | "switching-partial"
+  >("idle");
   const [isRecoveringSession, setIsRecoveringSession] = useState(true);
   const [recoveryNotice, setRecoveryNotice] = useState<{
     status: "running" | "paused" | "completed" | "partial";
@@ -74,7 +80,13 @@ export function TimerCard({
   const modeRef = useRef(mode);
   const pendingModeRef = useRef<Mode | null>(null);
   const persistingSessionIdRef = useRef<string | null>(null);
-  const saveStateRef = useRef<"idle" | "saving-completed" | "saving-partial">("idle");
+  const saveStateRef = useRef<
+    | "idle"
+    | "saving-completed"
+    | "saving-partial"
+    | "switching-completed"
+    | "switching-partial"
+  >("idle");
   const stopAfterStartRef = useRef(false);
   const startTokenRef = useRef(0);
   const completedPomodorosCountRef = useRef(0);
@@ -381,7 +393,9 @@ export function TimerCard({
 
         if (!runningRef.current || stopAfterStartRef.current || pendingModeRef.current != null) {
           stopAfterStartRef.current = false;
-          void persistActiveSession("stop");
+          void persistActiveSession(
+            pendingModeRef.current != null ? "mode-switch" : "stop"
+          );
         }
       } catch (error) {
         if (startToken !== startTokenRef.current) {
@@ -494,16 +508,23 @@ export function TimerCard({
       return;
     }
 
-    activeSessionRef.current = null;
+    const fallbackSession = action === "mode-switch"
+      ? createPausedSnapshot(activeSession, elapsedSeconds)
+      : null;
+    activeSessionRef.current = fallbackSession;
+
+    if (fallbackSession != null) {
+      updateActivePomodoroSession(toStoredActiveSession(fallbackSession));
+    }
+
     persistingSessionIdRef.current = activeSession.id;
     setIsPaused(false);
     setLastSavedStatus(null);
     setLastSavedElapsedSeconds(null);
-    updateSaveState(
-      resolution.nextState === "completed" ? "saving-completed" : "saving-partial"
-    );
+    updateSaveState(getSaveStateForAction(action, resolution.nextState));
     const sessionToken = activeSession.token;
     let autoPreparedBreakMode: Mode | null = null;
+    let didPersist = false;
 
     try {
       const savedSession = await finishPomodoroSession(
@@ -511,6 +532,8 @@ export function TimerCard({
         activeSession.mode,
         resolution.persistedElapsedSeconds
       );
+      didPersist = true;
+      activeSessionRef.current = null;
 
       setLastSavedStatus(savedSession.status ?? null);
       setLastSavedElapsedSeconds(savedSession.elapsedSeconds ?? null);
@@ -536,11 +559,24 @@ export function TimerCard({
     } catch {
       setLastSavedStatus(null);
       setLastSavedElapsedSeconds(null);
+
+      if (fallbackSession != null) {
+        const remainingSeconds = getRemainingSecondsForActiveSession(fallbackSession);
+        setSecondsLeft(remainingSeconds);
+        setRunning(false);
+        setIsPaused(true);
+        setRecoveryNotice({
+          status: "paused",
+          elapsedSeconds: fallbackSession.accumulatedElapsedSeconds,
+          remainingSeconds,
+        });
+        alert(t("pomodoro.timer.alert.switchError"));
+      }
     } finally {
       persistingSessionIdRef.current = null;
       updateSaveState("idle");
 
-      if (sessionToken === startTokenRef.current) {
+      if (sessionToken === startTokenRef.current && didPersist) {
         const nextMode = pendingModeRef.current;
         pendingModeRef.current = null;
 
@@ -552,11 +588,20 @@ export function TimerCard({
           setSecondsLeft(MODE_MINUTES[modeRef.current] * 60);
           setIsPaused(false);
         }
+      } else if (!didPersist && action === "mode-switch") {
+        pendingModeRef.current = null;
       }
     }
   }
 
-  function updateSaveState(nextState: "idle" | "saving-completed" | "saving-partial") {
+  function updateSaveState(
+    nextState:
+      | "idle"
+      | "saving-completed"
+      | "saving-partial"
+      | "switching-completed"
+      | "switching-partial"
+  ) {
     saveStateRef.current = nextState;
     setSaveState(nextState);
   }
@@ -680,6 +725,18 @@ export function TimerCard({
         </div>
       ) : null}
 
+      {saveState === "switching-completed" ? (
+        <div className={`${styles.sessionStatus} ${styles.saving}`}>
+          {t("pomodoro.timer.switching.completed")}
+        </div>
+      ) : null}
+
+      {saveState === "switching-partial" ? (
+        <div className={`${styles.sessionStatus} ${styles.saving}`}>
+          {t("pomodoro.timer.switching.partial")}
+        </div>
+      ) : null}
+
       {lastSavedStatus ? (
         <div
           className={`${styles.sessionStatus} ${
@@ -799,6 +856,33 @@ function getSessionLabel(
     case "LONG_BREAK":
       return t("pomodoro.timer.long");
   }
+}
+
+function createPausedSnapshot(
+  session: TimerActiveSession,
+  elapsedSeconds: number
+): TimerActiveSession {
+  return {
+    ...session,
+    startedAt: new Date().toISOString(),
+    state: "paused",
+    accumulatedElapsedSeconds: elapsedSeconds,
+  };
+}
+
+function getSaveStateForAction(
+  action: Extract<TimerSessionAction, "stop" | "finish" | "mode-switch">,
+  nextState: "partial" | "completed"
+) {
+  if (action === "mode-switch") {
+    return nextState === "completed"
+      ? "switching-completed"
+      : "switching-partial";
+  }
+
+  return nextState === "completed"
+    ? "saving-completed"
+    : "saving-partial";
 }
 
 async function requestNotificationPermission() {
