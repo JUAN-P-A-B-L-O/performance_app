@@ -156,7 +156,7 @@ describe("TimerCard recovery behavior", () => {
     });
 
     const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
-    TimerCard({ groupId: "group-1" });
+    TimerCard({ groupId: "group-1", completedTodayCount: 0, dailyTarget: 8 });
 
     await flushEffects();
 
@@ -195,7 +195,12 @@ describe("TimerCard recovery behavior", () => {
     });
 
     const { TimerCard } = await import("@/features/timer/TimerCard/TimeCard");
-    TimerCard({ groupId: "group-9", onPomodoroCompleted });
+    TimerCard({
+      groupId: "group-9",
+      completedTodayCount: 0,
+      dailyTarget: 8,
+      onPomodoroCompleted,
+    });
 
     await flushEffects();
 

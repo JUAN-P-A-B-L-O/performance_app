@@ -274,3 +274,56 @@ describe("getRecoveredPomodoroSession", () => {
     expect(localStorage.removeItem).toHaveBeenCalledWith(ACTIVE_SESSION_KEY);
   });
 });
+
+describe("daily pomodoro target persistence", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    if (originalLocalStorage === undefined) {
+      Reflect.deleteProperty(globalThis, "localStorage");
+      return;
+    }
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: originalLocalStorage,
+      writable: true,
+    });
+  });
+
+  it("falls back to the default target when the stored value is invalid", async () => {
+    const localStorage = createStorage({
+      "pomodoro.daily-target.v1": "abc",
+    });
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    const { getDailyPomodoroTarget, getDefaultDailyPomodoroTarget } = await importPomodoroPersistence();
+
+    expect(getDailyPomodoroTarget()).toBe(getDefaultDailyPomodoroTarget());
+  });
+
+  it("rounds and clamps the persisted target to the supported range", async () => {
+    const localStorage = createStorage();
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    const { getDailyPomodoroTarget, setDailyPomodoroTarget } = await importPomodoroPersistence();
+
+    expect(setDailyPomodoroTarget(24.6)).toBe(24);
+    expect(localStorage.setItem).toHaveBeenCalledWith("pomodoro.daily-target.v1", "24");
+
+    localStorage.getItem.mockReturnValue("0");
+    expect(getDailyPomodoroTarget()).toBe(1);
+  });
+});
