@@ -1,6 +1,7 @@
 package com.juan.performanceApp.pomodoro.adapter.web.exception;
 
 import com.juan.performanceApp.auth.application.service.auth.InvalidCredentialsException;
+import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
 import com.juan.performanceApp.pomodoro.domain.exception.ResourceNotFoundException;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
@@ -64,6 +65,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
                 "timestamp", Instant.now().toString(),
                 "errorCode", "INVALID_CREDENTIALS",
+                "message", ex.getMessage()
+        ));
+    }
+
+    @ExceptionHandler(AccountPendingVerificationException.class)
+    public ResponseEntity<?> handle(AccountPendingVerificationException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "errorCode", "ACCOUNT_PENDING_VERIFICATION",
                 "message", ex.getMessage()
         ));
     }

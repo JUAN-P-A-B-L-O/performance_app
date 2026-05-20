@@ -2,11 +2,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AuthContext } from "./AuthContext";
 import {
   AUTH_CHANGED_EVENT,
+  clearPendingVerification,
   clearAuth,
   getAuth,
+  getPendingVerification,
   isTokenExpired,
+  setPendingVerification,
   setAuth,
   type AuthPayload,
+  type PendingVerificationPayload,
 } from "@/services/authStorage";
 import { migrateAnonymousDataToAccount } from "@/services/accountDataMigration";
 import { ensureValidAccessToken, getCurrentUser } from "@/services/authService";
@@ -17,12 +21,17 @@ type AuthProviderProps = {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [auth, setAuthState] = useState<AuthPayload | null>(() => getAuth());
+  const [pendingVerification, setPendingVerificationState] = useState<PendingVerificationPayload | null>(
+    () => getPendingVerification()
+  );
   const [isHydrating, setIsHydrating] = useState(() => getAuth() != null);
 
   useEffect(() => {
     function syncAuth() {
       const nextAuth = getAuth();
+      const nextPendingVerification = getPendingVerification();
       setAuthState(nextAuth);
+      setPendingVerificationState(nextPendingVerification);
       setIsHydrating(nextAuth != null);
     }
 
@@ -126,6 +135,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   function handleSaveAuth(payload: AuthPayload) {
     setAuth(payload);
     setAuthState(getAuth());
+    setPendingVerificationState(null);
     setIsHydrating(true);
 
     void migrateAnonymousDataToAccount(payload).finally(() => {
@@ -133,9 +143,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     });
   }
 
+  function handleSavePendingVerification(payload: PendingVerificationPayload) {
+    setPendingVerification(payload);
+    setPendingVerificationState(getPendingVerification());
+    setAuthState(null);
+    setIsHydrating(false);
+  }
+
+  function handleClearPendingVerification() {
+    clearPendingVerification();
+    setPendingVerificationState(null);
+  }
+
   function handleLogout() {
     clearAuth();
     setAuthState(null);
+    setPendingVerificationState(null);
     setIsHydrating(false);
   }
 
@@ -143,9 +166,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     <AuthContext.Provider
       value={{
         auth,
+        authStatus: auth != null
+          ? "authenticated"
+          : pendingVerification != null
+            ? "pending-verification"
+            : "unauthenticated",
+        pendingVerification,
         isAuthenticated: Boolean(auth?.token),
         isHydrating,
         saveAuth: handleSaveAuth,
+        savePendingVerification: handleSavePendingVerification,
+        clearPendingVerification: handleClearPendingVerification,
         logout: handleLogout,
       }}
     >

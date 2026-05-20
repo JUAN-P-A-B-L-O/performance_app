@@ -209,5 +209,12 @@ class GymServiceTest {
         public User create(User user) {
             return user;
         }
+
+        @Override
+        public User verifyByEmail(String email) {
+            return user != null && user.getEmail().equals(email)
+                    ? User.existing(user.getId(), user.getName(), user.getEmail(), user.getPasswordHash(), true)
+                    : null;
+        }
     }
 }

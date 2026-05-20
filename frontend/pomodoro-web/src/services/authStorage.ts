@@ -12,11 +12,17 @@ export type AuthPayload = {
   refreshExpiresAt: string | null;
 };
 
+export type PendingVerificationPayload = {
+  email: string;
+  state: "PENDING_VERIFICATION";
+};
+
 export const AUTH_TOKEN_KEY = "auth.token";
 export const AUTH_USER_KEY = "auth.user";
 export const AUTH_EXPIRES_AT_KEY = "auth.expiresAt";
 export const AUTH_REFRESH_TOKEN_KEY = "auth.refreshToken";
 export const AUTH_REFRESH_EXPIRES_AT_KEY = "auth.refreshExpiresAt";
+export const AUTH_PENDING_VERIFICATION_KEY = "auth.pendingVerification";
 export const AUTH_CHANGED_EVENT = "performance-app-auth-changed";
 
 export function getAuth(): AuthPayload | null {
@@ -50,6 +56,8 @@ export function getAuth(): AuthPayload | null {
 
 export function setAuth(payload: AuthPayload) {
   writeAuth(window.sessionStorage, payload);
+  clearPendingVerificationStorage(window.sessionStorage);
+  clearPendingVerificationStorage(window.localStorage);
   clearStoredAuth(window.localStorage);
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
@@ -57,6 +65,41 @@ export function setAuth(payload: AuthPayload) {
 export function clearAuth() {
   clearStoredAuth(window.sessionStorage);
   clearStoredAuth(window.localStorage);
+  clearPendingVerificationStorage(window.sessionStorage);
+  clearPendingVerificationStorage(window.localStorage);
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
+
+export function getPendingVerification(): PendingVerificationPayload | null {
+  const sessionPendingVerification = readPendingVerification(window.sessionStorage);
+
+  if (sessionPendingVerification != null) {
+    return sessionPendingVerification;
+  }
+
+  const legacyPendingVerification = readPendingVerification(window.localStorage);
+
+  if (legacyPendingVerification == null) {
+    return null;
+  }
+
+  writePendingVerification(window.sessionStorage, legacyPendingVerification);
+  clearPendingVerificationStorage(window.localStorage);
+
+  return legacyPendingVerification;
+}
+
+export function setPendingVerification(payload: PendingVerificationPayload) {
+  clearStoredAuth(window.sessionStorage);
+  clearStoredAuth(window.localStorage);
+  writePendingVerification(window.sessionStorage, payload);
+  clearPendingVerificationStorage(window.localStorage);
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
+
+export function clearPendingVerification() {
+  clearPendingVerificationStorage(window.sessionStorage);
+  clearPendingVerificationStorage(window.localStorage);
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
@@ -110,6 +153,34 @@ function clearStoredAuth(storage: Storage) {
   storage.removeItem(AUTH_EXPIRES_AT_KEY);
   storage.removeItem(AUTH_REFRESH_TOKEN_KEY);
   storage.removeItem(AUTH_REFRESH_EXPIRES_AT_KEY);
+}
+
+function readPendingVerification(storage: Storage): PendingVerificationPayload | null {
+  const rawValue = storage.getItem(AUTH_PENDING_VERIFICATION_KEY);
+
+  if (rawValue == null) {
+    return null;
+  }
+
+  try {
+    const parsedValue = JSON.parse(rawValue) as PendingVerificationPayload;
+
+    if (typeof parsedValue.email !== "string" || parsedValue.state !== "PENDING_VERIFICATION") {
+      return null;
+    }
+
+    return parsedValue;
+  } catch {
+    return null;
+  }
+}
+
+function writePendingVerification(storage: Storage, payload: PendingVerificationPayload) {
+  storage.setItem(AUTH_PENDING_VERIFICATION_KEY, JSON.stringify(payload));
+}
+
+function clearPendingVerificationStorage(storage: Storage) {
+  storage.removeItem(AUTH_PENDING_VERIFICATION_KEY);
 }
 
 function canKeepSession(payload: AuthPayload) {

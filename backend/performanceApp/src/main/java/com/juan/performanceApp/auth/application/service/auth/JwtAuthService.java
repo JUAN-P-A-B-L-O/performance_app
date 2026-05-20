@@ -33,20 +33,27 @@ public class JwtAuthService implements AuthService {
             throw new InvalidCredentialsException();
         }
 
+        ensureUserCanAuthenticate(user);
         return buildLoginResult(user);
     }
 
     @Override
-    public LoginResult signup(String email, String password) {
-        User createdUser = userService.createUser(
-                User.newUser(
+    public AccountLifecycleResult signup(String email, String password) {
+        User createdUser = userService.createPendingUser(
+                User.newPendingUser(
                         deriveDisplayName(email),
                         email,
                         password
                 )
         );
 
-        return buildLoginResult(createdUser);
+        return new AccountLifecycleResult(createdUser.getEmail(), AccountLifecycleState.PENDING_VERIFICATION);
+    }
+
+    @Override
+    public AccountLifecycleResult verify(String email) {
+        User verifiedUser = userService.verifyUserByEmail(email);
+        return new AccountLifecycleResult(verifiedUser.getEmail(), AccountLifecycleState.VERIFIED);
     }
 
     @Override
@@ -62,6 +69,7 @@ public class JwtAuthService implements AuthService {
         }
 
         User user = userService.findUserById(authenticatedUser.id());
+        ensureUserCanAuthenticate(user);
         return buildLoginResult(user);
     }
 
@@ -90,5 +98,11 @@ public class JwtAuthService implements AuthService {
 
         String localPart = normalizedEmail.substring(0, separatorIndex).trim();
         return localPart.isBlank() ? "user" : localPart;
+    }
+
+    private void ensureUserCanAuthenticate(User user) {
+        if (!user.isVerified()) {
+            throw new AccountPendingVerificationException();
+        }
     }
 }

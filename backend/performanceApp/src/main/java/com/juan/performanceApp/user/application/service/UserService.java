@@ -35,13 +35,41 @@ public class UserService implements IUserService
 
     @Override
     public User createUser(User user) {
+        return persistNewUser(user, true);
+    }
+
+    public User createPendingUser(User user) {
+        return persistNewUser(user, false);
+    }
+
+    public User verifyUserByEmail(String email) {
+        if (email == null) {
+            throw new IllegalArgumentException("Email must not be blank");
+        }
+
+        User verifiedUser = userRepository.verifyByEmail(email.trim().toLowerCase());
+
+        if (verifiedUser == null) {
+            throw new ResourceNotFoundException("User", email.trim().toLowerCase());
+        }
+
+        return verifiedUser;
+    }
+
+    private User persistNewUser(User user, boolean verified) {
         validatePasswordStrength(user.getPasswordHash());
 
         if (findUserByEmail(user.getEmail()) != null) {
             throw new EmailAlreadyInUseException();
         }
 
-        User userToPersist = User.newUser(
+        User userToPersist = verified
+                ? User.newUser(
+                user.getName(),
+                user.getEmail(),
+                passwordEncoder.encode(user.getPasswordHash())
+        )
+                : User.newPendingUser(
                 user.getName(),
                 user.getEmail(),
                 passwordEncoder.encode(user.getPasswordHash())

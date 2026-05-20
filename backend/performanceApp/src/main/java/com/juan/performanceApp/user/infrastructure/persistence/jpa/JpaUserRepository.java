@@ -52,6 +52,18 @@ public class JpaUserRepository implements UserRepositoryI {
         }
     }
 
+    @Override
+    public User verifyByEmail(String email) {
+        UserEntity userEntity = userJpaRepository.findByEmail(email).orElse(null);
+
+        if (userEntity == null) {
+            return null;
+        }
+
+        userEntity.setVerified(true);
+        return userEntityMapper.toDomain(userJpaRepository.save(userEntity));
+    }
+
     private boolean isEmailConflict(DataIntegrityViolationException error) {
         Throwable current = error;
 

@@ -23,6 +23,9 @@ public class UserEntity {
     @Column(nullable = false, name = "password_hash")
     String password;
 
+    @Column(name = "is_verified", nullable = false)
+    boolean verified = true;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     Instant createdAt;
 
@@ -33,9 +36,14 @@ public class UserEntity {
     }
 
     public UserEntity(String name, String email, String password){
+        this(name, email, password, true);
+    }
+
+    public UserEntity(String name, String email, String password, boolean verified){
         this.name = name;
         this.email = email;
         this.password = password;
+        this.verified = verified;
     }
 
     public UUID getId() {
@@ -64,6 +72,14 @@ public class UserEntity {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public boolean isVerified() {
+        return verified;
+    }
+
+    public void setVerified(boolean verified) {
+        this.verified = verified;
     }
 
     public Instant getCreatedAt() {

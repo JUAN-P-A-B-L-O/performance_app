@@ -1,10 +1,13 @@
 package com.juan.performanceApp.auth.adapter.web.controller;
 
 import com.juan.performanceApp.auth.adapter.web.dto.AuthenticatedUserResponseDto;
+import com.juan.performanceApp.auth.adapter.web.dto.AccountLifecycleResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.LoginResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.RefreshTokenRequestDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserLoginDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
+import com.juan.performanceApp.auth.adapter.web.dto.VerifyAccountDto;
+import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleResult;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
 import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
 import com.juan.performanceApp.auth.application.service.auth.LoginResult;
@@ -57,22 +60,18 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<LoginResponseDto> signup(
+    public ResponseEntity<AccountLifecycleResponseDto> signup(
             @Valid @RequestBody UserSignupDto userSignupDto,
             HttpServletRequest request
     ) {
         signupRateLimiter.checkLimit(resolveClientKey(request));
 
-        LoginResult signupResult = authService.signup(userSignupDto.email(), userSignupDto.password());
+        AccountLifecycleResult signupResult = authService.signup(userSignupDto.email(), userSignupDto.password());
 
-        LoginResponseDto loginResponseDto = new LoginResponseDto(
-                signupResult.accessToken(),
-                signupResult.accessTokenExpiresInSeconds(),
-                signupResult.refreshToken(),
-                signupResult.refreshTokenExpiresInSeconds()
-        );
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(loginResponseDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new AccountLifecycleResponseDto(
+                signupResult.email(),
+                signupResult.state()
+        ));
     }
 
     @PostMapping("/refresh")
@@ -87,6 +86,16 @@ public class AuthController {
         );
 
         return ResponseEntity.ok(loginResponseDto);
+    }
+
+    @PostMapping("/verify")
+    public ResponseEntity<AccountLifecycleResponseDto> verify(@Valid @RequestBody VerifyAccountDto requestDto) {
+        AccountLifecycleResult verificationResult = authService.verify(requestDto.email());
+
+        return ResponseEntity.ok(new AccountLifecycleResponseDto(
+                verificationResult.email(),
+                verificationResult.state()
+        ));
     }
 
     @GetMapping("/me")

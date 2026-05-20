@@ -1,9 +1,13 @@
 package com.juan.performanceApp.auth.adapter.web.controller;
 
 import com.juan.performanceApp.auth.adapter.web.dto.AuthenticatedUserResponseDto;
+import com.juan.performanceApp.auth.adapter.web.dto.AccountLifecycleResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.LoginResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.RefreshTokenRequestDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
+import com.juan.performanceApp.auth.adapter.web.dto.VerifyAccountDto;
+import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleResult;
+import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleState;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
 import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
 import com.juan.performanceApp.auth.application.service.auth.LoginResult;
@@ -36,7 +40,7 @@ class AuthControllerTest {
         request.addHeader("X-Forwarded-For", "203.0.113.10, 70.41.3.18");
         request.setRemoteAddr("127.0.0.1");
 
-        ResponseEntity<LoginResponseDto> response = controller.signup(
+        ResponseEntity<AccountLifecycleResponseDto> response = controller.signup(
                 new UserSignupDto("user@example.com", "secret123"),
                 request
         );
@@ -45,8 +49,8 @@ class AuthControllerTest {
         assertEquals("user@example.com", authService.lastSignupEmail);
         assertEquals("secret123", authService.lastSignupPassword);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertEquals("access-token", response.getBody().accessToken());
-        assertEquals("refresh-token", response.getBody().refreshToken());
+        assertEquals("user@example.com", response.getBody().email());
+        assertEquals(AccountLifecycleState.PENDING_VERIFICATION, response.getBody().state());
     }
 
     @Test
@@ -107,6 +111,25 @@ class AuthControllerTest {
         assertEquals("refresh-token", response.getBody().refreshToken());
     }
 
+    @Test
+    void verifyDelegatesEmailAndReturnsVerifiedState() {
+        RecordingAuthService authService = new RecordingAuthService();
+        AuthController controller = new AuthController(
+                authService,
+                new RecordingSignupRateLimiter(),
+                new StubCurrentAuthenticatedUserProvider(),
+                emptyUserService()
+        );
+
+        ResponseEntity<AccountLifecycleResponseDto> response = controller.verify(
+                new VerifyAccountDto("user@example.com")
+        );
+
+        assertEquals("user@example.com", authService.lastVerifyEmail);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(AccountLifecycleState.VERIFIED, response.getBody().state());
+    }
+
     private static UserService emptyUserService() {
         return new RecordingUserService(null);
     }
@@ -132,6 +155,7 @@ class AuthControllerTest {
         private String lastSignupEmail;
         private String lastSignupPassword;
         private String lastRefreshToken;
+        private String lastVerifyEmail;
 
         @Override
         public LoginResult login(String email, String password) {
@@ -139,10 +163,16 @@ class AuthControllerTest {
         }
 
         @Override
-        public LoginResult signup(String email, String password) {
+        public AccountLifecycleResult signup(String email, String password) {
             this.lastSignupEmail = email;
             this.lastSignupPassword = password;
-            return new LoginResult("access-token", 900L, "refresh-token", 3600L);
+            return new AccountLifecycleResult(email, AccountLifecycleState.PENDING_VERIFICATION);
+        }
+
+        @Override
+        public AccountLifecycleResult verify(String email) {
+            this.lastVerifyEmail = email;
+            return new AccountLifecycleResult(email, AccountLifecycleState.VERIFIED);
         }
 
         @Override
@@ -196,6 +226,11 @@ class AuthControllerTest {
 
         @Override
         public User create(User user) {
+            return user;
+        }
+
+        @Override
+        public User verifyByEmail(String email) {
             return user;
         }
     }

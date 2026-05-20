@@ -40,7 +40,7 @@ function getPasswordError(password: string, t: (key: string) => string) {
 export function SignupPage() {
   const navigate = useNavigate();
   const { t } = useI18n();
-  const { auth, saveAuth } = useAuth();
+  const { auth, savePendingVerification } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,9 +62,9 @@ export function SignupPage() {
     setIsSubmitting(true);
 
     try {
-      const payload = await signup(email, password);
-      saveAuth(payload);
-      navigate("/pomodoro", { replace: true });
+      const result = await signup(email, password);
+      savePendingVerification(result);
+      navigate("/login", { replace: true });
     } catch (error) {
       if (error instanceof AuthServiceError) {
         if (error.code === "EMAIL_ALREADY_IN_USE") {

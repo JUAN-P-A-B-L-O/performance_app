@@ -47,6 +47,37 @@ class UserServiceTest {
     }
 
     @Test
+    void createsPendingUsersWithoutMarkingThemVerified() {
+        InMemoryUserRepository repository = new InMemoryUserRepository();
+        UserService userService = new UserService(repository, passwordEncoder);
+
+        User createdUser = userService.createPendingUser(
+                User.newPendingUser("User", "pending@example.com", "password123")
+        );
+
+        assertEquals(false, createdUser.isVerified());
+        assertTrue(passwordEncoder.matches("password123", createdUser.getPasswordHash()));
+    }
+
+    @Test
+    void verifiesExistingUserByEmail() {
+        InMemoryUserRepository repository = new InMemoryUserRepository();
+        UserService userService = new UserService(repository, passwordEncoder);
+        User pendingUser = User.existing(
+                UUID.randomUUID(),
+                "User",
+                "pending@example.com",
+                "encoded-password",
+                false
+        );
+        repository.store(pendingUser);
+
+        User verifiedUser = userService.verifyUserByEmail("pending@example.com");
+
+        assertTrue(verifiedUser.isVerified());
+    }
+
+    @Test
     void rejectsShortPasswordsBeforePersisting() {
         InMemoryUserRepository repository = new InMemoryUserRepository();
         UserService userService = new UserService(repository, passwordEncoder);
@@ -132,6 +163,25 @@ class UserServiceTest {
         public User create(User user) {
             usersByEmail.put(user.getEmail(), user);
             return user;
+        }
+
+        @Override
+        public User verifyByEmail(String email) {
+            User user = usersByEmail.get(email);
+
+            if (user == null) {
+                return null;
+            }
+
+            User verifiedUser = User.existing(
+                    user.getId(),
+                    user.getName(),
+                    user.getEmail(),
+                    user.getPasswordHash(),
+                    true
+            );
+            usersByEmail.put(email, verifiedUser);
+            return verifiedUser;
         }
 
         private void store(User user) {

@@ -1,8 +1,16 @@
 import axios from "axios";
-import { clearAuth, getAuth, setAuth, type AuthPayload, type AuthUser } from "./authStorage";
+import {
+  clearAuth,
+  getAuth,
+  setAuth,
+  type AuthPayload,
+  type AuthUser,
+  type PendingVerificationPayload,
+} from "./authStorage";
 
 export type AuthErrorCode =
   | "INVALID_CREDENTIALS"
+  | "ACCOUNT_PENDING_VERIFICATION"
   | "EMAIL_ALREADY_IN_USE"
   | "VALIDATION_ERROR"
   | "RATE_LIMITED"
@@ -22,6 +30,11 @@ type LoginResponse = {
   accessTokenExpiresInSeconds: number;
   refreshToken: string;
   refreshTokenExpiresInSeconds: number;
+};
+
+type AccountLifecycleResponse = {
+  email: string;
+  state: "PENDING_VERIFICATION" | "VERIFIED";
 };
 
 type CurrentUserResponse = AuthUser;
@@ -51,24 +64,46 @@ export async function login(email: string, password: string): Promise<AuthPayloa
   } catch (error) {
     throw mapAuthError(error, {
       401: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." },
+      403: {
+        code: "ACCOUNT_PENDING_VERIFICATION",
+        message: "Account verification is required before signing in.",
+      },
     });
   }
 }
 
-export async function signup(email: string, password: string): Promise<AuthPayload> {
+export async function signup(email: string, password: string): Promise<PendingVerificationPayload> {
   try {
     const normalizedEmail = normalizeEmail(email);
-    const { data } = await authHttp.post<LoginResponse>("/auth/signup", {
+    const { data } = await authHttp.post<AccountLifecycleResponse>("/auth/signup", {
       email: normalizedEmail,
       password,
     });
 
-    return buildAuthPayload(normalizedEmail, data);
+    return {
+      email: data.email,
+      state: "PENDING_VERIFICATION",
+    };
   } catch (error) {
     throw mapAuthError(error, {
       400: { code: "VALIDATION_ERROR", message: "The submitted data is invalid." },
       409: { code: "EMAIL_ALREADY_IN_USE", message: "An account with this email already exists." },
       429: { code: "RATE_LIMITED", message: "Too many signup attempts. Please try again later." },
+    });
+  }
+}
+
+export async function verifyAccount(email: string): Promise<AccountLifecycleResponse> {
+  try {
+    const normalizedEmail = normalizeEmail(email);
+    const { data } = await authHttp.post<AccountLifecycleResponse>("/auth/verify", {
+      email: normalizedEmail,
+    });
+
+    return data;
+  } catch (error) {
+    throw mapAuthError(error, {
+      400: { code: "VALIDATION_ERROR", message: "The submitted data is invalid." },
     });
   }
 }

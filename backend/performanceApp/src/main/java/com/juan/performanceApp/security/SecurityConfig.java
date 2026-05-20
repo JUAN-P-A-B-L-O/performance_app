@@ -59,7 +59,7 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/auth", "/auth/signup", "/auth/refresh", "/users").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth", "/auth/signup", "/auth/verify", "/auth/refresh", "/users").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

@@ -1,7 +1,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/components/auth/useAuth";
-import { AuthServiceError, login } from "@/services/authService";
+import { AuthServiceError, login, verifyAccount } from "@/services/authService";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./LoginPage.module.scss";
 
@@ -36,11 +36,13 @@ function getPasswordError(password: string, t: (key: string) => string) {
 export function LoginPage() {
   const navigate = useNavigate();
   const { t } = useI18n();
-  const { auth, saveAuth } = useAuth();
+  const { auth, pendingVerification, saveAuth, clearPendingVerification } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
 
   const emailError = useMemo(() => getEmailError(email, t), [email, t]);
   const passwordError = useMemo(() => getPasswordError(password, t), [password, t]);
@@ -55,6 +57,7 @@ export function LoginPage() {
     }
 
     setSubmitError("");
+    setVerificationMessage("");
     setIsSubmitting(true);
 
     try {
@@ -64,11 +67,41 @@ export function LoginPage() {
     } catch (error) {
       if (error instanceof AuthServiceError && error.code === "INVALID_CREDENTIALS") {
         setSubmitError(t("login.errors.invalidCredentials"));
+      } else if (
+        error instanceof AuthServiceError
+        && error.code === "ACCOUNT_PENDING_VERIFICATION"
+      ) {
+        setSubmitError(t("login.errors.pendingVerification"));
       } else {
         setSubmitError(t("login.errors.network"));
       }
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleVerifyAccount() {
+    if (pendingVerification == null || isVerifying) {
+      return;
+    }
+
+    setSubmitError("");
+    setVerificationMessage("");
+    setIsVerifying(true);
+
+    try {
+      await verifyAccount(pendingVerification.email);
+      clearPendingVerification();
+      setEmail(pendingVerification.email);
+      setVerificationMessage(t("login.verification.success"));
+    } catch (error) {
+      if (error instanceof AuthServiceError && error.code === "VALIDATION_ERROR") {
+        setSubmitError(t("login.verification.error"));
+      } else {
+        setSubmitError(t("login.errors.network"));
+      }
+    } finally {
+      setIsVerifying(false);
     }
   }
 
@@ -81,6 +114,22 @@ export function LoginPage() {
       <section className={styles.card}>
         <h1 className={styles.title}>{t("login.title")}</h1>
         <p className={styles.subtitle}>{t("login.subtitle")}</p>
+
+        {pendingVerification != null ? (
+          <div className={styles.pendingNotice}>
+            <p>{t("login.verification.pending", { email: pendingVerification.email })}</p>
+            <button
+              className={styles.submit}
+              type="button"
+              onClick={handleVerifyAccount}
+              disabled={isVerifying}
+            >
+              {isVerifying ? t("login.verification.verifying") : t("login.verification.cta")}
+            </button>
+          </div>
+        ) : null}
+
+        {verificationMessage ? <p className={styles.successText}>{verificationMessage}</p> : null}
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <label className={styles.field}>
