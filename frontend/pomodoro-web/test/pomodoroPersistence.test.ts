@@ -1,0 +1,276 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const pomodorosApiMocks = vi.hoisted(() => ({
+  finishPomodoro: vi.fn(),
+  getPomodoroSession: vi.fn(),
+  getCompletedTodayCount: vi.fn(),
+  listPomodoroSessions: vi.fn(),
+  startPomodoro: vi.fn(),
+  updatePomodoroSession: vi.fn(),
+  deletePomodoroSession: vi.fn(),
+}));
+
+const pomodoroGroupsApiMocks = vi.hoisted(() => ({
+  createPomodoroGroup: vi.fn(),
+  listPomodoroGroups: vi.fn(),
+}));
+
+const accountDataMigrationMocks = vi.hoisted(() => ({
+  ensureAuthenticatedPomodoroGroupId: vi.fn(),
+  getImportedPomodoroCompletedTodayCount: vi.fn(),
+  listImportedPomodoroGroups: vi.fn(),
+}));
+
+const authStorageMocks = vi.hoisted(() => ({
+  getAuth: vi.fn(),
+}));
+
+vi.mock("@/api/pomodoros.api", () => pomodorosApiMocks);
+vi.mock("@/api/pomodoroGroups.api", () => pomodoroGroupsApiMocks);
+vi.mock("@/services/accountDataMigration", () => accountDataMigrationMocks);
+vi.mock("@/services/authStorage", () => authStorageMocks);
+
+const ACTIVE_SESSION_KEY = "pomodoro.active-session.v1";
+const originalLocalStorage = globalThis.localStorage;
+
+function createStorage(initialEntries: Record<string, string> = {}) {
+  const store = new Map(Object.entries(initialEntries));
+
+  return {
+    getItem: vi.fn((key: string) => store.get(key) ?? null),
+    setItem: vi.fn((key: string, value: string) => {
+      store.set(key, value);
+    }),
+    removeItem: vi.fn((key: string) => {
+      store.delete(key);
+    }),
+  };
+}
+
+async function importPomodoroPersistence() {
+  return import("@/services/pomodoroPersistence");
+}
+
+describe("getRecoveredPomodoroSession", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-19T12:00:00.000Z"));
+    pomodorosApiMocks.finishPomodoro.mockReset();
+    pomodorosApiMocks.getPomodoroSession.mockReset();
+    pomodorosApiMocks.getCompletedTodayCount.mockReset();
+    pomodorosApiMocks.listPomodoroSessions.mockReset();
+    pomodorosApiMocks.startPomodoro.mockReset();
+    pomodorosApiMocks.updatePomodoroSession.mockReset();
+    pomodorosApiMocks.deletePomodoroSession.mockReset();
+    pomodoroGroupsApiMocks.createPomodoroGroup.mockReset();
+    pomodoroGroupsApiMocks.listPomodoroGroups.mockReset();
+    accountDataMigrationMocks.ensureAuthenticatedPomodoroGroupId.mockReset();
+    accountDataMigrationMocks.getImportedPomodoroCompletedTodayCount.mockReset();
+    accountDataMigrationMocks.listImportedPomodoroGroups.mockReset();
+    authStorageMocks.getAuth.mockReset();
+    authStorageMocks.getAuth.mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+
+    if (originalLocalStorage === undefined) {
+      Reflect.deleteProperty(globalThis, "localStorage");
+      return;
+    }
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: originalLocalStorage,
+      writable: true,
+    });
+  });
+
+  it("clears malformed active session payloads instead of attempting recovery", async () => {
+    const localStorage = createStorage({
+      [ACTIVE_SESSION_KEY]: JSON.stringify({
+        sessionId: "session-1",
+        type: "POMODORO",
+        startedAt: "2026-05-19T11:50:00.000Z",
+        plannedMinutes: 25,
+        mode: "authenticated",
+      }),
+    });
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    const { getRecoveredPomodoroSession } = await importPomodoroPersistence();
+    const result = await getRecoveredPomodoroSession();
+
+    expect(result).toBeNull();
+    expect(pomodorosApiMocks.getPomodoroSession).not.toHaveBeenCalled();
+    expect(localStorage.removeItem).toHaveBeenCalledWith(ACTIVE_SESSION_KEY);
+  });
+
+  it("restores a still-running session with recalculated remaining time", async () => {
+    const activeSession = {
+      sessionId: "session-2",
+      groupId: "group-1",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:50:00.000Z",
+      plannedMinutes: 25,
+      mode: "authenticated" as const,
+    };
+    const localStorage = createStorage({
+      [ACTIVE_SESSION_KEY]: JSON.stringify(activeSession),
+    });
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    pomodorosApiMocks.getPomodoroSession.mockResolvedValue({
+      id: "session-2",
+      groupId: "group-1",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:50:00.000Z",
+      finishedAt: undefined,
+      elapsedSeconds: undefined,
+      status: undefined,
+    });
+
+    const { getRecoveredPomodoroSession } = await importPomodoroPersistence();
+    const result = await getRecoveredPomodoroSession();
+
+    expect(pomodorosApiMocks.getPomodoroSession).toHaveBeenCalledWith("session-2");
+    expect(result).toEqual({
+      state: "running",
+      activeSession,
+      session: {
+        id: "session-2",
+        groupId: "group-1",
+        type: "POMODORO",
+        startedAt: "2026-05-19T11:50:00.000Z",
+        finishedAt: undefined,
+        elapsedSeconds: undefined,
+        status: undefined,
+      },
+      elapsedSeconds: 600,
+      remainingSeconds: 900,
+    });
+    expect(localStorage.setItem).toHaveBeenCalledWith(
+      ACTIVE_SESSION_KEY,
+      JSON.stringify(activeSession),
+    );
+  });
+
+  it("clears the active marker when the stored session was already completed", async () => {
+    const activeSession = {
+      sessionId: "session-3",
+      groupId: "group-1",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:35:00.000Z",
+      plannedMinutes: 25,
+      mode: "authenticated" as const,
+    };
+    const localStorage = createStorage({
+      [ACTIVE_SESSION_KEY]: JSON.stringify(activeSession),
+    });
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    pomodorosApiMocks.getPomodoroSession.mockResolvedValue({
+      id: "session-3",
+      groupId: "group-1",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:35:00.000Z",
+      finishedAt: "2026-05-19T12:00:00.000Z",
+      elapsedSeconds: 1500,
+      status: "COMPLETED",
+    });
+
+    const { getRecoveredPomodoroSession } = await importPomodoroPersistence();
+    const result = await getRecoveredPomodoroSession();
+
+    expect(result).toEqual({
+      state: "completed",
+      activeSession,
+      session: {
+        id: "session-3",
+        groupId: "group-1",
+        type: "POMODORO",
+        startedAt: "2026-05-19T11:35:00.000Z",
+        finishedAt: "2026-05-19T12:00:00.000Z",
+        elapsedSeconds: 1500,
+        status: "COMPLETED",
+      },
+      elapsedSeconds: 1500,
+    });
+    expect(localStorage.removeItem).toHaveBeenCalledWith(ACTIVE_SESSION_KEY);
+  });
+
+  it("finishes overdue running sessions during recovery", async () => {
+    const activeSession = {
+      sessionId: "session-4",
+      groupId: "group-2",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:34:00.000Z",
+      plannedMinutes: 25,
+      mode: "authenticated" as const,
+    };
+    const localStorage = createStorage({
+      [ACTIVE_SESSION_KEY]: JSON.stringify(activeSession),
+    });
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    pomodorosApiMocks.getPomodoroSession.mockResolvedValue({
+      id: "session-4",
+      groupId: "group-2",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:34:00.000Z",
+      finishedAt: undefined,
+      elapsedSeconds: undefined,
+      status: undefined,
+    });
+    pomodorosApiMocks.finishPomodoro.mockResolvedValue({
+      id: "session-4",
+      groupId: "group-2",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:34:00.000Z",
+      finishedAt: "2026-05-19T12:00:00.000Z",
+      elapsedSeconds: 1560,
+      status: "COMPLETED",
+    });
+
+    const { getRecoveredPomodoroSession } = await importPomodoroPersistence();
+    const result = await getRecoveredPomodoroSession();
+
+    expect(pomodorosApiMocks.finishPomodoro).toHaveBeenCalledWith("session-4");
+    expect(result).toEqual({
+      state: "completed",
+      activeSession,
+      session: {
+        id: "session-4",
+        groupId: "group-2",
+        type: "POMODORO",
+        startedAt: "2026-05-19T11:34:00.000Z",
+        finishedAt: "2026-05-19T12:00:00.000Z",
+        elapsedSeconds: 1560,
+        status: "COMPLETED",
+      },
+      elapsedSeconds: 1560,
+    });
+    expect(localStorage.removeItem).toHaveBeenCalledWith(ACTIVE_SESSION_KEY);
+  });
+});

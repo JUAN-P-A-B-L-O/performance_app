@@ -207,6 +207,35 @@ describe("pomodoro history api", () => {
     expect(result.groupId).toBe("group-9");
   });
 
+  it("loads a single pomodoro session by id", async () => {
+    httpClientMocks.http.get.mockResolvedValue({
+      data: {
+        id: "session-7",
+        minutes: 15,
+        type: "BREAK",
+        date: "2026-05-19T11:00:00.000Z",
+        pomodoroGroupId: "group-3",
+        finishedAt: null,
+        elapsedSeconds: null,
+        status: null,
+      },
+    });
+
+    const { getPomodoroSession } = await importPomodorosApi();
+    const result = await getPomodoroSession("session-7");
+
+    expect(httpClientMocks.http.get).toHaveBeenCalledWith("/pomodoros/session-7");
+    expect(result).toEqual({
+      id: "session-7",
+      groupId: "group-3",
+      type: "LONG_BREAK",
+      startedAt: "2026-05-19T11:00:00.000Z",
+      finishedAt: undefined,
+      elapsedSeconds: undefined,
+      status: undefined,
+    });
+  });
+
   it("deletes a pomodoro session", async () => {
     httpClientMocks.http.delete.mockResolvedValue({});
 
