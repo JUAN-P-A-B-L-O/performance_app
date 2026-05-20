@@ -13,7 +13,7 @@ import {
   type PendingVerificationPayload,
 } from "@/services/authStorage";
 import { migrateAnonymousDataToAccount } from "@/services/accountDataMigration";
-import { ensureValidAccessToken, getCurrentUser } from "@/services/authService";
+import { ensureValidAccessToken, hydrateAuthSession } from "@/services/authService";
 
 type AuthProviderProps = {
   children: ReactNode;
@@ -51,37 +51,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     let isActive = true;
     setIsHydrating(true);
 
-    void ensureValidAccessToken()
-      .then((nextAuth) => {
-        if (!isActive || nextAuth == null) {
-          return null;
-        }
-
-        return getCurrentUser();
-      })
-      .then((user) => {
-        if (!isActive || user == null) {
-          return;
-        }
-
-        const storedAuth = getAuth();
-
-        if (storedAuth == null) {
-          setAuthState(null);
-          return;
-        }
-
-        const nextAuth: AuthPayload = { ...storedAuth, user };
-        setAuth(nextAuth);
-        setAuthState(nextAuth);
-      })
-      .catch(() => {
+    void hydrateAuthSession()
+      .then((result) => {
         if (!isActive) {
           return;
         }
 
-        const storedAuth = getAuth();
-        setAuthState(storedAuth);
+        if (result.status === "authenticated") {
+          setAuthState(result.auth);
+          setPendingVerificationState(null);
+          return;
+        }
+
+        setAuthState(null);
+        setPendingVerificationState(
+          result.status === "pending-verification" ? result.pendingVerification : null
+        );
       })
       .finally(() => {
         if (isActive) {

@@ -128,6 +128,22 @@ class JwtAuthServiceTest {
     }
 
     @Test
+    void refreshRejectsMissingUsersInsteadOfRestoringSession() {
+        JwtAuthService authService = new JwtAuthService(
+                new StubTokenService(UUID.randomUUID()),
+                new UserService(new InMemoryUserRepository(), passwordEncoder),
+                accountVerificationService(new InMemoryAccountVerificationRepository()),
+                new RecordingVerificationEmailSender(),
+                passwordEncoder
+        );
+
+        assertThrows(
+                InvalidCredentialsException.class,
+                () -> authService.refresh("refresh-token")
+        );
+    }
+
+    @Test
     void verifyReturnsVerifiedStateWhenUserIsAlreadyVerified() {
         InMemoryUserRepository repository = new InMemoryUserRepository();
         InMemoryAccountVerificationRepository verificationRepository = new InMemoryAccountVerificationRepository();

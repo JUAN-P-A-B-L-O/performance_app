@@ -8,6 +8,7 @@ import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
 import com.juan.performanceApp.auth.adapter.web.dto.VerifyAccountDto;
 import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleResult;
 import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleState;
+import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
 import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
 import com.juan.performanceApp.auth.application.service.auth.LoginResult;
@@ -23,6 +24,7 @@ import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AuthControllerTest {
 
@@ -91,6 +93,22 @@ class AuthControllerTest {
         assertEquals(userId, response.getBody().id());
         assertEquals("Jane", response.getBody().name());
         assertEquals("jane@example.com", response.getBody().email());
+    }
+
+    @Test
+    void meRejectsPendingVerificationUsers() {
+        UUID userId = UUID.randomUUID();
+        RecordingUserService userService = new RecordingUserService(
+                User.existing(userId, "Jane", "jane@example.com", "encoded123", false)
+        );
+        AuthController controller = new AuthController(
+                new RecordingAuthService(),
+                new RecordingSignupRateLimiter(),
+                new StubCurrentAuthenticatedUserProvider(userId),
+                userService
+        );
+
+        assertThrows(AccountPendingVerificationException.class, controller::me);
     }
 
     @Test

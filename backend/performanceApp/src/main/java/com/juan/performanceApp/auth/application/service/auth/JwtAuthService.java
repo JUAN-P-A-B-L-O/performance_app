@@ -3,6 +3,7 @@ package com.juan.performanceApp.auth.application.service.auth;
 import com.juan.performanceApp.auth.application.service.token.TokenService;
 import com.juan.performanceApp.notification.application.service.VerificationEmailCommand;
 import com.juan.performanceApp.notification.application.service.VerificationEmailSender;
+import com.juan.performanceApp.pomodoro.domain.exception.ResourceNotFoundException;
 import com.juan.performanceApp.user.application.service.UserService;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import com.juan.performanceApp.user.domain.model.User;
@@ -105,7 +106,14 @@ public class JwtAuthService implements AuthService {
             throw new InvalidCredentialsException();
         }
 
-        User user = userService.findUserById(authenticatedUser.id());
+        User user;
+
+        try {
+            user = userService.findUserById(authenticatedUser.id());
+        } catch (ResourceNotFoundException ex) {
+            throw new InvalidCredentialsException();
+        }
+
         ensureUserCanAuthenticate(user);
         return buildLoginResult(user);
     }
@@ -138,6 +146,10 @@ public class JwtAuthService implements AuthService {
     }
 
     private void ensureUserCanAuthenticate(User user) {
+        if (user == null) {
+            throw new InvalidCredentialsException();
+        }
+
         if (!user.isVerified()) {
             throw new AccountPendingVerificationException();
         }

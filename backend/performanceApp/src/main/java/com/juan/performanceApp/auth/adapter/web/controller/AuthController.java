@@ -8,6 +8,7 @@ import com.juan.performanceApp.auth.adapter.web.dto.UserLoginDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
 import com.juan.performanceApp.auth.adapter.web.dto.VerifyAccountDto;
 import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleResult;
+import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
 import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
 import com.juan.performanceApp.auth.application.service.auth.LoginResult;
@@ -101,6 +102,10 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<AuthenticatedUserResponseDto> me() {
         User user = userService.findUserById(currentAuthenticatedUserProvider.requireUserId());
+
+        if (!user.isVerified()) {
+            throw new AccountPendingVerificationException();
+        }
 
         return ResponseEntity.ok(new AuthenticatedUserResponseDto(
                 user.getId(),

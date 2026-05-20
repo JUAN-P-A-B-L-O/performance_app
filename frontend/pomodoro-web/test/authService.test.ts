@@ -1,0 +1,117 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const authStorageMocks = vi.hoisted(() => ({
+  clearAuth: vi.fn(),
+  getAuth: vi.fn(),
+  getPendingVerification: vi.fn(),
+  setAuth: vi.fn(),
+  setPendingVerification: vi.fn(),
+}));
+
+const axiosMocks = vi.hoisted(() => {
+  const instance = {
+    get: vi.fn(),
+    post: vi.fn(),
+  };
+
+  return {
+    create: vi.fn(() => instance),
+    instance,
+    isAxiosError: (error: unknown) =>
+      typeof error === "object" && error != null && "isAxiosError" in error,
+  };
+});
+
+vi.mock("@/services/authStorage", () => authStorageMocks);
+vi.mock("axios", () => ({
+  default: axiosMocks,
+  ...axiosMocks,
+}));
+
+function axiosError(status: number, errorCode: string) {
+  return {
+    isAxiosError: true,
+    response: {
+      status,
+      data: {
+        errorCode,
+      },
+    },
+  };
+}
+
+async function importAuthService() {
+  return import("@/services/authService");
+}
+
+describe("authService session recovery", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    authStorageMocks.clearAuth.mockReset();
+    authStorageMocks.getAuth.mockReset();
+    authStorageMocks.getPendingVerification.mockReset();
+    authStorageMocks.setAuth.mockReset();
+    authStorageMocks.setPendingVerification.mockReset();
+    axiosMocks.instance.get.mockReset();
+    axiosMocks.instance.post.mockReset();
+  });
+
+  it("moves hydration into pending-verification state when /auth/me denies the session", async () => {
+    const auth = {
+      token: "access-token",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      refreshToken: "refresh-token",
+      refreshExpiresAt: "2099-01-02T00:00:00.000Z",
+      user: {
+        id: "user-1",
+        name: "Jane",
+        email: "pending@example.com",
+      },
+    };
+    authStorageMocks.getAuth.mockReturnValue(auth);
+    authStorageMocks.getPendingVerification.mockReturnValue(null);
+    axiosMocks.instance.get.mockRejectedValue(
+      axiosError(403, "ACCOUNT_PENDING_VERIFICATION")
+    );
+
+    const { hydrateAuthSession } = await importAuthService();
+    const result = await hydrateAuthSession();
+
+    expect(authStorageMocks.clearAuth).toHaveBeenCalledTimes(1);
+    expect(authStorageMocks.setPendingVerification).toHaveBeenCalledWith({
+      email: "pending@example.com",
+      state: "PENDING_VERIFICATION",
+    });
+    expect(result).toEqual({
+      status: "pending-verification",
+      pendingVerification: {
+        email: "pending@example.com",
+        state: "PENDING_VERIFICATION",
+      },
+    });
+  });
+
+  it("clears stale stored auth when refresh is rejected", async () => {
+    const auth = {
+      token: "access-token",
+      expiresAt: "2000-01-01T00:00:00.000Z",
+      refreshToken: "refresh-token",
+      refreshExpiresAt: "2099-01-02T00:00:00.000Z",
+      user: {
+        id: "user-1",
+        name: "Jane",
+        email: "stale@example.com",
+      },
+    };
+    authStorageMocks.getAuth.mockReturnValue(auth);
+    authStorageMocks.getPendingVerification.mockReturnValue(null);
+    axiosMocks.instance.post.mockRejectedValue(axiosError(401, "INVALID_CREDENTIALS"));
+
+    const { refreshAuthSession } = await importAuthService();
+    const result = await refreshAuthSession();
+
+    expect(authStorageMocks.clearAuth).toHaveBeenCalledTimes(1);
+    expect(authStorageMocks.setPendingVerification).not.toHaveBeenCalled();
+    expect(result).toBeNull();
+  });
+});

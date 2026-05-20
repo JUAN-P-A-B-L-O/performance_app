@@ -7,13 +7,13 @@ type ProtectedRouteProps = {
 };
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { isAuthenticated, isHydrating } = useAuth();
+  const { authStatus, isHydrating } = useAuth();
 
   if (isHydrating) {
     return null;
   }
 
-  if (!isAuthenticated) {
+  if (authStatus !== "authenticated") {
     return <Navigate to="/login" replace />;
   }
 

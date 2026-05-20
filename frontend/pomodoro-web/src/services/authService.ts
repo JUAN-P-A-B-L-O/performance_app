@@ -2,6 +2,8 @@ import axios from "axios";
 import {
   clearAuth,
   getAuth,
+  getPendingVerification,
+  setPendingVerification,
   setAuth,
   type AuthPayload,
   type AuthUser,
@@ -43,6 +45,11 @@ type CurrentUserResponse = AuthUser;
 type RefreshRequest = {
   refreshToken: string;
 };
+
+export type AuthSessionResolution =
+  | { status: "authenticated"; auth: AuthPayload }
+  | { status: "pending-verification"; pendingVerification: PendingVerificationPayload }
+  | { status: "unauthenticated" };
 
 type ErrorResponse = {
   errorCode?: string;
@@ -105,15 +112,69 @@ export async function signup(email: string, password: string): Promise<PendingVe
 }
 
 export async function getCurrentUser(): Promise<AuthUser> {
+  return getCurrentUserWithToken(getAuth()?.token ?? null);
+}
+
+export async function hydrateAuthSession(): Promise<AuthSessionResolution> {
+  const currentAuth = getAuth();
+
+  if (currentAuth == null) {
+    const pendingVerification = getPendingVerification();
+
+    if (pendingVerification != null) {
+      return {
+        status: "pending-verification",
+        pendingVerification,
+      };
+    }
+
+    return { status: "unauthenticated" };
+  }
+
+  const nextAuth = await ensureValidAccessToken();
+
+  if (nextAuth == null) {
+    const pendingVerification = getPendingVerification();
+
+    if (pendingVerification != null) {
+      return {
+        status: "pending-verification",
+        pendingVerification,
+      };
+    }
+
+    return { status: "unauthenticated" };
+  }
+
   try {
-    const auth = getAuth();
+    const user = await getCurrentUserWithToken(nextAuth.token);
+    const hydratedAuth: AuthPayload = {
+      ...nextAuth,
+      user,
+    };
+    setAuth(hydratedAuth);
+    return {
+      status: "authenticated",
+      auth: hydratedAuth,
+    };
+  } catch (error) {
+    return handleRejectedSessionError(error, nextAuth.user.email);
+  }
+}
+
+async function getCurrentUserWithToken(token: string | null): Promise<AuthUser> {
+  try {
     const { data } = await authHttp.get<CurrentUserResponse>("/auth/me", {
-      headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : undefined,
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
     return data;
   } catch (error) {
     throw mapAuthError(error, {
       401: { code: "INVALID_CREDENTIALS", message: "Authentication required." },
+      403: {
+        code: "ACCOUNT_PENDING_VERIFICATION",
+        message: "Account verification is required before signing in.",
+      },
     });
   }
 }
@@ -275,10 +336,39 @@ async function refreshAuthSessionInternal(): Promise<AuthPayload | null> {
     });
 
     return getAuth();
-  } catch {
-    clearAuth();
+  } catch (error) {
+    handleRejectedSessionError(error, currentAuth.user.email);
     return null;
   }
+}
+
+export function handleRejectedSessionError(
+  error: unknown,
+  email: string
+): Extract<AuthSessionResolution, { status: "pending-verification" | "unauthenticated" }> {
+  const authError = mapAuthError(error, {
+    401: { code: "INVALID_CREDENTIALS", message: "Authentication required." },
+    403: {
+      code: "ACCOUNT_PENDING_VERIFICATION",
+      message: "Account verification is required before signing in.",
+    },
+  });
+
+  clearAuth();
+
+  if (authError.code === "ACCOUNT_PENDING_VERIFICATION") {
+    const pendingVerification = {
+      email: normalizeEmail(email),
+      state: "PENDING_VERIFICATION",
+    } satisfies PendingVerificationPayload;
+    setPendingVerification(pendingVerification);
+    return {
+      status: "pending-verification",
+      pendingVerification,
+    };
+  }
+
+  return { status: "unauthenticated" };
 }
 
 function isExpiringSoon(expiresAt: string, thresholdMs: number) {

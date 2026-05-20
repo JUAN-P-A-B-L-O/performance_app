@@ -1,6 +1,6 @@
 import axios, { AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { clearAuth, getAuth } from "@/services/authStorage";
-import { ensureValidAccessToken } from "@/services/authService";
+import { ensureValidAccessToken, handleRejectedSessionError } from "@/services/authService";
 
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8080",
@@ -66,10 +66,34 @@ http.interceptors.response.use(
       }
     }
 
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
-      clearAuth();
+    if (
+      axios.isAxiosError(error)
+      && (
+        error.response?.status === 401
+        || (
+          error.response?.status === 403
+          && readErrorCode(error.response?.data) === "ACCOUNT_PENDING_VERIFICATION"
+        )
+      )
+    ) {
+      const email = getAuth()?.user.email;
+
+      if (email != null) {
+        handleRejectedSessionError(error, email);
+      } else {
+        clearAuth();
+      }
     }
 
     return Promise.reject(error);
   }
 );
+
+function readErrorCode(data: unknown) {
+  if (data == null || typeof data !== "object") {
+    return null;
+  }
+
+  const errorCode = (data as { errorCode?: unknown }).errorCode;
+  return typeof errorCode === "string" ? errorCode : null;
+}
