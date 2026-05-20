@@ -80,6 +80,56 @@
   color: var(--muted);
 }
 
+.dailyProgress {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.dailyProgressHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dailyProgressLabel {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dailyProgressValue {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.dailyProgressBar {
+  margin-top: 10px;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dailyProgressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--btnBg) 75%, white);
+  transition: width 180ms ease-out;
+}
+
+.dailyProgressHint {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .recommendation {
   margin-top: 10px;
   padding: 10px 12px;

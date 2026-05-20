@@ -34,6 +34,10 @@ export type { PomodoroGroup } from "@/api/pomodoroGroups.api";
 const ANONYMOUS_GROUPS_KEY = "pomodoro.anonymous.groups.v1";
 const ANONYMOUS_SESSIONS_KEY = "pomodoro.anonymous.sessions.v1";
 const ACTIVE_SESSION_KEY = "pomodoro.active-session.v1";
+const DAILY_TARGET_KEY = "pomodoro.daily-target.v1";
+const DEFAULT_DAILY_TARGET = 8;
+const MIN_DAILY_TARGET = 1;
+const MAX_DAILY_TARGET = 24;
 
 export type ActivePomodoroSession = {
   sessionId: string;
@@ -71,6 +75,40 @@ export function getCurrentPomodoroDateKey(
 
 export function getPomodoroPersistenceMode(): PomodoroPersistenceMode {
   return getAuth() == null ? "anonymous" : "authenticated";
+}
+
+export function getDefaultDailyPomodoroTarget() {
+  return DEFAULT_DAILY_TARGET;
+}
+
+export function getDailyPomodoroTarget() {
+  if (typeof window === "undefined") {
+    return DEFAULT_DAILY_TARGET;
+  }
+
+  const rawValue = window.localStorage.getItem(DAILY_TARGET_KEY);
+
+  if (rawValue == null) {
+    return DEFAULT_DAILY_TARGET;
+  }
+
+  const parsed = Number.parseInt(rawValue, 10);
+
+  if (!Number.isFinite(parsed)) {
+    return DEFAULT_DAILY_TARGET;
+  }
+
+  return clampDailyTarget(parsed);
+}
+
+export function setDailyPomodoroTarget(target: number) {
+  const normalizedTarget = clampDailyTarget(target);
+
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(DAILY_TARGET_KEY, String(normalizedTarget));
+  }
+
+  return normalizedTarget;
 }
 
 export async function listPomodoroGroups(
@@ -396,6 +434,10 @@ async function getPomodoroSession(
 
 function createId() {
   return crypto.randomUUID();
+}
+
+function clampDailyTarget(target: number) {
+  return Math.min(MAX_DAILY_TARGET, Math.max(MIN_DAILY_TARGET, Math.round(target)));
 }
 
 function calculateElapsedSeconds(startedAt: string, finishedAt: string) {

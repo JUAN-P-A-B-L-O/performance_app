@@ -20,10 +20,17 @@ import {
 
 type Props = {
   groupId: string | null;
+  completedTodayCount: number;
+  dailyTarget: number;
   onPomodoroCompleted?: () => void;
 };
 
-export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
+export function TimerCard({
+  groupId,
+  completedTodayCount,
+  dailyTarget,
+  onPomodoroCompleted,
+}: Props) {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>("pomodoro");
   const [running, setRunning] = useState(false);
@@ -65,6 +72,8 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   const theme = useMemo(() => (mode === "pomodoro" ? "pomodoro" : mode), [mode]);
   const isPersisting = saveState !== "idle";
   const isBusy = isPersisting || isRecoveringSession;
+  const dailyProgressRatio = dailyTarget <= 0 ? 0 : Math.min(1, completedTodayCount / dailyTarget);
+  const remainingTodayCount = Math.max(0, dailyTarget - completedTodayCount);
 
   useEffect(() => {
     runningRef.current = running;
@@ -507,6 +516,27 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
 
       <div className={styles.hint}>
         {groupId ? t("pomodoro.timer.linked") : t("pomodoro.timer.unlinked")}
+      </div>
+
+      <div className={styles.dailyProgress}>
+        <div className={styles.dailyProgressHeader}>
+          <span className={styles.dailyProgressLabel}>{t("pomodoro.summary.dailyTarget")}</span>
+          <strong className={styles.dailyProgressValue}>
+            {t("pomodoro.summary.progressValue", {
+              completed: completedTodayCount,
+              target: dailyTarget,
+            })}
+          </strong>
+        </div>
+        <div className={styles.dailyProgressBar} aria-hidden="true">
+          <div
+            className={styles.dailyProgressFill}
+            style={{ width: `${Math.max(dailyProgressRatio * 100, completedTodayCount > 0 ? 8 : 0)}%` }}
+          />
+        </div>
+        <div className={styles.dailyProgressHint}>
+          {t("pomodoro.summary.remaining", { count: remainingTodayCount })}
+        </div>
       </div>
 
       {recommendationMessage ? (

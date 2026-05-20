@@ -12,10 +12,13 @@ import { TimerCard } from "../../features/timer/TimerCard/TimeCard";
 import { CreateGroupModal } from "../../features/groups/CreateGroupModal";
 import {
   createPomodoroGroup,
+  getDailyPomodoroTarget,
+  getDefaultDailyPomodoroTarget,
   getCompletedPomodorosTodayCount,
   getCurrentPomodoroDateKey,
   getPomodoroTimezone,
   listPomodoroGroups,
+  setDailyPomodoroTarget,
   type PomodoroGroup,
 } from "@/services/pomodoroPersistence";
 
@@ -29,6 +32,8 @@ export function HomePage() {
   const [isLoadingGroups, setIsLoadingGroups] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [completedTodayCount, setCompletedTodayCount] = useState(0);
+  const [dailyTarget, setDailyTarget] = useState(() => getDailyPomodoroTarget());
+  const [dailyTargetInput, setDailyTargetInput] = useState(() => String(getDailyPomodoroTarget()));
   const [migrationReport, setMigrationReport] = useState<AuthDataMigrationReport | null>(null);
   const [migrationVersion, setMigrationVersion] = useState(0);
   const currentDateKeyRef = useRef(getCurrentPomodoroDateKey(timezone));
@@ -37,6 +42,8 @@ export function HomePage() {
     () => groups.find((group) => group.id === groupId) ?? null,
     [groups, groupId]
   );
+  const remainingTodayCount = Math.max(0, dailyTarget - completedTodayCount);
+  const progressRatio = dailyTarget <= 0 ? 0 : Math.min(1, completedTodayCount / dailyTarget);
 
   useEffect(() => {
     function syncMigrationState() {
@@ -152,6 +159,34 @@ export function HomePage() {
       .catch(() => setCompletedTodayCount(0));
   }
 
+  function handleDailyTargetInputChange(value: string) {
+    setDailyTargetInput(value);
+
+    const parsed = Number.parseInt(value, 10);
+
+    if (!Number.isFinite(parsed)) {
+      return;
+    }
+
+    const normalizedTarget = setDailyPomodoroTarget(parsed);
+    setDailyTarget(normalizedTarget);
+    setDailyTargetInput(String(normalizedTarget));
+  }
+
+  function handleDailyTargetInputBlur() {
+    const parsed = Number.parseInt(dailyTargetInput, 10);
+
+    if (!Number.isFinite(parsed)) {
+      const fallbackTarget = dailyTarget || getDefaultDailyPomodoroTarget();
+      setDailyTargetInput(String(fallbackTarget));
+      return;
+    }
+
+    const normalizedTarget = setDailyPomodoroTarget(parsed);
+    setDailyTarget(normalizedTarget);
+    setDailyTargetInput(String(normalizedTarget));
+  }
+
   const migrationMessage = useMemo(() => {
     if (migrationReport == null) {
       return null;
@@ -197,13 +232,47 @@ export function HomePage() {
       </header>
 
       <section className={styles.summaryCard}>
-        <div>
+        <div className={styles.summaryContent}>
           <p className={styles.summaryLabel}>{t("pomodoro.summary.completedToday")}</p>
           <p className={styles.summaryHint}>
             {isAuthenticated
               ? t("pomodoro.summary.completedTodayHint.authenticated")
               : t("pomodoro.summary.completedTodayHint.anonymous")}
           </p>
+          <div className={styles.summaryProgressRow}>
+            <strong className={styles.summaryProgressValue}>
+              {t("pomodoro.summary.progressValue", {
+                completed: completedTodayCount,
+                target: dailyTarget,
+              })}
+            </strong>
+            <span className={styles.summaryRemaining}>
+              {t("pomodoro.summary.remaining", { count: remainingTodayCount })}
+            </span>
+          </div>
+          <div
+            className={styles.summaryProgressBar}
+            aria-hidden="true"
+          >
+            <div
+              className={styles.summaryProgressFill}
+              style={{ width: `${Math.max(progressRatio * 100, completedTodayCount > 0 ? 8 : 0)}%` }}
+            />
+          </div>
+          <label className={styles.targetControl}>
+            <span className={styles.targetLabel}>{t("pomodoro.summary.dailyTarget")}</span>
+            <input
+              className={styles.targetInput}
+              type="number"
+              min={1}
+              max={24}
+              step={1}
+              inputMode="numeric"
+              value={dailyTargetInput}
+              onChange={(event) => handleDailyTargetInputChange(event.target.value)}
+              onBlur={handleDailyTargetInputBlur}
+            />
+          </label>
         </div>
         <div className={styles.summaryValue}>{completedTodayCount}</div>
       </section>
@@ -214,7 +283,12 @@ export function HomePage() {
         </section>
       ) : null}
 
-      <TimerCard groupId={groupId} onPomodoroCompleted={handlePomodoroCompleted} />
+      <TimerCard
+        groupId={groupId}
+        completedTodayCount={completedTodayCount}
+        dailyTarget={dailyTarget}
+        onPomodoroCompleted={handlePomodoroCompleted}
+      />
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
