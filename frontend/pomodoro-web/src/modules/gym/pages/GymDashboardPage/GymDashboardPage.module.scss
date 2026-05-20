@@ -5,6 +5,11 @@
   gap: 20px;
 }
 
+.disclosureStack {
+  display: grid;
+  gap: 16px;
+}
+
 .heroCard {
   display: grid;
   gap: 20px;
@@ -102,15 +107,6 @@
   color: inherit;
   background: rgba(15, 23, 42, 0.18);
   border: 1px solid rgba(224, 242, 254, 0.12);
-}
-
-.quickAccess {
-  display: grid;
-  gap: 14px;
-}
-
-.quickAccess h3 {
-  margin: 0 0 4px;
 }
 
 .quickLinkList {

@@ -92,6 +92,16 @@
   gap: 8px;
 }
 
+.secondaryStack {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.secondaryDisclosureContent {
+  padding-top: 0;
+}
+
 .formGrid {
   display: grid;
   gap: 12px;
@@ -130,6 +140,18 @@
 .statusMessage {
   margin-top: 6px;
   color: #2563eb;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .weekBlock {

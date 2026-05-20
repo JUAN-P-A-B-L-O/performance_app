@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/components/auth/useAuth";
+import { DisclosureSection } from "@/components/disclosure/DisclosureSection";
 import { useI18n } from "@/i18n/useI18n";
 import {
   AUTH_DATA_MIGRATION_COMPLETED_EVENT,
@@ -286,22 +287,14 @@ export function HomePage() {
       ) : null}
 
       <section className={styles.disclosureStack}>
-        <details
-          className={styles.disclosure}
+        <DisclosureSection
+          title={t("pomodoro.home.setup")}
+          hint={t("pomodoro.home.setupHint")}
+          variant="dark"
           open={isSetupOpen}
-          onToggle={(event) => setIsSetupOpen((event.currentTarget as HTMLDetailsElement).open)}
+          onToggle={setIsSetupOpen}
+          contentClassName={styles.disclosureContent}
         >
-          <summary className={styles.disclosureSummary}>
-            <div>
-              <div className={styles.disclosureTitle}>{t("pomodoro.home.setup")}</div>
-              <p className={styles.disclosureHint}>{t("pomodoro.home.setupHint")}</p>
-            </div>
-            <span className={styles.disclosureIndicator} aria-hidden="true">
-              {isSetupOpen ? "−" : "+"}
-            </span>
-          </summary>
-
-          <div className={styles.disclosureContent}>
             <section className={styles.summaryCard}>
               <div className={styles.summaryContent}>
                 <p className={styles.summaryLabel}>{t("pomodoro.summary.completedToday")}</p>
@@ -388,29 +381,20 @@ export function HomePage() {
                 ) : null}
               </div>
             </section>
-          </div>
-        </details>
+        </DisclosureSection>
 
-        <details
-          className={styles.disclosure}
+        <DisclosureSection
+          title={t("pomodoro.home.tools")}
+          hint={
+            isAuthenticated
+              ? t("pomodoro.home.toolsHint.authenticated")
+              : t("pomodoro.home.toolsHint.anonymous")
+          }
+          variant="dark"
           open={isToolsOpen}
-          onToggle={(event) => setIsToolsOpen((event.currentTarget as HTMLDetailsElement).open)}
+          onToggle={setIsToolsOpen}
+          contentClassName={styles.disclosureContent}
         >
-          <summary className={styles.disclosureSummary}>
-            <div>
-              <div className={styles.disclosureTitle}>{t("pomodoro.home.tools")}</div>
-              <p className={styles.disclosureHint}>
-                {isAuthenticated
-                  ? t("pomodoro.home.toolsHint.authenticated")
-                  : t("pomodoro.home.toolsHint.anonymous")}
-              </p>
-            </div>
-            <span className={styles.disclosureIndicator} aria-hidden="true">
-              {isToolsOpen ? "−" : "+"}
-            </span>
-          </summary>
-
-          <div className={styles.disclosureContent}>
             <div className={styles.actions}>
               <Link className={styles.pill} to="/pomodoro/history">
                 {t("pomodoro.header.history")}
@@ -422,8 +406,7 @@ export function HomePage() {
                 {isAuthenticated ? t("pomodoro.header.account") : t("pomodoro.header.signIn")}
               </Link>
             </div>
-          </div>
-        </details>
+        </DisclosureSection>
       </section>
 
       <CreateGroupModal

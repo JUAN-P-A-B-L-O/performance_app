@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { DisclosureSection } from "@/components/disclosure/DisclosureSection";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./ProgramBuilderPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
@@ -86,6 +87,19 @@ export function ProgramBuilderPage() {
 
     return countProgramIssues(selectedProgram, exerciseLookup);
   }, [exerciseLookup, selectedProgram]);
+
+  const selectedIssueCount = useMemo(() => {
+    if (!selectedIssues) {
+      return 0;
+    }
+
+    return (
+      selectedIssues.blankName +
+      selectedIssues.missingExercise +
+      selectedIssues.unknownExercise +
+      selectedIssues.missingPrescription
+    );
+  }, [selectedIssues]);
 
   const refreshPrograms = async (preferredId?: string) => {
     const loadedPrograms = (await gymRepository.listPrograms()).map((program) =>
@@ -294,28 +308,6 @@ export function ProgramBuilderPage() {
                 </div>
 
                 <div className={styles.actionsWrap}>
-                  <Button variant="secondary" onClick={() => handleDuplicate(selectedProgram.id)}>
-                    {t("gym.programs.duplicate")}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      updateSelectedProgram((program) => ({
-                        ...program,
-                        status: program.status === "archived" ? "active" : "archived",
-                      }))
-                    }
-                  >
-                    {selectedProgram.status === "archived"
-                      ? t("gym.programs.restore")
-                      : t("gym.programs.archive")}
-                  </Button>
-                  <Button variant="secondary" onClick={handleReset}>
-                    {t("gym.programs.reset")}
-                  </Button>
-                  <Button variant="secondary" onClick={handleDelete}>
-                    {t("gym.programs.delete")}
-                  </Button>
                   <Button onClick={handleSave} disabled={isSaving || !isSelectedDirty}>
                     {t("gym.programs.save")}
                   </Button>
@@ -338,47 +330,83 @@ export function ProgramBuilderPage() {
                 </label>
               </div>
 
-              <div className={styles.validationCard}>
-                <div>
-                  <strong>{t("gym.programs.validation")}</strong>
-                  <p className={styles.muted}>
-                    {selectedIssues &&
-                    !selectedIssues.blankName &&
-                    !selectedIssues.missingExercise &&
-                    !selectedIssues.unknownExercise &&
-                    !selectedIssues.missingPrescription
-                      ? t("gym.programs.ready")
-                      : t("gym.programs.validationHint")}
-                  </p>
-                  {statusMessage ? <p className={styles.statusMessage}>{statusMessage}</p> : null}
-                </div>
+              <div className={styles.secondaryStack}>
+                <DisclosureSection
+                  title={t("gym.programs.manage")}
+                  hint={t("gym.programs.manageHint")}
+                  contentClassName={styles.secondaryDisclosureContent}
+                >
+                  <div className={styles.actionsWrap}>
+                    <Button variant="secondary" onClick={() => handleDuplicate(selectedProgram.id)}>
+                      {t("gym.programs.duplicate")}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        updateSelectedProgram((program) => ({
+                          ...program,
+                          status: program.status === "archived" ? "active" : "archived",
+                        }))
+                      }
+                    >
+                      {selectedProgram.status === "archived"
+                        ? t("gym.programs.restore")
+                        : t("gym.programs.archive")}
+                    </Button>
+                    <Button variant="secondary" onClick={handleReset}>
+                      {t("gym.programs.reset")}
+                    </Button>
+                    <Button variant="secondary" onClick={handleDelete}>
+                      {t("gym.programs.delete")}
+                    </Button>
+                  </div>
+                </DisclosureSection>
 
-                <div className={styles.issueList}>
-                  {selectedIssues?.blankName ? (
-                    <span>{t("gym.programs.issueBlankName")}</span>
-                  ) : null}
-                  {selectedIssues?.missingExercise ? (
-                    <span>
-                      {t("gym.programs.issueMissingExercise", {
-                        count: selectedIssues.missingExercise,
-                      })}
-                    </span>
-                  ) : null}
-                  {selectedIssues?.unknownExercise ? (
-                    <span>
-                      {t("gym.programs.issueUnknownExercise", {
-                        count: selectedIssues.unknownExercise,
-                      })}
-                    </span>
-                  ) : null}
-                  {selectedIssues?.missingPrescription ? (
-                    <span>
-                      {t("gym.programs.issueMissingPrescription", {
-                        count: selectedIssues.missingPrescription,
-                      })}
-                    </span>
-                  ) : null}
-                </div>
+                <DisclosureSection
+                  key={`${selectedProgram.id}-${selectedIssueCount}-${statusMessage}`}
+                  title={t("gym.programs.validation")}
+                  hint={
+                    selectedIssueCount > 0
+                      ? t("gym.programs.issuesSummary", { count: selectedIssueCount })
+                      : t("gym.programs.ready")
+                  }
+                  defaultOpen={selectedIssueCount > 0 || statusMessage.length > 0}
+                  summaryAside={
+                    statusMessage ? <span className={styles.statusBadge}>{statusMessage}</span> : null
+                  }
+                  contentClassName={styles.secondaryDisclosureContent}
+                >
+                  <div className={styles.validationCard}>
+                    <p className={styles.muted}>{t("gym.programs.validationHint")}</p>
+
+                    <div className={styles.issueList}>
+                      {selectedIssues?.blankName ? (
+                        <span>{t("gym.programs.issueBlankName")}</span>
+                      ) : null}
+                      {selectedIssues?.missingExercise ? (
+                        <span>
+                          {t("gym.programs.issueMissingExercise", {
+                            count: selectedIssues.missingExercise,
+                          })}
+                        </span>
+                      ) : null}
+                      {selectedIssues?.unknownExercise ? (
+                        <span>
+                          {t("gym.programs.issueUnknownExercise", {
+                            count: selectedIssues.unknownExercise,
+                          })}
+                        </span>
+                      ) : null}
+                      {selectedIssues?.missingPrescription ? (
+                        <span>
+                          {t("gym.programs.issueMissingPrescription", {
+                            count: selectedIssues.missingPrescription,
+                          })}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </DisclosureSection>
               </div>
             </Card>
 

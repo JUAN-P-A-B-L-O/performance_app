@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { DisclosureSection } from "@/components/disclosure/DisclosureSection";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./GymDashboardPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
@@ -352,145 +353,151 @@ export function GymDashboardPage() {
         ) : null}
       </section>
 
-      <section className={styles.quickAccess}>
-        <div>
-          <h3>{t("gym.dashboard.quickAccess")}</h3>
-          <p className={styles.muted}>{t("gym.dashboard.quickAccessSubtitle")}</p>
-        </div>
-        <div className={styles.quickLinkList}>
-          {quickLinks.map((link) => (
-            <Link key={link.to} to={link.to} className={styles.quickLink}>
-              {link.label}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className={styles.secondaryGrid}>
-        <Card>
-          <SectionHeader title={t("gym.dashboard.weeklySummary")} />
-          <div className={styles.summaryGrid}>
-            <div>
-              <p className={styles.muted}>{t("gym.dashboard.workouts")}</p>
-              <h3>{weeklySummary.workouts}</h3>
-            </div>
-            <div>
-              <p className={styles.muted}>{t("gym.dashboard.totalVolume")}</p>
-              <h3>{weeklySummary.volume}</h3>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <SectionHeader
-            title={t("gym.dashboard.weightTrend")}
-            subtitle={t("gym.dashboard.last14Entries")}
-          />
-          {weightChart.length > 0 ? (
-            <>
-              <MiniBarChart
-                data={weightChart.map((entry) => ({
-                  label: entry.label,
-                  value: entry.value,
-                }))}
-              />
-              <div className={styles.chartLegend}>
-                <Badge variant="neutral">{t("gym.dashboard.avg7d")}</Badge>
-                <span className={styles.muted}>
-                  {formatNumber(weightChart[weightChart.length - 1].avg, {
-                    maximumFractionDigits: 1,
-                  })}{" "}
-                  {translateValue("unit", "kg")}
-                </span>
-              </div>
-            </>
-          ) : (
-            <p className={styles.muted}>{t("gym.dashboard.noWeightData")}</p>
-          )}
-        </Card>
-
-        <Card>
-          <SectionHeader
-            title={t("gym.dashboard.goalsTitle")}
-            subtitle={t("gym.dashboard.goalsSubtitle")}
-            actions={
-              <Link to="/gym/goals">
-                <Button variant="secondary">{t("gym.dashboard.manageGoals")}</Button>
+      <section className={styles.disclosureStack}>
+        <DisclosureSection
+          title={t("gym.dashboard.quickAccess")}
+          hint={t("gym.dashboard.quickAccessSubtitle")}
+        >
+          <div className={styles.quickLinkList}>
+            {quickLinks.map((link) => (
+              <Link key={link.to} to={link.to} className={styles.quickLink}>
+                {link.label}
               </Link>
-            }
-          />
-          <div className={styles.listStack}>
-            {goalOverview.length > 0 ? (
-              goalOverview.map((goal) => (
-                <div key={goal.goal.id} className={styles.goalItem}>
-                  <div className={styles.goalHeader}>
-                    <strong>{goal.goal.label}</strong>
-                    <Badge
-                      variant={
-                        goal.stateLabel === "completed"
-                          ? "good"
-                          : goal.stateLabel === "overdue"
-                            ? "bad"
-                            : "neutral"
-                      }
-                    >
-                      {goal.stateLabel === "on_track"
-                        ? t("gym.dashboard.goalOnTrack")
-                        : goal.stateLabel}
-                    </Badge>
-                  </div>
-                  <p className={styles.muted}>{goal.headline}</p>
-                  <div className={styles.progressTrack}>
-                    <div
-                      className={styles.progressFill}
-                      style={{ width: `${goal.percent}%` }}
-                    />
-                  </div>
-                  <p className={styles.mutedSmall}>{goal.milestone}</p>
-                </div>
-              ))
-            ) : (
-              <p className={styles.muted}>{t("gym.dashboard.noGoals")}</p>
-            )}
+            ))}
           </div>
-        </Card>
+        </DisclosureSection>
 
-        <Card>
-          <SectionHeader title={t("gym.dashboard.nutritionToday")} />
-          {nutritionToday ? (
-            <div className={styles.nutritionGrid}>
-              <div>
-                <p className={styles.muted}>{t("gym.dashboard.calories")}</p>
-                <h3>{formatNumber(nutritionToday.calories)}</h3>
+        <DisclosureSection
+          title={t("gym.dashboard.progressSnapshots")}
+          hint={t("gym.dashboard.progressSnapshotsSubtitle")}
+        >
+          <section className={styles.secondaryGrid}>
+            <Card>
+              <SectionHeader title={t("gym.dashboard.weeklySummary")} />
+              <div className={styles.summaryGrid}>
+                <div>
+                  <p className={styles.muted}>{t("gym.dashboard.workouts")}</p>
+                  <h3>{weeklySummary.workouts}</h3>
+                </div>
+                <div>
+                  <p className={styles.muted}>{t("gym.dashboard.totalVolume")}</p>
+                  <h3>{weeklySummary.volume}</h3>
+                </div>
               </div>
-              <div>
-                <p className={styles.muted}>{t("gym.dashboard.protein")}</p>
-                <h3>{formatNumber(nutritionToday.protein)} {translateValue("unit", "g")}</h3>
+            </Card>
+
+            <Card>
+              <SectionHeader
+                title={t("gym.dashboard.weightTrend")}
+                subtitle={t("gym.dashboard.last14Entries")}
+              />
+              {weightChart.length > 0 ? (
+                <>
+                  <MiniBarChart
+                    data={weightChart.map((entry) => ({
+                      label: entry.label,
+                      value: entry.value,
+                    }))}
+                  />
+                  <div className={styles.chartLegend}>
+                    <Badge variant="neutral">{t("gym.dashboard.avg7d")}</Badge>
+                    <span className={styles.muted}>
+                      {formatNumber(weightChart[weightChart.length - 1].avg, {
+                        maximumFractionDigits: 1,
+                      })}{" "}
+                      {translateValue("unit", "kg")}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className={styles.muted}>{t("gym.dashboard.noWeightData")}</p>
+              )}
+            </Card>
+
+            <Card>
+              <SectionHeader
+                title={t("gym.dashboard.goalsTitle")}
+                subtitle={t("gym.dashboard.goalsSubtitle")}
+                actions={
+                  <Link to="/gym/goals">
+                    <Button variant="secondary">{t("gym.dashboard.manageGoals")}</Button>
+                  </Link>
+                }
+              />
+              <div className={styles.listStack}>
+                {goalOverview.length > 0 ? (
+                  goalOverview.map((goal) => (
+                    <div key={goal.goal.id} className={styles.goalItem}>
+                      <div className={styles.goalHeader}>
+                        <strong>{goal.goal.label}</strong>
+                        <Badge
+                          variant={
+                            goal.stateLabel === "completed"
+                              ? "good"
+                              : goal.stateLabel === "overdue"
+                                ? "bad"
+                                : "neutral"
+                          }
+                        >
+                          {goal.stateLabel === "on_track"
+                            ? t("gym.dashboard.goalOnTrack")
+                            : goal.stateLabel}
+                        </Badge>
+                      </div>
+                      <p className={styles.muted}>{goal.headline}</p>
+                      <div className={styles.progressTrack}>
+                        <div
+                          className={styles.progressFill}
+                          style={{ width: `${goal.percent}%` }}
+                        />
+                      </div>
+                      <p className={styles.mutedSmall}>{goal.milestone}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className={styles.muted}>{t("gym.dashboard.noGoals")}</p>
+                )}
               </div>
-              <div>
-                <p className={styles.muted}>{t("gym.dashboard.water")}</p>
-                <h3>
-                  {formatNumber(nutritionToday.waterL, { maximumFractionDigits: 1 })}{" "}
-                  {translateValue("unit", "L")}
-                </h3>
-              </div>
-              <p className={styles.mutedSmall}>
-                {t("gym.dashboard.target", {
-                  calories:
-                    user?.settings?.calorieTarget !== undefined
-                      ? formatNumber(user.settings.calorieTarget)
-                      : "-",
-                  protein:
-                    user?.settings?.proteinTarget !== undefined
-                      ? formatNumber(user.settings.proteinTarget)
-                      : "-",
-                })}
-              </p>
-            </div>
-          ) : (
-            <p className={styles.muted}>{t("gym.dashboard.noNutrition")}</p>
-          )}
-        </Card>
+            </Card>
+
+            <Card>
+              <SectionHeader title={t("gym.dashboard.nutritionToday")} />
+              {nutritionToday ? (
+                <div className={styles.nutritionGrid}>
+                  <div>
+                    <p className={styles.muted}>{t("gym.dashboard.calories")}</p>
+                    <h3>{formatNumber(nutritionToday.calories)}</h3>
+                  </div>
+                  <div>
+                    <p className={styles.muted}>{t("gym.dashboard.protein")}</p>
+                    <h3>{formatNumber(nutritionToday.protein)} {translateValue("unit", "g")}</h3>
+                  </div>
+                  <div>
+                    <p className={styles.muted}>{t("gym.dashboard.water")}</p>
+                    <h3>
+                      {formatNumber(nutritionToday.waterL, { maximumFractionDigits: 1 })}{" "}
+                      {translateValue("unit", "L")}
+                    </h3>
+                  </div>
+                  <p className={styles.mutedSmall}>
+                    {t("gym.dashboard.target", {
+                      calories:
+                        user?.settings?.calorieTarget !== undefined
+                          ? formatNumber(user.settings.calorieTarget)
+                          : "-",
+                      protein:
+                        user?.settings?.proteinTarget !== undefined
+                          ? formatNumber(user.settings.proteinTarget)
+                          : "-",
+                    })}
+                  </p>
+                </div>
+              ) : (
+                <p className={styles.muted}>{t("gym.dashboard.noNutrition")}</p>
+              )}
+            </Card>
+          </section>
+        </DisclosureSection>
       </section>
     </main>
   );
