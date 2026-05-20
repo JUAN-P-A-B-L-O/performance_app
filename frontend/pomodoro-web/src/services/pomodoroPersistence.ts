@@ -23,6 +23,7 @@ import type {
 } from "@/domain/pomodoro/pomodoroTypes";
 import {
   countsTowardDailyGoal,
+  getPlannedDurationSecondsForPomodoroType,
   getSessionStatusFromElapsed,
 } from "@/domain/pomodoro/timer/sessionOutcomeRules";
 import {
@@ -196,7 +197,7 @@ export async function startPomodoroSession(
       type: body.type,
       startedAt: new Date().toISOString(),
       status: undefined,
-      elapsedSeconds: undefined,
+      elapsedSeconds: 0,
     };
 
     const sessions = readAnonymousSessions();
@@ -255,7 +256,7 @@ export async function finishPomodoroSession(
   }
 
   const sessions = readAnonymousSessions();
-  const session = sessions.find((item) => item.id === sessionId);
+  const session = findAnonymousSession(sessionId);
 
   if (session == null) {
     throw new Error("Pomodoro session not found");
@@ -278,8 +279,12 @@ export async function finishPomodoroSession(
     finishedSession.elapsedSeconds ?? 0
   );
 
+  const sessionExists = sessions.some((item) => item.id === sessionId);
+
   writeAnonymousSessions(
-    sessions.map((item) => (item.id === sessionId ? finishedSession : item))
+    sessionExists
+      ? sessions.map((item) => (item.id === sessionId ? finishedSession : item))
+      : [finishedSession, ...sessions]
   );
   clearActivePomodoroSession(sessionId);
 
@@ -287,30 +292,32 @@ export async function finishPomodoroSession(
 }
 
 export async function getRecoveredPomodoroSession(): Promise<RecoveredPomodoroSession | null> {
-  const activeSession = readActivePomodoroSession();
+  const storedActiveSession = readActivePomodoroSession();
 
-  if (activeSession == null) {
-    return null;
-  }
-
-  if (
-    !activeSession.sessionId ||
-    !activeSession.groupId ||
-    !activeSession.type ||
-    !activeSession.startedAt ||
-    !Number.isFinite(activeSession.plannedMinutes) ||
-    activeSession.plannedMinutes <= 0
-  ) {
-    clearActivePomodoroSession();
+  if (storedActiveSession == null) {
     return null;
   }
 
   let session: PomodoroSession;
+  let resolvedMode: PomodoroPersistenceMode;
 
   try {
-    session = await getPomodoroSession(activeSession.sessionId, activeSession.mode);
+    const recoveredSession = await getRecoverableSession(storedActiveSession);
+    session = recoveredSession.session;
+    resolvedMode = recoveredSession.mode;
   } catch {
-    clearActivePomodoroSession(activeSession.sessionId);
+    clearActivePomodoroSession(storedActiveSession.sessionId);
+    return null;
+  }
+
+  const activeSession = normalizeRecoveredActiveSession(
+    storedActiveSession,
+    session,
+    resolvedMode,
+  );
+
+  if (activeSession == null) {
+    clearActivePomodoroSession(storedActiveSession.sessionId);
     return null;
   }
 
@@ -484,7 +491,7 @@ async function getPomodoroSession(
     return getPomodoroSessionApi(sessionId);
   }
 
-  const session = readAnonymousSessions().find((item) => item.id === sessionId);
+  const session = findAnonymousSession(sessionId);
 
   if (session == null) {
     throw new Error("Pomodoro session not found");
@@ -566,17 +573,39 @@ function writeAnonymousSessions(sessions: PomodoroSession[]) {
 
 function persistActivePomodoroSession(session: ActivePomodoroSession) {
   writeValue(ACTIVE_SESSION_KEY, session);
+  syncAnonymousActiveSessionSnapshot(session);
 }
 
 function readActivePomodoroSession(): ActivePomodoroSession | null {
-  const session = readValue<ActivePomodoroSession>(ACTIVE_SESSION_KEY);
+  const session = readValue<Partial<ActivePomodoroSession>>(ACTIVE_SESSION_KEY);
 
   if (session == null) {
     return null;
   }
 
+  const type = normalizePomodoroType(session.type);
+  const normalizedMode = normalizePersistenceMode(session.mode);
+  const normalizedPlannedMinutes = normalizePlannedMinutes(
+    session.plannedMinutes,
+    type,
+  );
+
+  if (
+    typeof session.sessionId !== "string" ||
+    session.sessionId.length === 0 ||
+    type == null ||
+    normalizedPlannedMinutes == null
+  ) {
+    return null;
+  }
+
   return {
-    ...session,
+    sessionId: session.sessionId,
+    groupId: typeof session.groupId === "string" ? session.groupId : "",
+    type,
+    startedAt: normalizeIsoString(session.startedAt) ?? "",
+    plannedMinutes: normalizedPlannedMinutes,
+    mode: normalizedMode ?? getPomodoroPersistenceMode(),
     state: session.state === "paused" ? "paused" as const : "running" as const,
     accumulatedElapsedSeconds: normalizeElapsedSeconds(
       session.accumulatedElapsedSeconds
@@ -686,4 +715,203 @@ function writeCollection<T>(key: string, value: T[]) {
 
 function writeValue<T>(key: string, value: T) {
   localStorage.setItem(key, JSON.stringify(value));
+}
+
+async function getRecoverableSession(
+  activeSession: ActivePomodoroSession,
+): Promise<{
+  session: PomodoroSession;
+  mode: PomodoroPersistenceMode;
+}> {
+  const candidateModes = getRecoveryCandidateModes(activeSession.mode);
+
+  for (const mode of candidateModes) {
+    try {
+      const session = await getPomodoroSession(activeSession.sessionId, mode);
+      return { session, mode };
+    } catch {
+      continue;
+    }
+  }
+
+  throw new Error("Pomodoro session not found");
+}
+
+function getRecoveryCandidateModes(
+  preferredMode?: PomodoroPersistenceMode,
+) {
+  const currentMode = getPomodoroPersistenceMode();
+  const modes: PomodoroPersistenceMode[] = [];
+
+  if (preferredMode != null) {
+    modes.push(preferredMode);
+  }
+
+  if (!modes.includes(currentMode)) {
+    modes.push(currentMode);
+  }
+
+  const alternateMode: PomodoroPersistenceMode =
+    currentMode === "authenticated" ? "anonymous" : "authenticated";
+
+  if (!modes.includes(alternateMode)) {
+    modes.push(alternateMode);
+  }
+
+  return modes;
+}
+
+function normalizeRecoveredActiveSession(
+  activeSession: ActivePomodoroSession,
+  session: PomodoroSession,
+  mode: PomodoroPersistenceMode,
+): ActivePomodoroSession | null {
+  const type = normalizePomodoroType(activeSession.type) ?? session.type;
+  const plannedMinutes =
+    normalizePlannedMinutes(activeSession.plannedMinutes, type)
+    ?? getPlannedDurationSecondsForPomodoroType(type) / 60;
+  const fallbackElapsedSeconds = normalizeElapsedSeconds(session.elapsedSeconds) ?? 0;
+  const accumulatedElapsedSeconds = Math.max(
+    normalizeElapsedSeconds(activeSession.accumulatedElapsedSeconds) ?? 0,
+    fallbackElapsedSeconds,
+  );
+  const startedAt = normalizeIsoString(activeSession.startedAt) ?? session.startedAt;
+
+  if (startedAt == null) {
+    return null;
+  }
+
+  const state = startedAt === activeSession.startedAt
+    ? activeSession.state === "paused"
+      ? "paused" as const
+      : "running" as const
+    : "paused" as const;
+
+  return {
+    sessionId: activeSession.sessionId,
+    groupId: activeSession.groupId || session.groupId,
+    type,
+    startedAt,
+    plannedMinutes,
+    mode,
+    state,
+    accumulatedElapsedSeconds,
+  };
+}
+
+function normalizePersistenceMode(
+  mode?: ActivePomodoroSession["mode"],
+): PomodoroPersistenceMode | null {
+  if (mode === "anonymous" || mode === "authenticated") {
+    return mode;
+  }
+
+  return null;
+}
+
+function normalizePomodoroType(value?: PomodoroType): PomodoroType | null {
+  if (
+    value === "POMODORO" ||
+    value === "SHORT_BREAK" ||
+    value === "LONG_BREAK"
+  ) {
+    return value;
+  }
+
+  return null;
+}
+
+function normalizePlannedMinutes(
+  plannedMinutes: number | undefined,
+  type: PomodoroType | null,
+) {
+  if (Number.isFinite(plannedMinutes) && plannedMinutes != null && plannedMinutes > 0) {
+    return Math.round(plannedMinutes);
+  }
+
+  if (type == null) {
+    return null;
+  }
+
+  return getPlannedDurationSecondsForPomodoroType(type) / 60;
+}
+
+function normalizeIsoString(value?: string) {
+  if (typeof value !== "string" || value.length === 0) {
+    return null;
+  }
+
+  return Number.isNaN(Date.parse(value)) ? null : value;
+}
+
+function findAnonymousSession(sessionId: string) {
+  const session = readAnonymousSessions().find((item) => item.id === sessionId);
+
+  if (session != null) {
+    return session;
+  }
+
+  return buildSessionFromActiveSnapshot(readActivePomodoroSession(), sessionId);
+}
+
+function buildSessionFromActiveSnapshot(
+  activeSession: ActivePomodoroSession | null,
+  sessionId: string,
+): PomodoroSession | null {
+  if (
+    activeSession == null ||
+    activeSession.mode !== "anonymous" ||
+    activeSession.sessionId !== sessionId ||
+    !activeSession.groupId
+  ) {
+    return null;
+  }
+
+  return {
+    id: activeSession.sessionId,
+    groupId: activeSession.groupId,
+    type: activeSession.type,
+    startedAt: activeSession.startedAt,
+    elapsedSeconds: normalizeElapsedSeconds(
+      activeSession.accumulatedElapsedSeconds,
+    ) ?? 0,
+  };
+}
+
+function syncAnonymousActiveSessionSnapshot(session: ActivePomodoroSession) {
+  if (session.mode !== "anonymous") {
+    return;
+  }
+
+  const sessions = readAnonymousSessions();
+  const sessionIndex = sessions.findIndex((item) => item.id === session.sessionId);
+
+  if (sessionIndex < 0) {
+    return;
+  }
+
+  const existingSession = sessions[sessionIndex];
+
+  if (existingSession.finishedAt != null || existingSession.status != null) {
+    return;
+  }
+
+  const nextSession: PomodoroSession = {
+    ...existingSession,
+    groupId: session.groupId || existingSession.groupId,
+    type: session.type,
+    elapsedSeconds: getElapsedSecondsForActiveSession(session),
+  };
+
+  if (
+    nextSession.groupId === existingSession.groupId &&
+    nextSession.type === existingSession.type &&
+    nextSession.elapsedSeconds === existingSession.elapsedSeconds
+  ) {
+    return;
+  }
+
+  const nextSessions = [...sessions];
+  nextSessions[sessionIndex] = nextSession;
+  writeAnonymousSessions(nextSessions);
 }
