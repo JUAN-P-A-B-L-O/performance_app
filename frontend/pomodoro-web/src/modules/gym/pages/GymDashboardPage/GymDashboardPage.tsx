@@ -21,6 +21,45 @@ import { Button } from "../../components/common/Button";
 import { Badge } from "../../components/common/Badge";
 import { MiniBarChart } from "../../components/charts/MiniBarChart";
 
+type TodayPlan = {
+  state: "resume" | "start" | "complete_day" | "setup_program";
+  badgeLabel: string;
+  badgeVariant: "neutral" | "good" | "bad";
+  title: string;
+  description: string;
+  ctaLabel: string;
+  ctaTo: string;
+  secondaryLabel?: string;
+  secondaryTo?: string;
+  spotlightDay?: ProgramDay;
+  spotlightWorkout?: WorkoutSession;
+  supportingDays: ProgramDay[];
+};
+
+function getLatestWorkout(workouts: WorkoutSession[]) {
+  return [...workouts].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+}
+
+function getNextPlayableDay(
+  playableDays: ProgramDay[],
+  latestWorkout: WorkoutSession | undefined
+) {
+  if (playableDays.length === 0) {
+    return undefined;
+  }
+
+  if (!latestWorkout?.programDayId) {
+    return playableDays[0];
+  }
+
+  const currentIndex = playableDays.findIndex((day) => day.id === latestWorkout.programDayId);
+  if (currentIndex < 0) {
+    return playableDays[0];
+  }
+
+  return playableDays[(currentIndex + 1) % playableDays.length];
+}
+
 export function GymDashboardPage() {
   const { t, formatDate, formatNumber, translateValue } = useI18n();
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -61,15 +100,126 @@ export function GymDashboardPage() {
     });
   }, [today]);
 
-  const nextProgramDays = useMemo<ProgramDay[]>(() => {
-    const activeProgram =
-      programs.find((program) => program.status !== "archived") ?? programs[0];
+  const activeProgram = useMemo(() => {
+    return programs.find((program) => program.status !== "archived");
+  }, [programs]);
 
+  const activeProgramDays = useMemo<ProgramDay[]>(() => {
     if (!activeProgram) {
       return [];
     }
-    return activeProgram.weeks[0]?.days ?? [];
-  }, [programs]);
+
+    return activeProgram.weeks.flatMap((week) => week.days);
+  }, [activeProgram]);
+
+  const playableDays = useMemo(
+    () => activeProgramDays.filter((day) => isProgramDayPlayable(day)),
+    [activeProgramDays]
+  );
+
+  const dayLookup = useMemo(() => {
+    return new Map(activeProgramDays.map((day) => [day.id, day]));
+  }, [activeProgramDays]);
+
+  const activeProgramWorkouts = useMemo(() => {
+    return workouts.filter((workout) =>
+      workout.programDayId ? dayLookup.has(workout.programDayId) : false
+    );
+  }, [dayLookup, workouts]);
+
+  const unfinishedWorkout = useMemo(() => {
+    return getLatestWorkout(activeProgramWorkouts.filter((workout) => !workout.endedAt));
+  }, [activeProgramWorkouts]);
+
+  const latestCompletedWorkout = useMemo(() => {
+    return getLatestWorkout(activeProgramWorkouts.filter((workout) => workout.endedAt));
+  }, [activeProgramWorkouts]);
+
+  const nextPlayableDay = useMemo(() => {
+    return getNextPlayableDay(playableDays, latestCompletedWorkout);
+  }, [latestCompletedWorkout, playableDays]);
+
+  const incompleteProgramDay = useMemo(() => {
+    return activeProgramDays.find((day) => !isProgramDayPlayable(day));
+  }, [activeProgramDays]);
+
+  const todayPlan = useMemo<TodayPlan>(() => {
+    if (!activeProgram) {
+      return {
+        state: "setup_program",
+        badgeLabel: t("gym.dashboard.setupBadge"),
+        badgeVariant: "neutral",
+        title: t("gym.dashboard.setupTitle"),
+        description: t("gym.dashboard.setupBody"),
+        ctaLabel: t("gym.dashboard.setupAction"),
+        ctaTo: "/gym/programs",
+        supportingDays: [],
+      };
+    }
+
+    if (unfinishedWorkout?.programDayId) {
+      const spotlightDay = dayLookup.get(unfinishedWorkout.programDayId);
+
+      return {
+        state: "resume",
+        badgeLabel: t("gym.dashboard.inProgressBadge"),
+        badgeVariant: "good",
+        title: t("gym.dashboard.resumeTitle", {
+          day: spotlightDay
+            ? translateValue("program_day", spotlightDay.name)
+            : t("gym.nav.workouts"),
+        }),
+        description: t("gym.dashboard.resumeBody"),
+        ctaLabel: t("gym.dashboard.resumeAction"),
+        ctaTo: `/gym/workout/start/${unfinishedWorkout.programDayId}`,
+        secondaryLabel: t("gym.dashboard.viewHistory"),
+        secondaryTo: "/gym/workouts",
+        spotlightDay,
+        spotlightWorkout: unfinishedWorkout,
+        supportingDays: playableDays.filter((day) => day.id !== spotlightDay?.id).slice(0, 2),
+      };
+    }
+
+    if (nextPlayableDay) {
+      return {
+        state: "start",
+        badgeLabel: t("gym.dashboard.readyBadge"),
+        badgeVariant: "neutral",
+        title: t("gym.dashboard.startTitle", {
+          day: translateValue("program_day", nextPlayableDay.name),
+        }),
+        description: t("gym.dashboard.startBody"),
+        ctaLabel: t("gym.dashboard.start"),
+        ctaTo: `/gym/workout/start/${nextPlayableDay.id}`,
+        secondaryLabel: t("gym.dashboard.manageProgram"),
+        secondaryTo: "/gym/programs",
+        spotlightDay: nextPlayableDay,
+        supportingDays: playableDays.filter((day) => day.id !== nextPlayableDay.id).slice(0, 2),
+      };
+    }
+
+    return {
+      state: "complete_day",
+      badgeLabel: t("gym.dashboard.needsSetupBadge"),
+      badgeVariant: "bad",
+      title: t("gym.dashboard.completeDayTitle"),
+      description: t("gym.dashboard.completeDayBody"),
+      ctaLabel: t("gym.dashboard.completeDayAction"),
+      ctaTo: "/gym/programs",
+      secondaryLabel: incompleteProgramDay ? translateValue("program_day", incompleteProgramDay.name) : undefined,
+      spotlightDay: incompleteProgramDay,
+      supportingDays: [],
+    };
+  }, [
+    activeProgram,
+    dayLookup,
+    incompleteProgramDay,
+    nextPlayableDay,
+    playableDays,
+    t,
+    translateValue,
+    unfinishedWorkout,
+  ]);
 
   const weeklySummary = useMemo(() => {
     const lastSeven = [...workouts]
@@ -114,6 +264,37 @@ export function GymDashboardPage() {
     [bodyWeight, goals, nutritionRange, today, workouts]
   );
 
+  const quickLinks = [
+    { to: "/gym/workouts", label: t("gym.nav.workouts") },
+    { to: "/gym/analytics", label: t("gym.nav.analytics") },
+    { to: "/gym/recovery", label: t("gym.nav.recovery") },
+    { to: "/gym/nutrition", label: t("gym.nav.nutrition") },
+    { to: "/gym/body", label: t("gym.nav.body") },
+    { to: "/gym/goals", label: t("gym.nav.goals") },
+    { to: "/gym/programs", label: t("gym.nav.programs") },
+  ];
+
+  const heroMeta = [
+    activeProgram
+      ? t("gym.dashboard.currentProgram", { name: activeProgram.name || "-" })
+      : t("gym.dashboard.currentProgram", { name: "-" }),
+    todayPlan.spotlightDay
+      ? t("gym.dashboard.exercisesCount", { count: todayPlan.spotlightDay.exercises.length })
+      : t("gym.dashboard.noWorkoutReady"),
+    todayPlan.spotlightWorkout?.startedAt
+      ? t("gym.dashboard.startedAt", {
+          time: formatDate(todayPlan.spotlightWorkout.startedAt, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
+        })
+      : latestCompletedWorkout?.startedAt
+        ? t("gym.dashboard.lastSessionAt", {
+            date: formatDate(latestCompletedWorkout.startedAt, { dateStyle: "medium" }),
+          })
+        : t("gym.dashboard.noCompletedYet"),
+  ];
+
   return (
     <main className={styles.page}>
       <SectionHeader
@@ -121,35 +302,71 @@ export function GymDashboardPage() {
         subtitle={t("gym.dashboard.subtitle", { suffix: subtitleSuffix })}
       />
 
-      <section className={styles.grid}>
-        <Card>
-          <SectionHeader
-            title={t("gym.dashboard.nextWorkout")}
-            subtitle={t("gym.dashboard.pickDay")}
-          />
-          <div className={styles.listStack}>
-            {nextProgramDays.map((day) => (
-              <div key={day.id} className={styles.rowBetween}>
-                <div>
-                  <strong>{translateValue("program_day", day.name)}</strong>
-                  <p className={styles.muted}>
-                    {t("gym.dashboard.exercisesCount", { count: day.exercises.length })}
-                  </p>
-                </div>
-                {isProgramDayPlayable(day) ? (
-                  <Link to={`/gym/workout/start/${day.id}`}>
-                    <Button>{t("gym.dashboard.start")}</Button>
-                  </Link>
-                ) : (
-                  <Button disabled variant="secondary">
-                    {t("gym.programs.incompleteDay")}
-                  </Button>
-                )}
-              </div>
-            ))}
+      <section className={styles.heroCard}>
+        <div className={styles.heroHeader}>
+          <div className={styles.heroCopy}>
+            <span className={styles.eyebrow}>{t("gym.dashboard.todayAction")}</span>
+            <h2 className={styles.heroTitle}>{todayPlan.title}</h2>
+            <p className={styles.heroDescription}>{todayPlan.description}</p>
           </div>
-        </Card>
+          <Badge variant={todayPlan.badgeVariant}>{todayPlan.badgeLabel}</Badge>
+        </div>
 
+        <div className={styles.heroMeta}>
+          {heroMeta.map((item) => (
+            <div key={item} className={styles.heroMetaItem}>
+              {item}
+            </div>
+          ))}
+        </div>
+
+        <div className={styles.heroActions}>
+          <Link to={todayPlan.ctaTo} className={styles.actionLink}>
+            <Button>{todayPlan.ctaLabel}</Button>
+          </Link>
+          {todayPlan.secondaryLabel && todayPlan.secondaryTo ? (
+            <Link to={todayPlan.secondaryTo} className={styles.actionLink}>
+              <Button variant="secondary">{todayPlan.secondaryLabel}</Button>
+            </Link>
+          ) : null}
+        </div>
+
+        {todayPlan.supportingDays.length > 0 ? (
+          <div className={styles.upNext}>
+            <p className={styles.upNextLabel}>{t("gym.dashboard.upNext")}</p>
+            <div className={styles.supportingDays}>
+              {todayPlan.supportingDays.map((day) => (
+                <Link
+                  key={day.id}
+                  to={`/gym/workout/start/${day.id}`}
+                  className={styles.supportingDay}
+                >
+                  <strong>{translateValue("program_day", day.name)}</strong>
+                  <span className={styles.muted}>
+                    {t("gym.dashboard.exercisesCount", { count: day.exercises.length })}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </section>
+
+      <section className={styles.quickAccess}>
+        <div>
+          <h3>{t("gym.dashboard.quickAccess")}</h3>
+          <p className={styles.muted}>{t("gym.dashboard.quickAccessSubtitle")}</p>
+        </div>
+        <div className={styles.quickLinkList}>
+          {quickLinks.map((link) => (
+            <Link key={link.to} to={link.to} className={styles.quickLink}>
+              {link.label}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.secondaryGrid}>
         <Card>
           <SectionHeader title={t("gym.dashboard.weeklySummary")} />
           <div className={styles.summaryGrid}>
@@ -169,31 +386,36 @@ export function GymDashboardPage() {
             title={t("gym.dashboard.weightTrend")}
             subtitle={t("gym.dashboard.last14Entries")}
           />
-          <MiniBarChart
-            data={weightChart.map((entry) => ({
-              label: entry.label,
-              value: entry.value,
-            }))}
-          />
-          <div className={styles.chartLegend}>
-            <Badge variant="neutral">{t("gym.dashboard.avg7d")}</Badge>
-            <span className={styles.muted}>
-              {weightChart[weightChart.length - 1]
-                ? `${formatNumber(weightChart[weightChart.length - 1].avg, {
+          {weightChart.length > 0 ? (
+            <>
+              <MiniBarChart
+                data={weightChart.map((entry) => ({
+                  label: entry.label,
+                  value: entry.value,
+                }))}
+              />
+              <div className={styles.chartLegend}>
+                <Badge variant="neutral">{t("gym.dashboard.avg7d")}</Badge>
+                <span className={styles.muted}>
+                  {formatNumber(weightChart[weightChart.length - 1].avg, {
                     maximumFractionDigits: 1,
-                  })} ${translateValue("unit", "kg")}`
-                : "-"}
-            </span>
-          </div>
+                  })}{" "}
+                  {translateValue("unit", "kg")}
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className={styles.muted}>{t("gym.dashboard.noWeightData")}</p>
+          )}
         </Card>
 
         <Card>
           <SectionHeader
-            title="Goals"
-            subtitle="Active targets tied to your recorded data."
+            title={t("gym.dashboard.goalsTitle")}
+            subtitle={t("gym.dashboard.goalsSubtitle")}
             actions={
               <Link to="/gym/goals">
-                <Button variant="secondary">Manage goals</Button>
+                <Button variant="secondary">{t("gym.dashboard.manageGoals")}</Button>
               </Link>
             }
           />
@@ -212,7 +434,9 @@ export function GymDashboardPage() {
                             : "neutral"
                       }
                     >
-                      {goal.stateLabel === "on_track" ? "On track" : goal.stateLabel}
+                      {goal.stateLabel === "on_track"
+                        ? t("gym.dashboard.goalOnTrack")
+                        : goal.stateLabel}
                     </Badge>
                   </div>
                   <p className={styles.muted}>{goal.headline}</p>
@@ -226,7 +450,7 @@ export function GymDashboardPage() {
                 </div>
               ))
             ) : (
-              <p className={styles.muted}>No goals configured yet.</p>
+              <p className={styles.muted}>{t("gym.dashboard.noGoals")}</p>
             )}
           </div>
         </Card>

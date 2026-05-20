@@ -5,7 +5,134 @@
   gap: 20px;
 }
 
-.grid {
+.heroCard {
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border-radius: 24px;
+  color: #eff6ff;
+  background:
+    radial-gradient(circle at top right, rgba(125, 211, 252, 0.28), transparent 30%),
+    linear-gradient(145deg, #0f172a 0%, #1d4ed8 52%, #0f766e 100%);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
+}
+
+.heroHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.heroCopy {
+  display: grid;
+  gap: 10px;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(224, 242, 254, 0.86);
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.05;
+}
+
+.heroDescription {
+  margin: 0;
+  max-width: 48ch;
+  color: rgba(239, 246, 255, 0.9);
+}
+
+.heroMeta {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.heroMetaItem {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.22);
+  border: 1px solid rgba(224, 242, 254, 0.14);
+  color: #f8fafc;
+}
+
+.heroActions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.actionLink,
+.actionLink :global(button) {
+  width: 100%;
+}
+
+.upNext {
+  display: grid;
+  gap: 10px;
+}
+
+.upNextLabel {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(224, 242, 254, 0.82);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.supportingDays {
+  display: grid;
+  gap: 10px;
+}
+
+.supportingDay {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  text-decoration: none;
+  color: inherit;
+  background: rgba(15, 23, 42, 0.18);
+  border: 1px solid rgba(224, 242, 254, 0.12);
+}
+
+.quickAccess {
+  display: grid;
+  gap: 14px;
+}
+
+.quickAccess h3 {
+  margin: 0 0 4px;
+}
+
+.quickLinkList {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.quickLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid var(--border, #e2e8f0);
+  color: #0f172a;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+}
+
+.secondaryGrid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
@@ -14,17 +141,6 @@
 .listStack {
   display: grid;
   gap: 12px;
-}
-
-.rowBetween {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.rowBetween > * {
-  width: 100%;
 }
 
 .summaryGrid {
@@ -84,6 +200,14 @@
 }
 
 @media (min-width: 640px) {
+  .heroMeta {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .heroActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .summaryGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -98,18 +222,17 @@
     padding: 32px;
   }
 
-  .grid {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  .heroCard {
+    padding: 28px;
   }
 
-  .rowBetween {
+  .heroHeader {
     flex-direction: row;
-    align-items: center;
     justify-content: space-between;
   }
 
-  .rowBetween > * {
-    width: auto;
+  .secondaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .chartLegend {

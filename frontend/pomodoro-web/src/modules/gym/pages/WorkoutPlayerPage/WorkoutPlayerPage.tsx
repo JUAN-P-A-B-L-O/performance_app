@@ -38,6 +38,11 @@ export function WorkoutPlayerPage() {
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [restSignal, setRestSignal] = useState(0);
 
+  const persistSession = (nextSession: WorkoutSession) => {
+    setSession(nextSession);
+    void gymRepository.saveWorkout(nextSession);
+  };
+
   useEffect(() => {
     if (!programDayId) {
       setIsLoading(false);
@@ -66,6 +71,16 @@ export function WorkoutPlayerPage() {
           return;
         }
 
+        const unfinishedSession = [...workoutList]
+          .filter((workout) => workout.programDayId === day.id && !workout.endedAt)
+          .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+
+        if (unfinishedSession) {
+          setSession(unfinishedSession);
+          setIsLoading(false);
+          return;
+        }
+
         const now = new Date().toISOString();
         const built: WorkoutSession = {
           id: `workout-${Date.now()}`,
@@ -78,7 +93,7 @@ export function WorkoutPlayerPage() {
             sets: buildExerciseSets(exercise),
           })),
         };
-        setSession(built);
+        persistSession(built);
       } else {
         setSession(null);
       }
@@ -116,7 +131,7 @@ export function WorkoutPlayerPage() {
       const hitTarget = updatedSets.every((set) => set.reps > 0);
       return { ...exercise, sets: updatedSets, hitTarget };
     });
-    setSession({ ...session, exercises: updatedExercises });
+    persistSession({ ...session, exercises: updatedExercises });
   };
 
   const handleAddSet = (exerciseId: string) => {
@@ -136,7 +151,7 @@ export function WorkoutPlayerPage() {
         ],
       };
     });
-    setSession({ ...session, exercises: updatedExercises });
+    persistSession({ ...session, exercises: updatedExercises });
   };
 
   const handleAutoFill = () => {
@@ -160,14 +175,14 @@ export function WorkoutPlayerPage() {
         })),
       };
     });
-    setSession({ ...session, exercises: updated });
+    persistSession({ ...session, exercises: updated });
   };
 
   const handleCopyLastSession = () => {
     if (!session || !lastSession) {
       return;
     }
-    setSession({
+    persistSession({
       ...lastSession,
       id: session.id,
       startedAt: session.startedAt,
