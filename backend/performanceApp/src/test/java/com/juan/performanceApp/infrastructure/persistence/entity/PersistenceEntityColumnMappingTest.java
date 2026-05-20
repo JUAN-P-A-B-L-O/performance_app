@@ -59,6 +59,28 @@ class PersistenceEntityColumnMappingTest {
     }
 
     @Test
+    void userPrePersistPreservesExistingTimestamps() throws Exception {
+        UserEntity userEntity = new UserEntity("User", "user@example.com", "encoded-password");
+        Method prePersistMethod = UserEntity.class.getDeclaredMethod("prePersist");
+        Field createdAtField = UserEntity.class.getDeclaredField("createdAt");
+        Field updatedAtField = UserEntity.class.getDeclaredField("updatedAt");
+        Instant createdAt = Instant.parse("2026-01-01T10:15:30Z");
+        Instant updatedAt = Instant.parse("2026-01-02T10:15:30Z");
+        prePersistMethod.setAccessible(true);
+        createdAtField.setAccessible(true);
+        updatedAtField.setAccessible(true);
+        createdAtField.set(userEntity, createdAt);
+        updatedAtField.set(userEntity, updatedAt);
+
+        prePersistMethod.invoke(userEntity);
+
+        assertAll(
+                () -> assertEquals(createdAt, userEntity.getCreatedAt(), "expected prePersist not to overwrite createdAt"),
+                () -> assertEquals(updatedAt, userEntity.getUpdatedAt(), "expected prePersist not to overwrite updatedAt")
+        );
+    }
+
+    @Test
     void userPreUpdateRefreshesUpdatedAt() throws Exception {
         UserEntity userEntity = new UserEntity("User", "user@example.com", "encoded-password");
         Method prePersistMethod = UserEntity.class.getDeclaredMethod("prePersist");
