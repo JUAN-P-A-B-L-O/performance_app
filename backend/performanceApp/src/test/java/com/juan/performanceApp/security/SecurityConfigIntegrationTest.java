@@ -146,6 +146,20 @@ class SecurityConfigIntegrationTest {
     }
 
     @Test
+    void verifyEndpointAllowsAnonymousValidationAndReturnsBadRequestForBlankEmail() throws Exception {
+        mockMvc.perform(post("/auth/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "   "
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
+    }
+
+    @Test
     void validBearerTokenAllowsFetchingSeededGymProfile() throws Exception {
         UUID userId = UUID.randomUUID();
         String accessToken = jwtTokenService.generateAccessToken(new AuthenticatedUser(userId, List.of("USER")));

@@ -1,6 +1,7 @@
 package com.juan.performanceApp.pomodoro.adapter.web.exception;
 
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
+import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -46,6 +47,17 @@ class GlobalExceptionHandlerTest {
 
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("SIGNUP_RATE_LIMITED", body.get("errorCode"));
+    }
+
+    @Test
+    void mapsPendingVerificationToForbiddenResponse() {
+        ResponseEntity<?> response = handler.handle(new AccountPendingVerificationException());
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("ACCOUNT_PENDING_VERIFICATION", body.get("errorCode"));
+        assertEquals("Account verification is required before signing in", body.get("message"));
     }
 
     @Test
