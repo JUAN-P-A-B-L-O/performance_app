@@ -105,7 +105,7 @@ describe("HomePage", () => {
       "Fetching your saved groups so the next focus block can be filed correctly.",
     );
     expect(markup).toContain('href="/pomodoro/history"');
-    expect(markup).toContain('href="/login">Report<');
+    expect(markup).toContain('href="/pomodoro/analytics">Report<');
     expect(markup).toContain('href="/login">Sign In<');
     expect(timerCardMock.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
