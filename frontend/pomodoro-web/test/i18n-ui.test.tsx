@@ -98,6 +98,25 @@ function TimerRecommendationProbe() {
   );
 }
 
+function TimerCompletionAlertProbe() {
+  const { t } = useI18n();
+
+  return (
+    <div>
+      <span>
+        {t("pomodoro.timer.alert.completed.title", {
+          session: t("pomodoro.timer.short"),
+        })}
+      </span>
+      <span>
+        {t("pomodoro.timer.alert.completed.body", {
+          session: t("pomodoro.timer.short"),
+        })}
+      </span>
+    </div>
+  );
+}
+
 afterEach(() => {
   if (originalWindow === undefined) {
     Reflect.deleteProperty(globalThis, "window");
@@ -224,5 +243,18 @@ describe("i18n UI wiring", () => {
     expect(markup).toContain(
       "Override manual ativo: Pomodoro selecionado. A recomendação do ciclo para esta etapa continua sendo Pausa curta.",
     );
+  });
+
+  it("localizes timer completion notification copy with the recovered session label", () => {
+    mockWindow({ browserLanguage: "pt-BR" });
+
+    const markup = renderToStaticMarkup(
+      <I18nProvider>
+        <TimerCompletionAlertProbe />
+      </I18nProvider>,
+    );
+
+    expect(markup).toContain(">Pausa curta concluído<");
+    expect(markup).toContain(">Pausa curta terminou. Hora de trocar de etapa.<");
   });
 });
