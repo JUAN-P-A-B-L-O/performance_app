@@ -8,6 +8,7 @@ import com.juan.performanceApp.auth.adapter.web.dto.UserLoginDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
 import com.juan.performanceApp.auth.adapter.web.dto.VerifyAccountDto;
 import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleResult;
+import com.juan.performanceApp.auth.application.service.auth.AuthActionRateLimiter;
 import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
 import com.juan.performanceApp.auth.application.service.auth.AuthService;
 import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
@@ -29,24 +30,31 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 public class AuthController {
     final private AuthService authService;
+    final private AuthActionRateLimiter authActionRateLimiter;
     final private SignupRateLimiter signupRateLimiter;
     final private CurrentAuthenticatedUserProvider currentAuthenticatedUserProvider;
     final private UserService userService;
 
     public AuthController(
             AuthService authService,
+            AuthActionRateLimiter authActionRateLimiter,
             SignupRateLimiter signupRateLimiter,
             CurrentAuthenticatedUserProvider currentAuthenticatedUserProvider,
             UserService userService
     ){
         this.authService = authService;
+        this.authActionRateLimiter = authActionRateLimiter;
         this.signupRateLimiter = signupRateLimiter;
         this.currentAuthenticatedUserProvider = currentAuthenticatedUserProvider;
         this.userService = userService;
     }
 
     @PostMapping()
-    public ResponseEntity<LoginResponseDto> login(@Valid @RequestBody UserLoginDto userLoginDto){
+    public ResponseEntity<LoginResponseDto> login(
+            @Valid @RequestBody UserLoginDto userLoginDto,
+            HttpServletRequest request
+    ){
+        authActionRateLimiter.checkLoginLimit(resolveClientKey(request), userLoginDto.email());
 
         LoginResult loginResult = authService.login(userLoginDto.email(), userLoginDto.password());
 
@@ -65,7 +73,7 @@ public class AuthController {
             @Valid @RequestBody UserSignupDto userSignupDto,
             HttpServletRequest request
     ) {
-        signupRateLimiter.checkLimit(resolveClientKey(request));
+        signupRateLimiter.checkLimit(resolveClientKey(request), userSignupDto.email());
 
         AccountLifecycleResult signupResult = authService.signup(userSignupDto.email(), userSignupDto.password());
 
@@ -76,7 +84,12 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<LoginResponseDto> refresh(@Valid @RequestBody RefreshTokenRequestDto requestDto) {
+    public ResponseEntity<LoginResponseDto> refresh(
+            @Valid @RequestBody RefreshTokenRequestDto requestDto,
+            HttpServletRequest request
+    ) {
+        authActionRateLimiter.checkRefreshLimit(resolveClientKey(request), requestDto.refreshToken());
+
         LoginResult refreshResult = authService.refresh(requestDto.refreshToken());
 
         LoginResponseDto loginResponseDto = new LoginResponseDto(
@@ -90,7 +103,12 @@ public class AuthController {
     }
 
     @PostMapping("/verify")
-    public ResponseEntity<AccountLifecycleResponseDto> verify(@Valid @RequestBody VerifyAccountDto requestDto) {
+    public ResponseEntity<AccountLifecycleResponseDto> verify(
+            @Valid @RequestBody VerifyAccountDto requestDto,
+            HttpServletRequest request
+    ) {
+        authActionRateLimiter.checkVerificationLimit(resolveClientKey(request), requestDto.email());
+
         AccountLifecycleResult verificationResult = authService.verify(requestDto.email(), requestDto.token());
 
         return ResponseEntity.ok(new AccountLifecycleResponseDto(

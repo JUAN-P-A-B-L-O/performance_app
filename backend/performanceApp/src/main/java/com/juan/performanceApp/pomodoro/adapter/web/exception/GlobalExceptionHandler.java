@@ -2,7 +2,9 @@ package com.juan.performanceApp.pomodoro.adapter.web.exception;
 
 import com.juan.performanceApp.auth.application.service.auth.InvalidCredentialsException;
 import com.juan.performanceApp.auth.application.service.auth.InvalidAccountVerificationTokenException;
+import com.juan.performanceApp.auth.application.service.auth.InvalidRefreshTokenException;
 import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
+import com.juan.performanceApp.auth.application.service.auth.AuthRateLimitExceededException;
 import com.juan.performanceApp.auth.application.service.auth.ExpiredAccountVerificationTokenException;
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
 import com.juan.performanceApp.notification.application.service.EmailDeliveryFailedException;
@@ -65,20 +67,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<?> handle(InvalidCredentialsException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-                "timestamp", Instant.now().toString(),
-                "errorCode", "INVALID_CREDENTIALS",
-                "message", ex.getMessage()
-        ));
+        return errorResponse(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<?> handle(InvalidRefreshTokenException ex) {
+        return errorResponse(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_INVALID", ex.getMessage());
     }
 
     @ExceptionHandler(AccountPendingVerificationException.class)
     public ResponseEntity<?> handle(AccountPendingVerificationException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
-                "timestamp", Instant.now().toString(),
-                "errorCode", "ACCOUNT_PENDING_VERIFICATION",
-                "message", ex.getMessage()
-        ));
+        return errorResponse(HttpStatus.FORBIDDEN, "ACCOUNT_PENDING_VERIFICATION", ex.getMessage());
     }
 
     @ExceptionHandler(InvalidAccountVerificationTokenException.class)
@@ -110,11 +109,21 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(SignupRateLimitExceededException.class)
     public ResponseEntity<?> handle(SignupRateLimitExceededException ex) {
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
-                "timestamp", Instant.now().toString(),
-                "errorCode", "SIGNUP_RATE_LIMITED",
-                "message", ex.getMessage()
-        ));
+        return errorResponse(HttpStatus.TOO_MANY_REQUESTS, "SIGNUP_RATE_LIMITED", ex.getMessage());
+    }
+
+    @ExceptionHandler(AuthRateLimitExceededException.class)
+    public ResponseEntity<?> handle(AuthRateLimitExceededException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(ex.retryAfterSeconds()))
+                .body(Map.of(
+                        "timestamp", Instant.now().toString(),
+                        "errorCode", ex.action().errorCode(),
+                        "category", "AUTH_RATE_LIMITED",
+                        "action", ex.action().name(),
+                        "retryAfterSeconds", ex.retryAfterSeconds(),
+                        "message", ex.getMessage()
+                ));
     }
 
     @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
@@ -161,5 +170,13 @@ public class GlobalExceptionHandler {
         item.put("field", fieldError.getField());
         item.put("message", fieldError.getDefaultMessage());
         return item;
+    }
+
+    private ResponseEntity<Map<String, Object>> errorResponse(HttpStatus status, String errorCode, String message) {
+        return ResponseEntity.status(status).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "errorCode", errorCode,
+                "message", message
+        ));
     }
 }

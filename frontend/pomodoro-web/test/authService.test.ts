@@ -114,4 +114,28 @@ describe("authService session recovery", () => {
     expect(authStorageMocks.setPendingVerification).not.toHaveBeenCalled();
     expect(result).toBeNull();
   });
+
+  it("keeps the current session when refresh is rate limited but access is still valid", async () => {
+    const auth = {
+      token: "access-token",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      refreshToken: "refresh-token",
+      refreshExpiresAt: "2099-01-02T00:00:00.000Z",
+      user: {
+        id: "user-1",
+        name: "Jane",
+        email: "stable@example.com",
+      },
+    };
+    authStorageMocks.getAuth.mockReturnValue(auth);
+    authStorageMocks.getPendingVerification.mockReturnValue(null);
+    axiosMocks.instance.post.mockRejectedValue(axiosError(429, "REFRESH_RATE_LIMITED"));
+
+    const { refreshAuthSession } = await importAuthService();
+    const result = await refreshAuthSession();
+
+    expect(authStorageMocks.clearAuth).not.toHaveBeenCalled();
+    expect(authStorageMocks.setPendingVerification).not.toHaveBeenCalled();
+    expect(result).toEqual(auth);
+  });
 });

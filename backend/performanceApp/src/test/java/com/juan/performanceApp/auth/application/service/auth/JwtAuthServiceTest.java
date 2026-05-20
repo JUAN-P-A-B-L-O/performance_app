@@ -138,7 +138,7 @@ class JwtAuthServiceTest {
         );
 
         assertThrows(
-                InvalidCredentialsException.class,
+                InvalidRefreshTokenException.class,
                 () -> authService.refresh("refresh-token")
         );
     }

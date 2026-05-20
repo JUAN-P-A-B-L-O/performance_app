@@ -81,6 +81,8 @@ export function SignupPage() {
           setSubmitError(t("signup.errors.rateLimited"));
         } else if (error.code === "VALIDATION_ERROR") {
           setSubmitError(t("signup.errors.validation"));
+        } else if (error.code === "VERIFICATION_TOKEN_INVALID" || error.code === "VERIFICATION_TOKEN_EXPIRED") {
+          setSubmitError(t("signup.errors.validation"));
         } else if (error.code === "EMAIL_DELIVERY_FAILED") {
           setSubmitError(t("signup.errors.deliveryFailed"));
         } else if (error.code === "EMAIL_DELIVERY_TEMPORARILY_UNAVAILABLE") {
@@ -117,6 +119,8 @@ export function SignupPage() {
         if (error.code === "RATE_LIMITED") {
           setResendError(t("signup.errors.rateLimited"));
         } else if (error.code === "VALIDATION_ERROR") {
+          setResendError(t("signup.errors.validation"));
+        } else if (error.code === "VERIFICATION_TOKEN_INVALID" || error.code === "VERIFICATION_TOKEN_EXPIRED") {
           setResendError(t("signup.errors.validation"));
         } else if (error.code === "EMAIL_DELIVERY_FAILED") {
           setResendError(t("signup.errors.deliveryFailed"));

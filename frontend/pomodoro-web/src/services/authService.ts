@@ -12,8 +12,11 @@ import {
 
 export type AuthErrorCode =
   | "INVALID_CREDENTIALS"
+  | "REFRESH_TOKEN_INVALID"
   | "ACCOUNT_PENDING_VERIFICATION"
   | "EMAIL_ALREADY_IN_USE"
+  | "VERIFICATION_TOKEN_INVALID"
+  | "VERIFICATION_TOKEN_EXPIRED"
   | "VALIDATION_ERROR"
   | "RATE_LIMITED"
   | "EMAIL_DELIVERY_FAILED"
@@ -53,6 +56,8 @@ export type AuthSessionResolution =
 
 type ErrorResponse = {
   errorCode?: string;
+  action?: string;
+  retryAfterSeconds?: number;
 };
 
 const authHttp = axios.create({
@@ -239,6 +244,10 @@ function mapAuthError(
       return new AuthServiceError("INVALID_CREDENTIALS", "Invalid credentials.");
     }
 
+    if (errorCode === "REFRESH_TOKEN_INVALID" || errorCode === "INVALID_TOKEN") {
+      return new AuthServiceError("REFRESH_TOKEN_INVALID", "Refresh token is invalid or expired.");
+    }
+
     if (errorCode === "ACCOUNT_PENDING_VERIFICATION") {
       return new AuthServiceError(
         "ACCOUNT_PENDING_VERIFICATION",
@@ -253,12 +262,25 @@ function mapAuthError(
       );
     }
 
-    if (errorCode === "SIGNUP_RATE_LIMITED") {
+    if (
+      errorCode === "SIGNUP_RATE_LIMITED"
+      || errorCode === "LOGIN_RATE_LIMITED"
+      || errorCode === "VERIFICATION_RATE_LIMITED"
+      || errorCode === "REFRESH_RATE_LIMITED"
+    ) {
       return new AuthServiceError("RATE_LIMITED", "Too many signup attempts. Please try again later.");
     }
 
     if (errorCode === "VALIDATION_ERROR" || errorCode === "BAD_REQUEST") {
       return new AuthServiceError("VALIDATION_ERROR", "The submitted data is invalid.");
+    }
+
+    if (errorCode === "VERIFICATION_TOKEN_INVALID") {
+      return new AuthServiceError("VERIFICATION_TOKEN_INVALID", "Verification token is invalid.");
+    }
+
+    if (errorCode === "VERIFICATION_TOKEN_EXPIRED") {
+      return new AuthServiceError("VERIFICATION_TOKEN_EXPIRED", "Verification token has expired.");
     }
 
     if (errorCode === "EMAIL_DELIVERY_FAILED") {
@@ -337,7 +359,20 @@ async function refreshAuthSessionInternal(): Promise<AuthPayload | null> {
 
     return getAuth();
   } catch (error) {
-    handleRejectedSessionError(error, currentAuth.user.email);
+    const authError = mapAuthError(error, {
+      401: { code: "REFRESH_TOKEN_INVALID", message: "Refresh token is invalid or expired." },
+      403: {
+        code: "ACCOUNT_PENDING_VERIFICATION",
+        message: "Account verification is required before signing in.",
+      },
+      429: { code: "RATE_LIMITED", message: "Too many session refresh attempts. Please try again later." },
+    });
+
+    if (authError.code === "RATE_LIMITED" && !isExpired(currentAuth.expiresAt)) {
+      return currentAuth;
+    }
+
+    handleRejectedSessionError(authError, currentAuth.user.email);
     return null;
   }
 }
@@ -346,13 +381,15 @@ export function handleRejectedSessionError(
   error: unknown,
   email: string
 ): Extract<AuthSessionResolution, { status: "pending-verification" | "unauthenticated" }> {
-  const authError = mapAuthError(error, {
-    401: { code: "INVALID_CREDENTIALS", message: "Authentication required." },
-    403: {
-      code: "ACCOUNT_PENDING_VERIFICATION",
-      message: "Account verification is required before signing in.",
-    },
-  });
+  const authError = error instanceof AuthServiceError
+    ? error
+    : mapAuthError(error, {
+      401: { code: "INVALID_CREDENTIALS", message: "Authentication required." },
+      403: {
+        code: "ACCOUNT_PENDING_VERIFICATION",
+        message: "Account verification is required before signing in.",
+      },
+    });
 
   clearAuth();
 

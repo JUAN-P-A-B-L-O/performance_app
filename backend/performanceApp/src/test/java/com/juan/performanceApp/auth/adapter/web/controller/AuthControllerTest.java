@@ -4,8 +4,10 @@ import com.juan.performanceApp.auth.adapter.web.dto.AuthenticatedUserResponseDto
 import com.juan.performanceApp.auth.adapter.web.dto.AccountLifecycleResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.LoginResponseDto;
 import com.juan.performanceApp.auth.adapter.web.dto.RefreshTokenRequestDto;
+import com.juan.performanceApp.auth.adapter.web.dto.UserLoginDto;
 import com.juan.performanceApp.auth.adapter.web.dto.UserSignupDto;
 import com.juan.performanceApp.auth.adapter.web.dto.VerifyAccountDto;
+import com.juan.performanceApp.auth.application.service.auth.AuthActionRateLimiter;
 import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleResult;
 import com.juan.performanceApp.auth.application.service.auth.AccountLifecycleState;
 import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
@@ -31,9 +33,11 @@ class AuthControllerTest {
     @Test
     void signupUsesForwardedClientAddressAndReturnsCreatedResponse() {
         RecordingAuthService authService = new RecordingAuthService();
+        RecordingAuthActionRateLimiter authActionRateLimiter = new RecordingAuthActionRateLimiter();
         RecordingSignupRateLimiter signupRateLimiter = new RecordingSignupRateLimiter();
         AuthController controller = new AuthController(
                 authService,
+                authActionRateLimiter,
                 signupRateLimiter,
                 new StubCurrentAuthenticatedUserProvider(),
                 emptyUserService()
@@ -58,9 +62,11 @@ class AuthControllerTest {
     @Test
     void signupFallsBackToRemoteAddressWhenForwardedHeaderIsMissing() {
         RecordingAuthService authService = new RecordingAuthService();
+        RecordingAuthActionRateLimiter authActionRateLimiter = new RecordingAuthActionRateLimiter();
         RecordingSignupRateLimiter signupRateLimiter = new RecordingSignupRateLimiter();
         AuthController controller = new AuthController(
                 authService,
+                authActionRateLimiter,
                 signupRateLimiter,
                 new StubCurrentAuthenticatedUserProvider(),
                 emptyUserService()
@@ -81,6 +87,7 @@ class AuthControllerTest {
         );
         AuthController controller = new AuthController(
                 new RecordingAuthService(),
+                new RecordingAuthActionRateLimiter(),
                 new RecordingSignupRateLimiter(),
                 new StubCurrentAuthenticatedUserProvider(userId),
                 userService
@@ -103,6 +110,7 @@ class AuthControllerTest {
         );
         AuthController controller = new AuthController(
                 new RecordingAuthService(),
+                new RecordingAuthActionRateLimiter(),
                 new RecordingSignupRateLimiter(),
                 new StubCurrentAuthenticatedUserProvider(userId),
                 userService
@@ -114,16 +122,22 @@ class AuthControllerTest {
     @Test
     void refreshDelegatesRefreshTokenAndReturnsOkResponse() {
         RecordingAuthService authService = new RecordingAuthService();
+        RecordingAuthActionRateLimiter authActionRateLimiter = new RecordingAuthActionRateLimiter();
         AuthController controller = new AuthController(
                 authService,
+                authActionRateLimiter,
                 new RecordingSignupRateLimiter(),
                 new StubCurrentAuthenticatedUserProvider(),
                 emptyUserService()
         );
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("203.0.113.8");
 
-        ResponseEntity<LoginResponseDto> response = controller.refresh(new RefreshTokenRequestDto("refresh-token"));
+        ResponseEntity<LoginResponseDto> response = controller.refresh(new RefreshTokenRequestDto("refresh-token"), request);
 
         assertEquals("refresh-token", authService.lastRefreshToken);
+        assertEquals("203.0.113.8", authActionRateLimiter.lastRefreshClientKey);
+        assertEquals("refresh-token", authActionRateLimiter.lastRefreshToken);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("access-token", response.getBody().accessToken());
         assertEquals("refresh-token", response.getBody().refreshToken());
@@ -132,21 +146,54 @@ class AuthControllerTest {
     @Test
     void verifyDelegatesEmailAndReturnsVerifiedState() {
         RecordingAuthService authService = new RecordingAuthService();
+        RecordingAuthActionRateLimiter authActionRateLimiter = new RecordingAuthActionRateLimiter();
         AuthController controller = new AuthController(
                 authService,
+                authActionRateLimiter,
                 new RecordingSignupRateLimiter(),
                 new StubCurrentAuthenticatedUserProvider(),
                 emptyUserService()
         );
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("198.51.100.15");
 
         ResponseEntity<AccountLifecycleResponseDto> response = controller.verify(
-                new VerifyAccountDto("user@example.com", "verification-token")
+                new VerifyAccountDto("user@example.com", "verification-token"),
+                request
         );
 
         assertEquals("user@example.com", authService.lastVerifyEmail);
         assertEquals("verification-token", authService.lastVerifyToken);
+        assertEquals("198.51.100.15", authActionRateLimiter.lastVerificationClientKey);
+        assertEquals("user@example.com", authActionRateLimiter.lastVerificationEmail);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(AccountLifecycleState.VERIFIED, response.getBody().state());
+    }
+
+    @Test
+    void loginDelegatesRateLimitCheckBeforeAuthenticating() {
+        RecordingAuthService authService = new RecordingAuthService();
+        RecordingAuthActionRateLimiter authActionRateLimiter = new RecordingAuthActionRateLimiter();
+        AuthController controller = new AuthController(
+                authService,
+                authActionRateLimiter,
+                new RecordingSignupRateLimiter(),
+                new StubCurrentAuthenticatedUserProvider(),
+                emptyUserService()
+        );
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("192.0.2.10");
+
+        ResponseEntity<LoginResponseDto> response = controller.login(
+                new UserLoginDto("user@example.com", "secret123"),
+                request
+        );
+
+        assertEquals("192.0.2.10", authActionRateLimiter.lastLoginClientKey);
+        assertEquals("user@example.com", authActionRateLimiter.lastLoginEmail);
+        assertEquals("user@example.com", authService.lastLoginEmail);
+        assertEquals("secret123", authService.lastLoginPassword);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
     private static UserService emptyUserService() {
@@ -171,6 +218,8 @@ class AuthControllerTest {
     }
 
     private static final class RecordingAuthService implements AuthService {
+        private String lastLoginEmail;
+        private String lastLoginPassword;
         private String lastSignupEmail;
         private String lastSignupPassword;
         private String lastRefreshToken;
@@ -179,7 +228,9 @@ class AuthControllerTest {
 
         @Override
         public LoginResult login(String email, String password) {
-            return null;
+            this.lastLoginEmail = email;
+            this.lastLoginPassword = password;
+            return new LoginResult("access-token", 900L, "refresh-token", 3600L);
         }
 
         @Override
@@ -203,12 +254,50 @@ class AuthControllerTest {
         }
     }
 
+    private static final class RecordingAuthActionRateLimiter extends AuthActionRateLimiter {
+        private String lastLoginClientKey;
+        private String lastLoginEmail;
+        private String lastVerificationClientKey;
+        private String lastVerificationEmail;
+        private String lastRefreshClientKey;
+        private String lastRefreshToken;
+
+        @Override
+        public void checkLoginLimit(String clientKey, String email) {
+            this.lastLoginClientKey = clientKey;
+            this.lastLoginEmail = email;
+        }
+
+        @Override
+        public void checkVerificationLimit(String clientKey, String email) {
+            this.lastVerificationClientKey = clientKey;
+            this.lastVerificationEmail = email;
+        }
+
+        @Override
+        public void checkRefreshLimit(String clientKey, String refreshToken) {
+            this.lastRefreshClientKey = clientKey;
+            this.lastRefreshToken = refreshToken;
+        }
+    }
+
     private static final class RecordingSignupRateLimiter extends SignupRateLimiter {
         private String lastClientKey;
+        private String lastEmail;
+
+        private RecordingSignupRateLimiter() {
+            super(new AuthActionRateLimiter());
+        }
 
         @Override
         public void checkLimit(String clientKey) {
             this.lastClientKey = clientKey;
+        }
+
+        @Override
+        public void checkLimit(String clientKey, String email) {
+            this.lastClientKey = clientKey;
+            this.lastEmail = email;
         }
     }
 

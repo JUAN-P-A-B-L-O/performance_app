@@ -2,8 +2,11 @@ package com.juan.performanceApp.pomodoro.adapter.web.exception;
 
 import com.juan.performanceApp.auth.application.service.auth.SignupRateLimitExceededException;
 import com.juan.performanceApp.auth.application.service.auth.AccountPendingVerificationException;
+import com.juan.performanceApp.auth.application.service.auth.AuthRateLimitExceededException;
+import com.juan.performanceApp.auth.application.service.auth.AuthSensitiveAction;
 import com.juan.performanceApp.auth.application.service.auth.ExpiredAccountVerificationTokenException;
 import com.juan.performanceApp.auth.application.service.auth.InvalidAccountVerificationTokenException;
+import com.juan.performanceApp.auth.application.service.auth.InvalidRefreshTokenException;
 import com.juan.performanceApp.notification.application.service.EmailDeliveryFailedException;
 import com.juan.performanceApp.user.domain.exception.EmailAlreadyInUseException;
 import org.junit.jupiter.api.Test;
@@ -83,6 +86,31 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("VERIFICATION_TOKEN_EXPIRED", body.get("errorCode"));
         assertEquals("Verification token has expired", body.get("message"));
+    }
+
+    @Test
+    void mapsInvalidRefreshTokenToUnauthorizedResponse() {
+        ResponseEntity<?> response = handler.handle(new InvalidRefreshTokenException());
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("REFRESH_TOKEN_INVALID", body.get("errorCode"));
+        assertEquals("Refresh token is invalid or expired", body.get("message"));
+    }
+
+    @Test
+    void mapsGenericAuthRateLimitToRetryableResponse() {
+        ResponseEntity<?> response = handler.handle(new AuthRateLimitExceededException(AuthSensitiveAction.LOGIN, 42));
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, response.getStatusCode());
+        assertEquals("42", response.getHeaders().getFirst("Retry-After"));
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("LOGIN_RATE_LIMITED", body.get("errorCode"));
+        assertEquals("AUTH_RATE_LIMITED", body.get("category"));
+        assertEquals("LOGIN", body.get("action"));
+        assertEquals(42L, body.get("retryAfterSeconds"));
     }
 
     @Test

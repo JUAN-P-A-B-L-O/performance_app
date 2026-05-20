@@ -76,16 +76,19 @@ export function LoginPage() {
       saveAuth(payload);
       navigate("/pomodoro", { replace: true });
     } catch (error) {
-      if (error instanceof AuthServiceError && error.code === "INVALID_CREDENTIALS") {
-        setSubmitError(t("login.errors.invalidCredentials"));
-      } else if (
-        error instanceof AuthServiceError
-        && error.code === "ACCOUNT_PENDING_VERIFICATION"
-      ) {
-        const normalizedEmail = normalizeEmail(email);
-        savePendingVerification({ email: normalizedEmail, state: "PENDING_VERIFICATION" });
-        setEmail(normalizedEmail);
-        setSubmitError(t("login.errors.pendingVerification"));
+      if (error instanceof AuthServiceError) {
+        if (error.code === "INVALID_CREDENTIALS") {
+          setSubmitError(t("login.errors.invalidCredentials"));
+        } else if (error.code === "RATE_LIMITED") {
+          setSubmitError(t("login.errors.rateLimited"));
+        } else if (error.code === "ACCOUNT_PENDING_VERIFICATION") {
+          const normalizedEmail = normalizeEmail(email);
+          savePendingVerification({ email: normalizedEmail, state: "PENDING_VERIFICATION" });
+          setEmail(normalizedEmail);
+          setSubmitError(t("login.errors.pendingVerification"));
+        } else {
+          setSubmitError(t("login.errors.network"));
+        }
       } else {
         setSubmitError(t("login.errors.network"));
       }
@@ -113,6 +116,8 @@ export function LoginPage() {
         if (error.code === "RATE_LIMITED") {
           setSubmitError(t("login.verification.rateLimited"));
         } else if (error.code === "VALIDATION_ERROR") {
+          setSubmitError(t("login.verification.error"));
+        } else if (error.code === "VERIFICATION_TOKEN_INVALID" || error.code === "VERIFICATION_TOKEN_EXPIRED") {
           setSubmitError(t("login.verification.error"));
         } else if (error.code === "EMAIL_DELIVERY_FAILED") {
           setSubmitError(t("login.verification.deliveryFailed"));
