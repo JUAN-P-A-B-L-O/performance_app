@@ -138,4 +138,18 @@ describe("authService session recovery", () => {
     expect(authStorageMocks.setPendingVerification).not.toHaveBeenCalled();
     expect(result).toEqual(auth);
   });
+
+  it("maps login auth rate limits to a rate-limited auth service error", async () => {
+    axiosMocks.instance.post.mockRejectedValue(axiosError(429, "LOGIN_RATE_LIMITED"));
+
+    const { AuthServiceError, login } = await importAuthService();
+
+    await expect(login("User@Example.com", "secret123")).rejects.toEqual(
+      new AuthServiceError("RATE_LIMITED", "Too many signup attempts. Please try again later.")
+    );
+    expect(axiosMocks.instance.post).toHaveBeenCalledWith("/auth", {
+      email: "user@example.com",
+      password: "secret123",
+    });
+  });
 });

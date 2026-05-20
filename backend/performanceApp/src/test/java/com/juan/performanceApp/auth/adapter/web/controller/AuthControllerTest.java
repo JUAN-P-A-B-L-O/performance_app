@@ -52,6 +52,7 @@ class AuthControllerTest {
         );
 
         assertEquals("203.0.113.10", signupRateLimiter.lastClientKey);
+        assertEquals("user@example.com", signupRateLimiter.lastEmail);
         assertEquals("user@example.com", authService.lastSignupEmail);
         assertEquals("secret123", authService.lastSignupPassword);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
