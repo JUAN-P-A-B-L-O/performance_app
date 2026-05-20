@@ -125,4 +125,49 @@ class ImplPomodoroRepositoryTest {
         assertEquals("Only finished pomodoros can be corrected", error.getMessage());
         assertEquals(0, saveCalls.get());
     }
+
+    @Test
+    void updateRecomputesStatusFromPlannedDurationWhenCorrectingElapsedSeconds() {
+        UUID pomodoroId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID groupId = UUID.randomUUID();
+        Instant createdAt = Instant.parse("2026-04-28T12:00:00Z");
+        Instant finishedAt = createdAt.plusSeconds(10);
+        PomodoroGroupEntity groupEntity = new PomodoroGroupEntity(groupId, "Focus", "Deep work", null);
+        PomodoroEntity finishedEntity = new PomodoroEntity(
+                pomodoroId,
+                25,
+                PomodoroType.POMODORO,
+                groupEntity,
+                null,
+                createdAt,
+                finishedAt,
+                10,
+                PomodoroStatus.PARTIAL
+        );
+
+        PomodoroJpaRepository pomodoroJpaRepository = (PomodoroJpaRepository) Proxy.newProxyInstance(
+                PomodoroJpaRepository.class.getClassLoader(),
+                new Class[]{PomodoroJpaRepository.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "findByIdAndUserId" -> Optional.of(finishedEntity);
+                    case "save" -> args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    case "toString" -> "PomodoroJpaRepositoryTestProxy";
+                    default -> throw new UnsupportedOperationException(method.getName());
+                }
+        );
+
+        ImplPomodoroRepository repository = new ImplPomodoroRepository(
+                pomodoroJpaRepository,
+                null,
+                null
+        );
+
+        Pomodoro correctedPomodoro = repository.update(pomodoroId, userId, 25 * 60, null);
+
+        assertEquals(25 * 60, correctedPomodoro.getElapsedSeconds());
+        assertEquals(PomodoroStatus.COMPLETED, correctedPomodoro.getStatus());
+    }
 }

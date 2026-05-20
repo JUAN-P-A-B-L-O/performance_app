@@ -51,6 +51,64 @@ async function importPomodoroPersistence() {
   return import("@/services/pomodoroPersistence");
 }
 
+describe("finishPomodoroSession", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    pomodorosApiMocks.finishPomodoro.mockReset();
+    pomodorosApiMocks.updatePomodoroSession.mockReset();
+    authStorageMocks.getAuth.mockReset();
+    authStorageMocks.getAuth.mockReturnValue(null);
+  });
+
+  it("derives a completed status from the corrected elapsed seconds when the follow-up update fails", async () => {
+    const localStorage = createStorage({
+      [ACTIVE_SESSION_KEY]: JSON.stringify({
+        sessionId: "session-6",
+        groupId: "group-6",
+        type: "POMODORO",
+        startedAt: "2026-05-19T11:34:00.000Z",
+        plannedMinutes: 25,
+        mode: "authenticated",
+      }),
+    });
+
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: localStorage,
+      writable: true,
+    });
+
+    pomodorosApiMocks.finishPomodoro.mockResolvedValue({
+      id: "session-6",
+      groupId: "group-6",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:34:00.000Z",
+      finishedAt: "2026-05-19T12:00:00.000Z",
+      elapsedSeconds: 1560,
+      status: "COMPLETED",
+    });
+    pomodorosApiMocks.updatePomodoroSession.mockRejectedValue(new Error("write failed"));
+
+    const { finishPomodoroSession } = await importPomodoroPersistence();
+    const result = await finishPomodoroSession("session-6", "authenticated", 1500);
+
+    expect(pomodorosApiMocks.finishPomodoro).toHaveBeenCalledWith("session-6");
+    expect(pomodorosApiMocks.updatePomodoroSession).toHaveBeenCalledWith("session-6", {
+      elapsedSeconds: 1500,
+    });
+    expect(result).toEqual({
+      id: "session-6",
+      groupId: "group-6",
+      type: "POMODORO",
+      startedAt: "2026-05-19T11:34:00.000Z",
+      finishedAt: "2026-05-19T12:00:00.000Z",
+      elapsedSeconds: 1500,
+      status: "COMPLETED",
+    });
+    expect(localStorage.removeItem).toHaveBeenCalledWith(ACTIVE_SESSION_KEY);
+  });
+});
+
 describe("getRecoveredPomodoroSession", () => {
   beforeEach(() => {
     vi.resetModules();
