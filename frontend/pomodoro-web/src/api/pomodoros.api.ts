@@ -140,6 +140,19 @@ export async function finishPomodoro(
   }
 }
 
+export async function getPomodoroSession(
+  sessionId: string
+): Promise<PomodoroSession> {
+  try {
+    const { data } = await http.get<BackendPomodoroSession>(
+      `/pomodoros/${sessionId}`
+    );
+    return mapSession(data);
+  } catch (error) {
+    throw mapPomodoroApiError(error, "Unable to load pomodoro session.");
+  }
+}
+
 export async function getPomodoroAnalytics(
   filters: AnalyticsFilters
 ): Promise<PomodoroAnalytics> {

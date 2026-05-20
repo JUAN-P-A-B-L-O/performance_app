@@ -7,6 +7,7 @@ import {
 import {
   deletePomodoroSession as deletePomodoroSessionApi,
   finishPomodoro as finishPomodoroApi,
+  getPomodoroSession as getPomodoroSessionApi,
   getCompletedTodayCount as getCompletedTodayCountApi,
   listPomodoroSessions as listPomodoroSessionsApi,
   startPomodoro as startPomodoroApi,
@@ -32,6 +33,31 @@ export type { PomodoroGroup } from "@/api/pomodoroGroups.api";
 
 const ANONYMOUS_GROUPS_KEY = "pomodoro.anonymous.groups.v1";
 const ANONYMOUS_SESSIONS_KEY = "pomodoro.anonymous.sessions.v1";
+const ACTIVE_SESSION_KEY = "pomodoro.active-session.v1";
+
+export type ActivePomodoroSession = {
+  sessionId: string;
+  groupId: string;
+  type: PomodoroType;
+  startedAt: string;
+  plannedMinutes: number;
+  mode: PomodoroPersistenceMode;
+};
+
+export type RecoveredPomodoroSession =
+  | {
+      state: "running";
+      activeSession: ActivePomodoroSession;
+      session: PomodoroSession;
+      elapsedSeconds: number;
+      remainingSeconds: number;
+    }
+  | {
+      state: "completed" | "partial";
+      activeSession: ActivePomodoroSession;
+      session: PomodoroSession;
+      elapsedSeconds: number;
+    };
 
 export function getPomodoroTimezone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -94,35 +120,46 @@ export async function startPomodoroSession(
   body: StartPomodoroDTO,
   mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
 ): Promise<PomodoroSession> {
+  let session: PomodoroSession;
+
   if (mode === "authenticated") {
     const userId = getAuth()?.user.id;
 
     if (userId == null) {
-      return startPomodoroApi(body);
+      session = await startPomodoroApi(body);
+    } else {
+      const pomodoroGroupId = await ensureAuthenticatedPomodoroGroupId(
+        userId,
+        body.pomodoroGroupId
+      );
+
+      session = await startPomodoroApi({
+        ...body,
+        pomodoroGroupId,
+      });
     }
+  } else {
+    session = {
+      id: createId(),
+      groupId: body.pomodoroGroupId,
+      type: body.type,
+      startedAt: new Date().toISOString(),
+      status: undefined,
+      elapsedSeconds: undefined,
+    };
 
-    const pomodoroGroupId = await ensureAuthenticatedPomodoroGroupId(
-      userId,
-      body.pomodoroGroupId
-    );
-
-    return startPomodoroApi({
-      ...body,
-      pomodoroGroupId,
-    });
+    const sessions = readAnonymousSessions();
+    writeAnonymousSessions([session, ...sessions]);
   }
 
-  const session: PomodoroSession = {
-    id: createId(),
-    groupId: body.pomodoroGroupId,
-    type: body.type,
-    startedAt: new Date().toISOString(),
-    status: undefined,
-    elapsedSeconds: undefined,
-  };
-
-  const sessions = readAnonymousSessions();
-  writeAnonymousSessions([session, ...sessions]);
+  persistActivePomodoroSession({
+    sessionId: session.id,
+    groupId: session.groupId,
+    type: session.type,
+    startedAt: session.startedAt,
+    plannedMinutes: body.minutes,
+    mode,
+  });
 
   return session;
 }
@@ -132,7 +169,9 @@ export async function finishPomodoroSession(
   mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
 ): Promise<PomodoroSession> {
   if (mode === "authenticated") {
-    return finishPomodoroApi(sessionId);
+    const session = await finishPomodoroApi(sessionId);
+    clearActivePomodoroSession(sessionId);
+    return session;
   }
 
   const sessions = readAnonymousSessions();
@@ -157,8 +196,87 @@ export async function finishPomodoroSession(
   writeAnonymousSessions(
     sessions.map((item) => (item.id === sessionId ? finishedSession : item))
   );
+  clearActivePomodoroSession(sessionId);
 
   return finishedSession;
+}
+
+export async function getRecoveredPomodoroSession(): Promise<RecoveredPomodoroSession | null> {
+  const activeSession = readActivePomodoroSession();
+
+  if (activeSession == null) {
+    return null;
+  }
+
+  if (
+    !activeSession.sessionId ||
+    !activeSession.groupId ||
+    !activeSession.type ||
+    !activeSession.startedAt ||
+    !Number.isFinite(activeSession.plannedMinutes) ||
+    activeSession.plannedMinutes <= 0
+  ) {
+    clearActivePomodoroSession();
+    return null;
+  }
+
+  let session: PomodoroSession;
+
+  try {
+    session = await getPomodoroSession(activeSession.sessionId, activeSession.mode);
+  } catch {
+    clearActivePomodoroSession(activeSession.sessionId);
+    return null;
+  }
+
+  if (session.finishedAt != null || session.status != null) {
+    const elapsedSeconds = session.elapsedSeconds ?? calculateElapsedSeconds(
+      session.startedAt,
+      session.finishedAt ?? new Date().toISOString()
+    );
+    const state = mapRecoveredState(
+      session.status ?? getSessionStatus(session.type, elapsedSeconds)
+    );
+
+    clearActivePomodoroSession(activeSession.sessionId);
+
+    return {
+      state,
+      activeSession,
+      session,
+      elapsedSeconds,
+    };
+  }
+
+  const elapsedSeconds = calculateElapsedSeconds(
+    activeSession.startedAt,
+    new Date().toISOString()
+  );
+  const plannedDurationSeconds = Math.max(0, activeSession.plannedMinutes) * 60;
+
+  if (elapsedSeconds >= plannedDurationSeconds) {
+    const finishedSession = await finishPomodoroSession(
+      activeSession.sessionId,
+      activeSession.mode
+    );
+
+    return {
+      state: mapRecoveredState(finishedSession.status ?? "COMPLETED"),
+      activeSession,
+      session: finishedSession,
+      elapsedSeconds: finishedSession.elapsedSeconds ?? elapsedSeconds,
+    };
+  }
+
+  persistActivePomodoroSession(activeSession);
+
+  return {
+    state: "running",
+    activeSession,
+    session,
+    elapsedSeconds,
+    remainingSeconds: plannedDurationSeconds - elapsedSeconds,
+  };
 }
 
 export async function getCompletedPomodorosTodayCount(
@@ -256,6 +374,24 @@ export async function deletePomodoroSession(
 
   const sessions = readAnonymousSessions();
   writeAnonymousSessions(sessions.filter((item) => item.id !== sessionId));
+  clearActivePomodoroSession(sessionId);
+}
+
+async function getPomodoroSession(
+  sessionId: string,
+  mode: PomodoroPersistenceMode = getPomodoroPersistenceMode()
+): Promise<PomodoroSession> {
+  if (mode === "authenticated") {
+    return getPomodoroSessionApi(sessionId);
+  }
+
+  const session = readAnonymousSessions().find((item) => item.id === sessionId);
+
+  if (session == null) {
+    throw new Error("Pomodoro session not found");
+  }
+
+  return session;
 }
 
 function createId() {
@@ -313,6 +449,31 @@ function readAnonymousSessions(): PomodoroSession[] {
 
 function writeAnonymousSessions(sessions: PomodoroSession[]) {
   writeCollection(ANONYMOUS_SESSIONS_KEY, sessions);
+}
+
+function persistActivePomodoroSession(session: ActivePomodoroSession) {
+  writeValue(ACTIVE_SESSION_KEY, session);
+}
+
+function readActivePomodoroSession() {
+  return readValue<ActivePomodoroSession>(ACTIVE_SESSION_KEY);
+}
+
+function clearActivePomodoroSession(sessionId?: string) {
+  if (sessionId == null) {
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
+    return;
+  }
+
+  const activeSession = readActivePomodoroSession();
+
+  if (activeSession?.sessionId === sessionId) {
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
+  }
+}
+
+function mapRecoveredState(status: PomodoroSessionStatus): "completed" | "partial" {
+  return status === "COMPLETED" ? "completed" : "partial";
 }
 
 function matchesSessionFilters(
@@ -375,20 +536,29 @@ function buildDateKey(date: Date, timezone: string) {
 }
 
 function readCollection<T>(key: string): T[] {
+  const parsed = readValue<unknown>(key);
+
+  return Array.isArray(parsed) ? parsed as T[] : [];
+}
+
+function readValue<T>(key: string): T | null {
   const rawValue = localStorage.getItem(key);
 
   if (rawValue == null) {
-    return [];
+    return null;
   }
 
   try {
-    const parsed = JSON.parse(rawValue) as T[];
-    return Array.isArray(parsed) ? parsed : [];
+    return JSON.parse(rawValue) as T;
   } catch {
-    return [];
+    return null;
   }
 }
 
 function writeCollection<T>(key: string, value: T[]) {
+  writeValue(key, value);
+}
+
+function writeValue<T>(key: string, value: T) {
   localStorage.setItem(key, JSON.stringify(value));
 }

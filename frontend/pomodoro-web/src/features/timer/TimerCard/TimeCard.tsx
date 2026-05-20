@@ -13,6 +13,7 @@ import type { PomodoroSessionStatus, PomodoroType } from "@/domain/pomodoro/pomo
 import {
   finishPomodoroSession,
   getPomodoroPersistenceMode,
+  getRecoveredPomodoroSession,
   startPomodoroSession,
   type PomodoroPersistenceMode,
 } from "@/services/pomodoroPersistence";
@@ -28,6 +29,12 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(MODE_MINUTES.pomodoro * 60);
   const [saveState, setSaveState] = useState<"idle" | "saving-completed" | "saving-partial">("idle");
+  const [isRecoveringSession, setIsRecoveringSession] = useState(true);
+  const [recoveryNotice, setRecoveryNotice] = useState<{
+    status: "running" | "completed" | "partial";
+    elapsedSeconds?: number;
+    remainingSeconds?: number;
+  } | null>(null);
   const [lastSavedStatus, setLastSavedStatus] = useState<PomodoroSessionStatus | null>(null);
   const [lastSavedElapsedSeconds, setLastSavedElapsedSeconds] = useState<number | null>(null);
   const [completedPomodorosCount, setCompletedPomodorosCount] = useState(0);
@@ -52,6 +59,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
 
   const theme = useMemo(() => (mode === "pomodoro" ? "pomodoro" : mode), [mode]);
   const isPersisting = saveState !== "idle";
+  const isBusy = isPersisting || isRecoveringSession;
 
   useEffect(() => {
     runningRef.current = running;
@@ -75,6 +83,75 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       : t("pomodoro.timer.documentTitle.idle");
   }, [secondsLeft, running, t]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function recoverSession() {
+      try {
+        const recoveredSession = await getRecoveredPomodoroSession();
+
+        if (cancelled || recoveredSession == null) {
+          return;
+        }
+
+        if (recoveredSession.state === "running") {
+          const recoveredMode = getModeFromType(recoveredSession.activeSession.type);
+          const recoveryToken = ++startTokenRef.current;
+
+          activeSessionRef.current = {
+            id: recoveredSession.activeSession.sessionId,
+            mode: recoveredSession.activeSession.mode,
+            type: recoveredSession.activeSession.type,
+            startedAt: recoveredSession.activeSession.startedAt,
+            plannedMinutes: recoveredSession.activeSession.plannedMinutes,
+            token: recoveryToken,
+          };
+          setMode(recoveredMode);
+          setSecondsLeft(recoveredSession.remainingSeconds);
+          setRunning(true);
+          setLastSavedStatus(null);
+          setLastSavedElapsedSeconds(null);
+          setRecoveryNotice({
+            status: "running",
+            elapsedSeconds: recoveredSession.elapsedSeconds,
+            remainingSeconds: recoveredSession.remainingSeconds,
+          });
+          return;
+        }
+
+        activeSessionRef.current = null;
+        setRunning(false);
+        setLastSavedStatus(null);
+        setLastSavedElapsedSeconds(null);
+        setRecoveryNotice({
+          status: recoveredSession.state,
+          elapsedSeconds: recoveredSession.session.elapsedSeconds ?? recoveredSession.elapsedSeconds,
+        });
+
+        if (
+          recoveredSession.state === "completed" &&
+          recoveredSession.activeSession.type === "POMODORO"
+        ) {
+          onPomodoroCompleted?.();
+        }
+      } catch {
+        if (!cancelled) {
+          activeSessionRef.current = null;
+        }
+      } finally {
+        if (!cancelled) {
+          setIsRecoveringSession(false);
+        }
+      }
+    }
+
+    void recoverSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [onPomodoroCompleted]);
+
   const handleCompletedTick = useEffectEvent(() => {
     void persistActiveSession("completed");
   });
@@ -97,20 +174,25 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   }, [running]);
 
   async function handleToggle() {
+    if (isRecoveringSession) {
+      return;
+    }
+
     if (saveStateRef.current !== "idle") {
       return;
     }
 
-    if (!groupId) {
-      alert(t("pomodoro.timer.alert.selectGroup"));
-      return;
-    }
-
     if (!running) {
+      if (!groupId) {
+        alert(t("pomodoro.timer.alert.selectGroup"));
+        return;
+      }
+
       if (secondsLeft === 0) {
         setSecondsLeft(MODE_MINUTES[mode] * 60);
       }
       setRunning(true);
+      setRecoveryNotice(null);
       setLastSavedStatus(null);
       setLastSavedElapsedSeconds(null);
       stopAfterStartRef.current = false;
@@ -196,6 +278,7 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   function applyMode(nextMode: Mode) {
     setMode(nextMode);
     setSecondsLeft(MODE_MINUTES[nextMode] * 60);
+    setRecoveryNotice(null);
   }
 
   async function persistActiveSession(outcome: "completed" | "partial") {
@@ -313,21 +396,23 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
   return (
     <div className={styles.card}>
       <div className={styles.tabs}>
-        <button type="button" className={`${styles.tab} ${mode === "pomodoro" ? styles.active : ""}`} onClick={() => selectMode("pomodoro")} disabled={isPersisting}>
+        <button type="button" className={`${styles.tab} ${mode === "pomodoro" ? styles.active : ""}`} onClick={() => selectMode("pomodoro")} disabled={isBusy}>
           {t("pomodoro.timer.pomodoro")}
         </button>
-        <button type="button" className={`${styles.tab} ${mode === "short" ? styles.active : ""}`} onClick={() => selectMode("short")} disabled={isPersisting}>
+        <button type="button" className={`${styles.tab} ${mode === "short" ? styles.active : ""}`} onClick={() => selectMode("short")} disabled={isBusy}>
           {t("pomodoro.timer.short")}
         </button>
-        <button type="button" className={`${styles.tab} ${mode === "long" ? styles.active : ""}`} onClick={() => selectMode("long")} disabled={isPersisting}>
+        <button type="button" className={`${styles.tab} ${mode === "long" ? styles.active : ""}`} onClick={() => selectMode("long")} disabled={isBusy}>
           {t("pomodoro.timer.long")}
         </button>
       </div>
 
       <div className={styles.time}>{formatMMSS(secondsLeft)}</div>
 
-      <button type="button" className={styles.startButton} onClick={handleToggle} disabled={isPersisting}>
-        {isPersisting
+      <button type="button" className={styles.startButton} onClick={handleToggle} disabled={isBusy}>
+        {isRecoveringSession
+          ? t("pomodoro.timer.recovery.loading")
+          : isPersisting
           ? t("pomodoro.timer.saving.cta")
           : running
             ? t("pomodoro.timer.pause")
@@ -341,6 +426,20 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       {recommendationMessage ? (
         <div className={styles.recommendation}>
           {recommendationMessage}
+        </div>
+      ) : null}
+
+      {recoveryNotice ? (
+        <div className={`${styles.sessionStatus} ${styles.recovered}`}>
+          {recoveryNotice.status === "running"
+            ? t("pomodoro.timer.recovery.resumed", {
+                time: formatMMSS(recoveryNotice.remainingSeconds ?? 0),
+              })
+            : recoveryNotice.status === "partial"
+              ? t("pomodoro.timer.recovery.partial", {
+                  time: formatMMSS(recoveryNotice.elapsedSeconds ?? 0),
+                })
+              : t("pomodoro.timer.recovery.completed")}
         </div>
       ) : null}
 
@@ -371,4 +470,15 @@ export function TimerCard({ groupId, onPomodoroCompleted }: Props) {
       ) : null}
     </div>
   );
+}
+
+function getModeFromType(type: PomodoroType): Mode {
+  switch (type) {
+    case "POMODORO":
+      return "pomodoro";
+    case "SHORT_BREAK":
+      return "short";
+    case "LONG_BREAK":
+      return "long";
+  }
 }
