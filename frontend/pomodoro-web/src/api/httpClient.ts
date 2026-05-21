@@ -1,5 +1,5 @@
 import axios, { AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
-import { clearAuth, getAuth } from "@/services/authStorage";
+import { getAuth } from "@/services/authStorage";
 import { ensureValidAccessToken, handleRejectedSessionError } from "@/services/authService";
 
 export const http = axios.create({
@@ -76,13 +76,7 @@ http.interceptors.response.use(
         )
       )
     ) {
-      const email = getAuth()?.user.email;
-
-      if (email != null) {
-        handleRejectedSessionError(error, email, { reason: "SESSION_EXPIRED" });
-      } else {
-        clearAuth();
-      }
+      handleRejectedSessionError(error, getAuth()?.user.email, { reason: "SESSION_EXPIRED" });
     }
 
     return Promise.reject(error);

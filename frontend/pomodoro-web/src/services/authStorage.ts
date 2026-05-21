@@ -61,13 +61,17 @@ export function setAuth(payload: AuthPayload) {
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
-export function clearAuth() {
+export function clearAuth(options?: { preserveRecoveryState?: boolean }) {
   clearStoredAuth(window.sessionStorage);
   clearStoredAuth(window.localStorage);
   clearPendingVerificationStorage(window.sessionStorage);
   clearPendingVerificationStorage(window.localStorage);
-  clearAuthRecoveryStorage(window.sessionStorage);
-  clearAuthRecoveryStorage(window.localStorage);
+
+  if (options?.preserveRecoveryState !== true) {
+    clearAuthRecoveryStorage(window.sessionStorage);
+    clearAuthRecoveryStorage(window.localStorage);
+  }
+
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 

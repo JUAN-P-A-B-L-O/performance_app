@@ -16,7 +16,7 @@ import {
   type PendingVerificationPayload,
 } from "@/services/authStorage";
 import { migrateAnonymousDataToAccount } from "@/services/accountDataMigration";
-import { ensureValidAccessToken, hydrateAuthSession } from "@/services/authService";
+import { AuthServiceError, ensureValidAccessToken, handleRejectedSessionError, hydrateAuthSession } from "@/services/authService";
 
 type AuthProviderProps = {
   children: ReactNode;
@@ -91,7 +91,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     if (auth.refreshExpiresAt == null || isTokenExpired(auth.refreshExpiresAt)) {
-      clearAuth();
+      handleRejectedSessionError(
+        new AuthServiceError("AUTHENTICATION_REQUIRED", "Authentication required."),
+        auth.user.email,
+        { reason: "SESSION_EXPIRED" }
+      );
       setAuthState(null);
       return;
     }
@@ -99,7 +103,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const refreshExpiresAt = Date.parse(auth.refreshExpiresAt);
 
     const logoutTimeoutId = window.setTimeout(() => {
-      clearAuth();
+      handleRejectedSessionError(
+        new AuthServiceError("AUTHENTICATION_REQUIRED", "Authentication required."),
+        auth.user.email,
+        { reason: "SESSION_EXPIRED" }
+      );
       setAuthState(null);
     }, Math.max(refreshExpiresAt - Date.now(), 0));
 

@@ -400,7 +400,7 @@ async function refreshAuthSessionInternal(): Promise<AuthPayload | null> {
 
 export function handleRejectedSessionError(
   error: unknown,
-  email: string,
+  email?: string,
   options?: {
     reason?: Extract<AuthRecoveryState["reason"], "LOGIN_REQUIRED" | "SESSION_EXPIRED">;
   }
@@ -415,11 +415,11 @@ export function handleRejectedSessionError(
       },
     });
 
-  clearAuth();
+  clearAuth({ preserveRecoveryState: true });
 
   if (authError.code === "ACCOUNT_PENDING_VERIFICATION") {
     const pendingVerification = {
-      email: normalizeEmail(email),
+      email: normalizeEmail(email ?? ""),
       state: "PENDING_VERIFICATION",
     } satisfies PendingVerificationPayload;
     setPendingVerification(pendingVerification);
@@ -437,7 +437,7 @@ export function handleRejectedSessionError(
   setAuthRecoveryState({
     reason: options?.reason ?? "SESSION_EXPIRED",
     errorCode: authError.code,
-    email: normalizeEmail(email),
+    email: email == null ? undefined : normalizeEmail(email),
   });
 
   return { status: "unauthenticated" };

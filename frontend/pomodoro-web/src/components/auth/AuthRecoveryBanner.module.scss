@@ -1,0 +1,57 @@
+.wrapper {
+  position: sticky;
+  top: 12px;
+  z-index: 40;
+  margin: 12px;
+}
+
+.banner {
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+}
+
+.primaryAction,
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.primaryAction {
+  background: #f97316;
+  color: #fff7ed;
+}
+
+.secondaryAction {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.24);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.primaryAction:hover,
+.secondaryAction:hover {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 767px) {
+  .wrapper {
+    top: 8px;
+    margin: 8px;
+  }
+
+  .primaryAction,
+  .secondaryAction {
+    width: 100%;
+  }
+}

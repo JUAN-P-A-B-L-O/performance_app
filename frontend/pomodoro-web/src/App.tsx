@@ -1,4 +1,5 @@
 import { AuthProvider } from "./components/auth/AuthProvider";
+import { AuthRecoveryBanner } from "./components/auth/AuthRecoveryBanner";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { PublicOnlyRoute } from "./components/auth/PublicOnlyRoute";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
@@ -20,6 +21,7 @@ export default function App() {
       <BrowserRouter>
         <LanguageSelector />
         <NavigationHistoryTracker />
+        <AuthRecoveryBanner />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route element={<PublicAuthShell />}>
