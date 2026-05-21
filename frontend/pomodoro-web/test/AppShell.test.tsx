@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import type { ReactNode } from "react";
 
 const authState = vi.hoisted(() => ({
   isAuthenticated: false,
@@ -18,6 +19,67 @@ vi.mock("@/components/auth/useAuth", () => ({
   useAuth: () => authState,
 }));
 
+vi.mock("react-router-dom", async () => {
+  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+
+  function renderLink(
+    href: string,
+    children: ReactNode,
+    state?: { reason?: string; redirectTo?: string },
+    ariaDisabled?: boolean,
+    className?: string,
+  ) {
+    return (
+      <a
+        href={href}
+        data-state-reason={state?.reason ?? ""}
+        data-state-redirect-to={state?.redirectTo ?? ""}
+        aria-disabled={ariaDisabled}
+        className={className}
+      >
+        {children}
+      </a>
+    );
+  }
+
+  return {
+    ...actual,
+    Link: ({
+      to,
+      state,
+      children,
+      className,
+      ...props
+    }: {
+      to: string;
+      state?: { reason?: string; redirectTo?: string };
+      children: ReactNode;
+      className?: string;
+      "aria-disabled"?: boolean;
+    }) => renderLink(to, children, state, props["aria-disabled"], className),
+    NavLink: ({
+      to,
+      state,
+      children,
+      className,
+      ...props
+    }: {
+      to: string;
+      state?: { reason?: string; redirectTo?: string };
+      children: ReactNode;
+      className?: string | ((options: { isActive: boolean }) => string);
+      "aria-disabled"?: boolean;
+    }) =>
+      renderLink(
+        to,
+        children,
+        state,
+        props["aria-disabled"],
+        typeof className === "function" ? className({ isActive: false }) : className,
+      ),
+  };
+});
+
 vi.mock("@/i18n/useI18n", () => ({
   useI18n: () => ({
     t: (key: string) =>
@@ -28,6 +90,8 @@ vi.mock("@/i18n/useI18n", () => ({
           "shell.more": "More",
           "shell.primaryNavigation": "Primary navigation",
           "shell.nav.timer": "Timer",
+          "shell.loginRequiredShort": "Sign in required",
+          "common.locked": "Locked",
           "pomodoro.header.brand": "Focus Console",
           "pomodoro.header.history": "History",
           "pomodoro.header.report": "Report",
@@ -90,6 +154,9 @@ describe("AppShell", () => {
     expect(markup).not.toContain('data-back-button="true"');
     expect(markup).toContain("Focus Console");
     expect(markup).toContain('href="/login"');
+    expect(markup).toContain('data-state-reason="login-required"');
+    expect(markup).toContain('data-state-redirect-to="/gym"');
+    expect(markup).toContain(">Locked<");
     expect(markup).toContain('aria-label="Primary navigation"');
   });
 
@@ -114,5 +181,7 @@ describe("AppShell", () => {
     expect(markup).toContain('href="/gym"');
     expect(markup).toContain(">Gym<");
     expect(markup).not.toContain('href="/login"');
+    expect(markup).not.toContain('data-state-reason="login-required"');
+    expect(markup).not.toContain(">Locked<");
   });
 });
