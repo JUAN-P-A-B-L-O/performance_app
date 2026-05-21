@@ -30,7 +30,9 @@ export const AUTH_REFRESH_TOKEN_KEY = "auth.refreshToken";
 export const AUTH_REFRESH_EXPIRES_AT_KEY = "auth.refreshExpiresAt";
 export const AUTH_PENDING_VERIFICATION_KEY = "auth.pendingVerification";
 export const AUTH_RECOVERY_STATE_KEY = "auth.recovery";
+export const AUTH_REDIRECT_AFTER_LOGIN_KEY = "auth.redirectAfterLogin";
 export const AUTH_CHANGED_EVENT = "performance-app-auth-changed";
+export const DEFAULT_AUTHENTICATED_ROUTE = "/gym";
 
 export function getAuth(): AuthPayload | null {
   const storedAuth = readAuth(window.localStorage) ?? readAuth(window.sessionStorage);
@@ -141,6 +143,31 @@ export function clearAuthRecoveryState() {
   clearAuthRecoveryStorage(window.sessionStorage);
   clearAuthRecoveryStorage(window.localStorage);
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
+
+export function getRedirectAfterLogin(): string | null {
+  return readRedirectAfterLogin(window.sessionStorage);
+}
+
+export function setRedirectAfterLogin(path: string) {
+  const normalizedPath = normalizeRedirectPath(path);
+
+  if (normalizedPath == null) {
+    clearRedirectAfterLogin();
+    return;
+  }
+
+  writeRedirectAfterLogin(window.sessionStorage, normalizedPath);
+}
+
+export function consumeRedirectAfterLogin(): string | null {
+  const redirectPath = getRedirectAfterLogin();
+  clearRedirectAfterLogin();
+  return redirectPath;
+}
+
+export function clearRedirectAfterLogin() {
+  clearRedirectAfterLoginStorage(window.sessionStorage);
 }
 
 function readAuth(storage: Storage): AuthPayload | null {
@@ -256,6 +283,40 @@ function writeAuthRecoveryState(storage: Storage, payload: AuthRecoveryState) {
 
 function clearAuthRecoveryStorage(storage: Storage) {
   storage.removeItem(AUTH_RECOVERY_STATE_KEY);
+}
+
+function readRedirectAfterLogin(storage: Storage): string | null {
+  const rawValue = storage.getItem(AUTH_REDIRECT_AFTER_LOGIN_KEY);
+
+  if (rawValue == null) {
+    return null;
+  }
+
+  return normalizeRedirectPath(rawValue);
+}
+
+function writeRedirectAfterLogin(storage: Storage, path: string) {
+  storage.setItem(AUTH_REDIRECT_AFTER_LOGIN_KEY, path);
+}
+
+function clearRedirectAfterLoginStorage(storage: Storage) {
+  storage.removeItem(AUTH_REDIRECT_AFTER_LOGIN_KEY);
+}
+
+function normalizeRedirectPath(path: string): string | null {
+  const value = path.trim();
+
+  if (!value.startsWith("/") || value.startsWith("//")) {
+    return null;
+  }
+
+  const pathname = value.split(/[?#]/, 1)[0] ?? value;
+
+  if (pathname === "/login" || pathname === "/signup") {
+    return null;
+  }
+
+  return value;
 }
 
 function canKeepSession(payload: AuthPayload) {

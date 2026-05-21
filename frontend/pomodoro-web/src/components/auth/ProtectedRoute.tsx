@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAuth } from "@/components/auth/useAuth";
 
@@ -8,6 +8,7 @@ type ProtectedRouteProps = {
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { authRecovery, authStatus, isHydrating } = useAuth();
+  const location = useLocation();
 
   if (isHydrating) {
     return null;
@@ -20,6 +21,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
         replace
         state={{
           reason: authRecovery?.reason === "SESSION_EXPIRED" ? "session-expired" : "login-required",
+          redirectTo: `${location.pathname}${location.search}${location.hash}`,
         }}
       />
     );

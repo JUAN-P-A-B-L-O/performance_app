@@ -2,6 +2,12 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { VerificationPendingPanel } from "@/components/auth/VerificationPendingPanel";
 import { useAuth } from "@/components/auth/useAuth";
+import {
+  consumeRedirectAfterLogin,
+  DEFAULT_AUTHENTICATED_ROUTE,
+  getRedirectAfterLogin,
+  setRedirectAfterLogin,
+} from "@/services/authStorage";
 import { AuthServiceError, login, signup } from "@/services/authService";
 import { useI18n } from "@/i18n/useI18n";
 import styles from "./LoginPage.module.scss";
@@ -64,6 +70,14 @@ export function LoginPage() {
   const isFormValid = !emailError && !passwordError;
 
   useEffect(() => {
+    const redirectTarget = readRedirectTarget(location.state);
+
+    if (redirectTarget != null) {
+      setRedirectAfterLogin(redirectTarget);
+    }
+  }, [location.state]);
+
+  useEffect(() => {
     if (pendingVerification != null) {
       return;
     }
@@ -100,8 +114,9 @@ export function LoginPage() {
 
     try {
       const payload = await login(email, password);
+      const redirectTarget = consumeRedirectAfterLogin() ?? DEFAULT_AUTHENTICATED_ROUTE;
       saveAuth(payload);
-      navigate("/pomodoro", { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch (error) {
       if (error instanceof AuthServiceError) {
         if (error.code === "INVALID_CREDENTIALS") {
@@ -171,7 +186,7 @@ export function LoginPage() {
   }
 
   if (auth != null) {
-    return <Navigate to="/pomodoro" replace />;
+    return <Navigate to={getRedirectAfterLogin() ?? DEFAULT_AUTHENTICATED_ROUTE} replace />;
   }
 
   return (
@@ -253,4 +268,13 @@ function readRedirectReason(state: unknown) {
 
   const reason = (state as { reason?: unknown }).reason;
   return reason === "login-required" || reason === "session-expired" ? reason : null;
+}
+
+function readRedirectTarget(state: unknown) {
+  if (state == null || typeof state !== "object") {
+    return null;
+  }
+
+  const redirectTo = (state as { redirectTo?: unknown }).redirectTo;
+  return typeof redirectTo === "string" ? redirectTo : null;
 }
