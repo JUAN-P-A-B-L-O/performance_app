@@ -165,7 +165,7 @@ describe("authService session recovery", () => {
     });
   });
 
-  it("builds the authenticated user from the backend login payload", async () => {
+  it("hydrates the authenticated user by validating the returned token against /auth/me", async () => {
     axiosMocks.instance.post.mockResolvedValue({
       data: {
         accessToken: "access-token",
@@ -179,17 +179,52 @@ describe("authService session recovery", () => {
         },
       },
     });
+    axiosMocks.instance.get.mockResolvedValue({
+      data: {
+        id: "user-456",
+        name: "Fresh Session",
+        email: "fresh@example.com",
+      },
+    });
 
     const { login } = await importAuthService();
     const auth = await login("User@Example.com", "secret123");
 
     expect(auth.user).toEqual({
-      id: "user-123",
-      name: "Jane",
-      email: "user@example.com",
+      id: "user-456",
+      name: "Fresh Session",
+      email: "fresh@example.com",
     });
     expect(auth.token).toBe("access-token");
     expect(auth.refreshToken).toBe("refresh-token");
+    expect(axiosMocks.instance.get).toHaveBeenCalledWith("/auth/me", {
+      headers: {
+        Authorization: "Bearer access-token",
+      },
+    });
+  });
+
+  it("rejects login when the backend returns a token that does not authenticate /auth/me", async () => {
+    axiosMocks.instance.post.mockResolvedValue({
+      data: {
+        accessToken: "access-token",
+        accessTokenExpiresInSeconds: 900,
+        refreshToken: "refresh-token",
+        refreshTokenExpiresInSeconds: 3600,
+        user: {
+          id: "user-123",
+          name: "Jane",
+          email: "user@example.com",
+        },
+      },
+    });
+    axiosMocks.instance.get.mockRejectedValue(axiosError(401, "INVALID_TOKEN"));
+
+    const { AuthServiceError, login } = await importAuthService();
+
+    await expect(login("User@Example.com", "secret123")).rejects.toEqual(
+      new AuthServiceError("INVALID_TOKEN", "Your session token is invalid or expired.")
+    );
   });
 
   it("replaces the stored authenticated user with the backend refresh payload", async () => {

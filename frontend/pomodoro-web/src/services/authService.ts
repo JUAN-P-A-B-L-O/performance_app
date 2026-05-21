@@ -84,9 +84,17 @@ export async function login(email: string, password: string): Promise<AuthPayloa
       email: normalizedEmail,
       password,
     });
+    const user = await getCurrentUserWithToken(data.accessToken);
 
-    return buildAuthPayload(data);
+    return buildAuthPayload({
+      ...data,
+      user,
+    });
   } catch (error) {
+    if (error instanceof AuthServiceError) {
+      throw error;
+    }
+
     throw mapAuthError(error, {
       401: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." },
       403: {

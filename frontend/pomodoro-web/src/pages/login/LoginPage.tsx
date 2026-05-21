@@ -123,11 +123,15 @@ export function LoginPage() {
           setSubmitError(t("login.errors.invalidCredentials"));
         } else if (error.code === "RATE_LIMITED") {
           setSubmitError(t("login.errors.rateLimited"));
+        } else if (error.code === "VALIDATION_ERROR") {
+          setSubmitError(t("login.errors.validation"));
         } else if (error.code === "ACCOUNT_PENDING_VERIFICATION") {
           const normalizedEmail = normalizeEmail(email);
           savePendingVerification({ email: normalizedEmail, state: "PENDING_VERIFICATION" });
           setEmail(normalizedEmail);
           setSubmitError(t("login.errors.pendingVerification"));
+        } else if (error.code === "INVALID_TOKEN" || error.code === "AUTHENTICATION_REQUIRED") {
+          setSubmitError(t("login.errors.sessionSetup"));
         } else {
           setSubmitError(t("login.errors.network"));
         }
