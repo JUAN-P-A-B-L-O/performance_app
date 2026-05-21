@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const authState = vi.hoisted(() => ({
@@ -7,8 +7,17 @@ const authState = vi.hoisted(() => ({
   isHydrating: false,
 }));
 
+const authStorageMocks = vi.hoisted(() => ({
+  getRedirectAfterLogin: vi.fn(() => null as null | string),
+}));
+
 vi.mock("@/components/auth/useAuth", () => ({
   useAuth: () => authState,
+}));
+
+vi.mock("@/services/authStorage", () => ({
+  DEFAULT_AUTHENTICATED_ROUTE: "/gym",
+  getRedirectAfterLogin: authStorageMocks.getRedirectAfterLogin,
 }));
 
 vi.mock("react-router-dom", async () => {
@@ -29,6 +38,11 @@ function renderRoute(children: ReactNode) {
 }
 
 describe("PublicOnlyRoute", () => {
+  beforeEach(() => {
+    authStorageMocks.getRedirectAfterLogin.mockReset();
+    authStorageMocks.getRedirectAfterLogin.mockReturnValue(null);
+  });
+
   it("renders children for unauthenticated users", () => {
     authState.authStatus = "unauthenticated";
     authState.isHydrating = false;
@@ -36,13 +50,24 @@ describe("PublicOnlyRoute", () => {
     expect(renderRoute(<main>Login Page</main>)).toContain("Login Page");
   });
 
-  it("redirects authenticated users to the pomodoro home", () => {
+  it("redirects authenticated users to the default authenticated route", () => {
     authState.authStatus = "authenticated";
     authState.isHydrating = false;
 
     const markup = renderRoute(<main>Login Page</main>);
 
-    expect(markup).toContain('data-navigate-to="/pomodoro"');
+    expect(markup).toContain('data-navigate-to="/gym"');
+    expect(markup).toContain('data-replace="true"');
+  });
+
+  it("redirects authenticated users to the stored post-login route when present", () => {
+    authState.authStatus = "authenticated";
+    authState.isHydrating = false;
+    authStorageMocks.getRedirectAfterLogin.mockReturnValue("/gym/workouts/today");
+
+    const markup = renderRoute(<main>Login Page</main>);
+
+    expect(markup).toContain('data-navigate-to="/gym/workouts/today"');
     expect(markup).toContain('data-replace="true"');
   });
 

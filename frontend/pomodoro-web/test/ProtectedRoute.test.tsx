@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 
 const authState = vi.hoisted(() => ({
   authRecovery: null as null | { reason: "LOGIN_REQUIRED" | "SESSION_EXPIRED" | "PENDING_VERIFICATION" },
   authStatus: "unauthenticated" as "unauthenticated" | "pending-verification" | "authenticated",
   isHydrating: false,
+}));
+
+const routerState = vi.hoisted(() => ({
+  initialEntries: ["/gym/workouts/42?tab=history#notes"],
 }));
 
 vi.mock("@/components/auth/useAuth", () => ({
@@ -24,12 +29,13 @@ vi.mock("react-router-dom", async () => {
     }: {
       to: string;
       replace?: boolean;
-      state?: { reason?: string };
+      state?: { reason?: string; redirectTo?: string };
     }) => (
       <div
         data-navigate-to={to}
         data-replace={String(Boolean(replace))}
         data-reason={state?.reason ?? ""}
+        data-redirect-to={state?.redirectTo ?? ""}
       />
     ),
   };
@@ -38,10 +44,18 @@ vi.mock("react-router-dom", async () => {
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 function renderRoute(children: ReactNode) {
-  return renderToStaticMarkup(<ProtectedRoute>{children}</ProtectedRoute>);
+  return renderToStaticMarkup(
+    <MemoryRouter initialEntries={routerState.initialEntries}>
+      <ProtectedRoute>{children}</ProtectedRoute>
+    </MemoryRouter>,
+  );
 }
 
 describe("ProtectedRoute", () => {
+  beforeEach(() => {
+    routerState.initialEntries = ["/gym/workouts/42?tab=history#notes"];
+  });
+
   it("renders children for authenticated users", () => {
     authState.authStatus = "authenticated";
     authState.authRecovery = null;
@@ -59,6 +73,7 @@ describe("ProtectedRoute", () => {
 
     expect(markup).toContain('data-navigate-to="/login"');
     expect(markup).toContain('data-reason="login-required"');
+    expect(markup).toContain('data-redirect-to="/gym/workouts/42?tab=history#notes"');
   });
 
   it("redirects expired sessions to login with a session-expired reason", () => {
