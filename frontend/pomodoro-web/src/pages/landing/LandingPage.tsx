@@ -7,6 +7,7 @@ export function LandingPage() {
   const navigate = useNavigate();
   const { auth, isAuthenticated, logout } = useAuth();
   const { t } = useI18n();
+  const gymLinkState = isAuthenticated ? undefined : { reason: "login-required", redirectTo: "/gym" };
 
   function handleLogout() {
     logout();
@@ -21,11 +22,26 @@ export function LandingPage() {
 
         <div className={styles.actions}>
           <Link to="/pomodoro" className={styles.button}>
-            {t("landing.pomodoro")}
+            <span className={styles.buttonTitle}>{t("landing.pomodoro")}</span>
+            <span className={styles.buttonDescription}>{t("landing.pomodoroDescription")}</span>
           </Link>
 
-          <Link to={isAuthenticated ? "/gym" : "/login"} className={styles.button}>
-            {isAuthenticated ? t("landing.gym") : t("pomodoro.header.signIn")}
+          <Link
+            to={isAuthenticated ? "/gym" : "/login"}
+            state={gymLinkState}
+            className={`${styles.button} ${!isAuthenticated ? styles.lockedButton : ""}`}
+            aria-disabled={!isAuthenticated}
+          >
+            <span className={styles.buttonHeader}>
+              <span className={styles.buttonTitle}>{t("landing.gym")}</span>
+              {!isAuthenticated ? <span className={styles.lockBadge}>{t("common.locked")}</span> : null}
+            </span>
+            <span className={styles.buttonDescription}>
+              {isAuthenticated ? t("landing.gymDescription") : t("landing.gymLockedDescription")}
+            </span>
+            {!isAuthenticated ? (
+              <span className={styles.buttonHint}>{t("landing.gymLoginHint")}</span>
+            ) : null}
           </Link>
         </div>
 

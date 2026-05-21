@@ -90,6 +90,28 @@
   font: inherit;
 }
 
+.lockedLink {
+  opacity: 0.72;
+}
+
+.inlineLock,
+.menuMeta,
+.navMeta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.inlineLock,
+.menuMeta {
+  margin-left: 0.5rem;
+  color: rgba(255, 255, 255, 0.74);
+}
+
 .menuButton {
   display: inline-flex;
   align-items: center;
@@ -110,6 +132,10 @@
 }
 
 .menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   padding: 0.85rem 0.95rem;
   border-radius: 0.8rem;
   color: var(--text);
@@ -174,11 +200,20 @@
   font: inherit;
 }
 
+.lockedNavItem {
+  opacity: 0.72;
+  filter: saturate(0.7);
+}
+
 .navItemActive {
   color: #fff;
   border-color: rgba(255, 255, 255, 0.18);
   background: linear-gradient(180deg, var(--shell-accent-soft), rgba(255, 255, 255, 0.08));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.navMeta {
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .navIcon {

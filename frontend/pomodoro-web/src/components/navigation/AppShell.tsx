@@ -11,6 +11,13 @@ type AppShellProps = {
   navigationMode?: "public" | "private";
 };
 
+type ShellNavigationItem = {
+  to: string;
+  label: string;
+  icon?: string;
+  requiresAuth?: boolean;
+};
+
 function normalizePathname(pathname: string) {
   const normalized = pathname.replace(/\/+$/, "");
 
@@ -85,6 +92,25 @@ function isRouteActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function getNavigationTarget(item: ShellNavigationItem, isAuthenticated: boolean) {
+  if (!item.requiresAuth || isAuthenticated) {
+    return item.to;
+  }
+
+  return "/login";
+}
+
+function getNavigationState(item: ShellNavigationItem, isAuthenticated: boolean) {
+  if (!item.requiresAuth || isAuthenticated) {
+    return undefined;
+  }
+
+  return {
+    reason: "login-required",
+    redirectTo: item.to,
+  };
+}
+
 export function AppShell({ navigationMode: _navigationMode = "private" }: AppShellProps) {
   const { isAuthenticated } = useAuth();
   const { t } = useI18n();
@@ -108,32 +134,27 @@ export function AppShell({ navigationMode: _navigationMode = "private" }: AppShe
     .filter(Boolean)
     .join(" ");
   const title = isGymRoute ? getGymTitle(pathname, t) : getPomodoroTitle(pathname, t);
-  const topLink = isGymRoute
+  const topLink: ShellNavigationItem = isGymRoute
     ? { to: "/pomodoro", label: t("shell.pomodoro") }
     : {
-        to: hasPrivateAccess ? "/gym" : "/login",
-        label: hasPrivateAccess ? t("shell.gym") : t("pomodoro.header.signIn"),
+        to: "/gym",
+        label: t("shell.gym"),
+        requiresAuth: true,
       };
-  const bottomNavItems = isGymRoute
+  const bottomNavItems: ShellNavigationItem[] = isGymRoute
     ? [
         { to: "/gym", label: t("gym.nav.dashboard"), icon: "dashboard" },
         { to: "/gym/workouts", label: t("gym.nav.workouts"), icon: "workouts" },
         { to: "/gym/exercises", label: t("gym.nav.exercises"), icon: "exercises" },
         { to: "/gym/analytics", label: t("gym.nav.analytics"), icon: "analytics" },
       ]
-    : hasPrivateAccess
-      ? [
-          { to: "/pomodoro", label: t("shell.nav.timer"), icon: "timer" },
-          { to: "/pomodoro/history", label: t("pomodoro.header.history"), icon: "history" },
-          { to: "/pomodoro/analytics", label: t("pomodoro.header.report"), icon: "analytics" },
-          { to: "/gym", label: t("shell.gym"), icon: "module" },
-        ]
-      : [
-          { to: "/pomodoro", label: t("shell.nav.timer"), icon: "timer" },
-          { to: "/pomodoro/history", label: t("pomodoro.header.history"), icon: "history" },
-          { to: "/login", label: t("pomodoro.header.signIn"), icon: "account" },
-        ];
-  const menuItems = isGymRoute
+    : [
+        { to: "/pomodoro", label: t("shell.nav.timer"), icon: "timer" },
+        { to: "/pomodoro/history", label: t("pomodoro.header.history"), icon: "history" },
+        { to: "/pomodoro/analytics", label: t("pomodoro.header.report"), icon: "analytics" },
+        { to: "/gym", label: t("shell.gym"), icon: "module", requiresAuth: true },
+      ];
+  const menuItems: ShellNavigationItem[] = isGymRoute
     ? [
         { to: "/gym/nutrition", label: t("gym.nav.nutrition") },
         { to: "/gym/body", label: t("gym.nav.body") },
@@ -142,20 +163,67 @@ export function AppShell({ navigationMode: _navigationMode = "private" }: AppShe
         { to: "/gym/programs", label: t("gym.nav.programs") },
         { to: "/gym/settings", label: t("gym.nav.settings") },
       ]
-    : hasPrivateAccess
-      ? [
-          { to: "/pomodoro/history", label: t("pomodoro.header.history") },
-          { to: "/pomodoro/analytics", label: t("pomodoro.header.report") },
-          {
-            to: "/",
-            label: t("pomodoro.header.account"),
-          },
-        ]
-      : [
-          { to: "/pomodoro/history", label: t("pomodoro.header.history") },
-          { to: "/login", label: t("pomodoro.header.signIn") },
-          { to: "/signup", label: t("signup.title") },
-        ];
+    : [
+        { to: "/pomodoro/history", label: t("pomodoro.header.history") },
+        { to: "/pomodoro/analytics", label: t("pomodoro.header.report") },
+        {
+          to: "/gym",
+          label: t("gym.nav.dashboard"),
+          requiresAuth: true,
+        },
+        {
+          to: "/gym/workouts",
+          label: t("gym.nav.workouts"),
+          requiresAuth: true,
+        },
+        {
+          to: "/gym/exercises",
+          label: t("gym.nav.exercises"),
+          requiresAuth: true,
+        },
+        {
+          to: "/gym/nutrition",
+          label: t("gym.nav.nutrition"),
+          requiresAuth: true,
+        },
+        {
+          to: "/gym/body",
+          label: t("gym.nav.body"),
+          requiresAuth: true,
+        },
+        {
+          to: "/gym/recovery",
+          label: t("gym.nav.recovery"),
+          requiresAuth: true,
+        },
+        {
+          to: "/gym/goals",
+          label: t("gym.nav.goals"),
+          requiresAuth: true,
+        },
+        {
+          to: "/gym/programs",
+          label: t("gym.nav.programs"),
+          requiresAuth: true,
+        },
+        {
+          to: "/signup",
+          label: t("signup.title"),
+        },
+        ...(hasPrivateAccess
+          ? [
+              {
+                to: "/",
+                label: t("pomodoro.header.account"),
+              },
+            ]
+          : [
+              {
+                to: "/login",
+                label: t("pomodoro.header.signIn"),
+              },
+            ]),
+      ];
   const isMoreActive = isGymRoute
     ? menuItems.some((item) => isRouteActive(pathname, item.to))
     : false;
@@ -183,8 +251,16 @@ export function AppShell({ navigationMode: _navigationMode = "private" }: AppShe
           </div>
 
           <div className={styles.headerActions}>
-            <Link className={styles.switchLink} to={topLink.to}>
+            <Link
+              className={`${styles.switchLink} ${topLink.requiresAuth && !hasPrivateAccess ? styles.lockedLink : ""}`}
+              to={getNavigationTarget(topLink, hasPrivateAccess)}
+              state={getNavigationState(topLink, hasPrivateAccess)}
+              aria-disabled={topLink.requiresAuth && !hasPrivateAccess}
+            >
               {topLink.label}
+              {topLink.requiresAuth && !hasPrivateAccess ? (
+                <span className={styles.inlineLock}>{t("common.locked")}</span>
+              ) : null}
             </Link>
             <button
               type="button"
@@ -203,8 +279,18 @@ export function AppShell({ navigationMode: _navigationMode = "private" }: AppShe
         {isMoreMenuOpen ? (
           <div className={styles.menuPanel} role="menu">
             {menuItems.map((item) => (
-              <Link key={item.to} className={styles.menuItem} to={item.to} role="menuitem">
+              <Link
+                key={item.to}
+                className={`${styles.menuItem} ${item.requiresAuth && !hasPrivateAccess ? styles.lockedLink : ""}`}
+                to={getNavigationTarget(item, hasPrivateAccess)}
+                state={getNavigationState(item, hasPrivateAccess)}
+                role="menuitem"
+                aria-disabled={item.requiresAuth && !hasPrivateAccess}
+              >
                 {item.label}
+                {item.requiresAuth && !hasPrivateAccess ? (
+                  <span className={styles.menuMeta}>{t("shell.loginRequiredShort")}</span>
+                ) : null}
               </Link>
             ))}
           </div>
@@ -221,17 +307,26 @@ export function AppShell({ navigationMode: _navigationMode = "private" }: AppShe
         {bottomNavItems.map((item) => (
           <NavLink
             key={item.to}
-            to={item.to}
+            to={getNavigationTarget(item, hasPrivateAccess)}
+            state={getNavigationState(item, hasPrivateAccess)}
+            aria-disabled={item.requiresAuth && !hasPrivateAccess}
             className={({ isActive }) =>
-              isActive || isRouteActive(pathname, item.to)
-                ? `${styles.navItem} ${styles.navItemActive}`
-                : styles.navItem
+              [
+                styles.navItem,
+                isActive || isRouteActive(pathname, item.to) ? styles.navItemActive : "",
+                item.requiresAuth && !hasPrivateAccess ? styles.lockedNavItem : "",
+              ]
+                .filter(Boolean)
+                .join(" ")
             }
           >
             <span className={styles.navIcon} aria-hidden="true">
-              <ShellIcon name={item.icon} />
+              <ShellIcon name={item.icon ?? "module"} />
             </span>
             <span>{item.label}</span>
+            {item.requiresAuth && !hasPrivateAccess ? (
+              <span className={styles.navMeta}>{t("common.locked")}</span>
+            ) : null}
           </NavLink>
         ))}
 
