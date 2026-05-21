@@ -227,6 +227,29 @@ describe("authService session recovery", () => {
     );
   });
 
+  it("rejects login when the backend requires authentication during /auth/me hydration", async () => {
+    axiosMocks.instance.post.mockResolvedValue({
+      data: {
+        accessToken: "access-token",
+        accessTokenExpiresInSeconds: 900,
+        refreshToken: "refresh-token",
+        refreshTokenExpiresInSeconds: 3600,
+        user: {
+          id: "user-123",
+          name: "Jane",
+          email: "user@example.com",
+        },
+      },
+    });
+    axiosMocks.instance.get.mockRejectedValue(axiosError(401, "AUTHENTICATION_REQUIRED"));
+
+    const { AuthServiceError, login } = await importAuthService();
+
+    await expect(login("User@Example.com", "secret123")).rejects.toEqual(
+      new AuthServiceError("AUTHENTICATION_REQUIRED", "Authentication required.")
+    );
+  });
+
   it("replaces the stored authenticated user with the backend refresh payload", async () => {
     authStorageMocks.getAuth.mockReturnValue({
       token: "old-access-token",

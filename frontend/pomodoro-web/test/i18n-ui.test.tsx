@@ -141,6 +141,17 @@ function GymDashboardMessagesProbe() {
   );
 }
 
+function LoginErrorMessagesProbe() {
+  const { t } = useI18n();
+
+  return (
+    <div>
+      <span>{t("login.errors.validation")}</span>
+      <span>{t("login.errors.sessionSetup")}</span>
+    </div>
+  );
+}
+
 afterEach(() => {
   if (originalWindow === undefined) {
     Reflect.deleteProperty(globalThis, "window");
@@ -214,6 +225,34 @@ describe("i18n UI wiring", () => {
 
     expect(markup).toContain('aria-label="Voltar"');
     expect(markup).toContain(">Voltar<");
+  });
+
+  it("exposes the new login validation and session-setup error copy in both languages", () => {
+    mockWindow({ browserLanguage: "en-US" });
+
+    const englishMarkup = renderToStaticMarkup(
+      <I18nProvider>
+        <LoginErrorMessagesProbe />
+      </I18nProvider>,
+    );
+
+    expect(englishMarkup).toContain("Review your email and password and try again.");
+    expect(englishMarkup).toContain(
+      "We signed you in, but could not establish your session. Try again."
+    );
+
+    mockWindow({ browserLanguage: "pt-BR" });
+
+    const portugueseMarkup = renderToStaticMarkup(
+      <I18nProvider>
+        <LoginErrorMessagesProbe />
+      </I18nProvider>,
+    );
+
+    expect(portugueseMarkup).toContain("Revise seu e-mail e sua senha e tente novamente.");
+    expect(portugueseMarkup).toContain(
+      "Seu login foi aceito, mas a sess\u00e3o n\u00e3o p\u00f4de ser iniciada. Tente novamente."
+    );
   });
 
   it("exposes the new duration and list formatting helpers to UI consumers", () => {
