@@ -151,7 +151,10 @@ public class JwtAuthService implements AuthService {
                 tokenService.generateAccessToken(authenticatedUser),
                 tokenService.getAccessTokenExpiresInSeconds(),
                 tokenService.generateRefreshToken(authenticatedUser),
-                tokenService.getRefreshTokenExpiresInSeconds()
+                tokenService.getRefreshTokenExpiresInSeconds(),
+                user.getId(),
+                user.getName(),
+                user.getEmail()
         );
     }
 

@@ -62,7 +62,12 @@ public class AuthController {
                 loginResult.accessToken(),
                 loginResult.accessTokenExpiresInSeconds(),
                 loginResult.refreshToken(),
-                loginResult.refreshTokenExpiresInSeconds()
+                loginResult.refreshTokenExpiresInSeconds(),
+                new AuthenticatedUserResponseDto(
+                        loginResult.userId(),
+                        loginResult.userName(),
+                        loginResult.userEmail()
+                )
         );
 
         return ResponseEntity.ok(loginResponseDto);
@@ -96,7 +101,12 @@ public class AuthController {
                 refreshResult.accessToken(),
                 refreshResult.accessTokenExpiresInSeconds(),
                 refreshResult.refreshToken(),
-                refreshResult.refreshTokenExpiresInSeconds()
+                refreshResult.refreshTokenExpiresInSeconds(),
+                new AuthenticatedUserResponseDto(
+                        refreshResult.userId(),
+                        refreshResult.userName(),
+                        refreshResult.userEmail()
+                )
         );
 
         return ResponseEntity.ok(loginResponseDto);

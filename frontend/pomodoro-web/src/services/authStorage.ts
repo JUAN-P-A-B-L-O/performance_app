@@ -33,41 +33,31 @@ export const AUTH_RECOVERY_STATE_KEY = "auth.recovery";
 export const AUTH_CHANGED_EVENT = "performance-app-auth-changed";
 
 export function getAuth(): AuthPayload | null {
-  const sessionAuth = readAuth(window.sessionStorage);
+  const storedAuth = readAuth(window.localStorage) ?? readAuth(window.sessionStorage);
 
-  if (sessionAuth != null) {
-    if (!canKeepSession(sessionAuth)) {
-      clearStoredAuth(window.sessionStorage);
-      return null;
-    }
-
-    return sessionAuth;
-  }
-
-  const legacyAuth = readAuth(window.localStorage);
-
-  if (legacyAuth == null) {
+  if (storedAuth == null) {
     return null;
   }
 
-  if (!canKeepSession(legacyAuth)) {
+  if (!canKeepSession(storedAuth)) {
     clearStoredAuth(window.localStorage);
+    clearStoredAuth(window.sessionStorage);
     return null;
   }
 
-  writeAuth(window.sessionStorage, legacyAuth);
-  clearStoredAuth(window.localStorage);
+  writeAuth(window.localStorage, storedAuth);
+  writeAuth(window.sessionStorage, storedAuth);
 
-  return legacyAuth;
+  return storedAuth;
 }
 
 export function setAuth(payload: AuthPayload) {
+  writeAuth(window.localStorage, payload);
   writeAuth(window.sessionStorage, payload);
   clearPendingVerificationStorage(window.sessionStorage);
   clearPendingVerificationStorage(window.localStorage);
   clearAuthRecoveryStorage(window.sessionStorage);
   clearAuthRecoveryStorage(window.localStorage);
-  clearStoredAuth(window.localStorage);
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 

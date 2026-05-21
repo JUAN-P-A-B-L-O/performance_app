@@ -142,6 +142,7 @@ class AuthControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("access-token", response.getBody().accessToken());
         assertEquals("refresh-token", response.getBody().refreshToken());
+        assertEquals("user@example.com", response.getBody().user().email());
     }
 
     @Test
@@ -195,6 +196,7 @@ class AuthControllerTest {
         assertEquals("user@example.com", authService.lastLoginEmail);
         assertEquals("secret123", authService.lastLoginPassword);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("user@example.com", response.getBody().user().email());
     }
 
     private static UserService emptyUserService() {
@@ -231,7 +233,15 @@ class AuthControllerTest {
         public LoginResult login(String email, String password) {
             this.lastLoginEmail = email;
             this.lastLoginPassword = password;
-            return new LoginResult("access-token", 900L, "refresh-token", 3600L);
+            return new LoginResult(
+                    "access-token",
+                    900L,
+                    "refresh-token",
+                    3600L,
+                    UUID.fromString("00000000-0000-0000-0000-000000000001"),
+                    "Jane",
+                    email
+            );
         }
 
         @Override
@@ -251,7 +261,15 @@ class AuthControllerTest {
         @Override
         public LoginResult refresh(String refreshToken) {
             this.lastRefreshToken = refreshToken;
-            return new LoginResult("access-token", 900L, "refresh-token", 3600L);
+            return new LoginResult(
+                    "access-token",
+                    900L,
+                    "refresh-token",
+                    3600L,
+                    UUID.fromString("00000000-0000-0000-0000-000000000002"),
+                    "Jane",
+                    "user@example.com"
+            );
         }
     }
 

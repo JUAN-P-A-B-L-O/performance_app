@@ -164,4 +164,31 @@ describe("authService session recovery", () => {
       password: "secret123",
     });
   });
+
+  it("builds the authenticated user from the backend login payload", async () => {
+    axiosMocks.instance.post.mockResolvedValue({
+      data: {
+        accessToken: "access-token",
+        accessTokenExpiresInSeconds: 900,
+        refreshToken: "refresh-token",
+        refreshTokenExpiresInSeconds: 3600,
+        user: {
+          id: "user-123",
+          name: "Jane",
+          email: "user@example.com",
+        },
+      },
+    });
+
+    const { login } = await importAuthService();
+    const auth = await login("User@Example.com", "secret123");
+
+    expect(auth.user).toEqual({
+      id: "user-123",
+      name: "Jane",
+      email: "user@example.com",
+    });
+    expect(auth.token).toBe("access-token");
+    expect(auth.refreshToken).toBe("refresh-token");
+  });
 });

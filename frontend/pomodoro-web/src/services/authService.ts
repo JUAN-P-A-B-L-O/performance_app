@@ -43,6 +43,7 @@ type LoginResponse = {
   accessTokenExpiresInSeconds: number;
   refreshToken: string;
   refreshTokenExpiresInSeconds: number;
+  user: AuthUser;
 };
 
 type AccountLifecycleResponse = {
@@ -84,7 +85,7 @@ export async function login(email: string, password: string): Promise<AuthPayloa
       password,
     });
 
-    return buildAuthPayload(normalizedEmail, data);
+    return buildAuthPayload(data);
   } catch (error) {
     throw mapAuthError(error, {
       401: { code: "INVALID_CREDENTIALS", message: "Invalid credentials." },
@@ -223,7 +224,7 @@ function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-function buildAuthPayload(email: string, response: LoginResponse): AuthPayload {
+function buildAuthPayload(response: LoginResponse): AuthPayload {
   return {
     token: response.accessToken,
     expiresAt: new Date(Date.now() + response.accessTokenExpiresInSeconds * 1000).toISOString(),
@@ -231,11 +232,7 @@ function buildAuthPayload(email: string, response: LoginResponse): AuthPayload {
     refreshExpiresAt: new Date(
       Date.now() + response.refreshTokenExpiresInSeconds * 1000
     ).toISOString(),
-    user: {
-      id: readTokenSubject(response.accessToken) ?? email,
-      name: email.split("@")[0] || email,
-      email,
-    },
+    user: response.user,
   };
 }
 
@@ -360,23 +357,6 @@ function mapRateLimitedMessage(errorCode: string) {
   }
 }
 
-function readTokenSubject(token: string): string | null {
-  try {
-    const [, payload] = token.split(".");
-
-    if (payload == null) {
-      return null;
-    }
-
-    const normalizedPayload = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const decodedPayload = JSON.parse(window.atob(normalizedPayload)) as { sub?: string };
-
-    return typeof decodedPayload.sub === "string" ? decodedPayload.sub : null;
-  } catch {
-    return null;
-  }
-}
-
 const ACCESS_TOKEN_REFRESH_WINDOW_MS = 30_000;
 
 async function refreshAuthSessionInternal(): Promise<AuthPayload | null> {
@@ -395,11 +375,8 @@ async function refreshAuthSessionInternal(): Promise<AuthPayload | null> {
       }
     );
 
-    const nextAuth = buildAuthPayload(currentAuth.user.email, data);
-    setAuth({
-      ...nextAuth,
-      user: currentAuth.user,
-    });
+    const nextAuth = buildAuthPayload(data);
+    setAuth(nextAuth);
 
     return getAuth();
   } catch (error) {

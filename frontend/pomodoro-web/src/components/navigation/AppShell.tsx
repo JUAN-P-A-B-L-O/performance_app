@@ -85,13 +85,13 @@ function isRouteActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ navigationMode = "private" }: AppShellProps) {
+export function AppShell({ navigationMode: _navigationMode = "private" }: AppShellProps) {
   const { isAuthenticated } = useAuth();
   const { t } = useI18n();
   const location = useLocation();
   const pathname = normalizePathname(location.pathname);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
-  const hasPrivateAccess = navigationMode === "private" && isAuthenticated;
+  const hasPrivateAccess = isAuthenticated;
   const isGymRoute = pathname.startsWith("/gym");
   const showBackButton = !HOME_PATHS.has(pathname);
   const bottomNavClassName = [

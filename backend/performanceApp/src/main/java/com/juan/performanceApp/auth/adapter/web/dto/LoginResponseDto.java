@@ -4,5 +4,6 @@ public record LoginResponseDto(
         String accessToken,
         long accessTokenExpiresInSeconds,
         String refreshToken,
-        long refreshTokenExpiresInSeconds
+        long refreshTokenExpiresInSeconds,
+        AuthenticatedUserResponseDto user
 ) {}
