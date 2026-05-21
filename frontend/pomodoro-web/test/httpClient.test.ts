@@ -136,4 +136,26 @@ describe("httpClient request interceptor", () => {
     );
     expect(authStorageMocks.clearAuth).not.toHaveBeenCalled();
   });
+
+  it("handles unauthenticated 401 responses even when no stored email is available", async () => {
+    authStorageMocks.getAuth.mockReturnValue(null);
+
+    const { http } = await importHttpClient();
+    const error = axiosError(401, "AUTHENTICATION_REQUIRED");
+
+    await expect(
+      http.get("/pomodoros/start", {
+        adapter: async () => {
+          throw error;
+        },
+      })
+    ).rejects.toBe(error);
+
+    expect(authServiceMocks.handleRejectedSessionError).toHaveBeenCalledWith(
+      error,
+      undefined,
+      { reason: "SESSION_EXPIRED" }
+    );
+    expect(authStorageMocks.clearAuth).not.toHaveBeenCalled();
+  });
 });

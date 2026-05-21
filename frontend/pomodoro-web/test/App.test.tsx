@@ -21,6 +21,10 @@ vi.mock("../src/components/auth/AuthProvider", () => ({
   AuthProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+vi.mock("../src/components/auth/AuthRecoveryBanner", () => ({
+  AuthRecoveryBanner: () => <div data-auth-recovery-banner="true" />,
+}));
+
 vi.mock("../src/components/LanguageSelector", () => ({
   LanguageSelector: () => <div data-language-selector="true" />,
 }));
@@ -103,6 +107,7 @@ describe("App routing", () => {
 
     const markup = renderToStaticMarkup(<App />);
 
+    expect(markup).toContain('data-auth-recovery-banner="true"');
     expect(markup).toContain('data-app-shell="true" data-navigation-mode="public"');
     expect(markup).toContain("Home Page");
   });
