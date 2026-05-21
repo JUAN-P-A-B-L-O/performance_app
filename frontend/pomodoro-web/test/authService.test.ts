@@ -191,4 +191,80 @@ describe("authService session recovery", () => {
     expect(auth.token).toBe("access-token");
     expect(auth.refreshToken).toBe("refresh-token");
   });
+
+  it("replaces the stored authenticated user with the backend refresh payload", async () => {
+    authStorageMocks.getAuth.mockReturnValue({
+      token: "old-access-token",
+      expiresAt: "2000-01-01T00:00:00.000Z",
+      refreshToken: "refresh-token",
+      refreshExpiresAt: "2099-01-02T00:00:00.000Z",
+      user: {
+        id: "stale-user",
+        name: "Stale",
+        email: "stale@example.com",
+      },
+    });
+    authStorageMocks.getPendingVerification.mockReturnValue(null);
+    axiosMocks.instance.post.mockResolvedValue({
+      data: {
+        accessToken: "new-access-token",
+        accessTokenExpiresInSeconds: 900,
+        refreshToken: "new-refresh-token",
+        refreshTokenExpiresInSeconds: 3600,
+        user: {
+          id: "user-123",
+          name: "Jane",
+          email: "user@example.com",
+        },
+      },
+    });
+    authStorageMocks.getAuth.mockReturnValueOnce({
+      token: "old-access-token",
+      expiresAt: "2000-01-01T00:00:00.000Z",
+      refreshToken: "refresh-token",
+      refreshExpiresAt: "2099-01-02T00:00:00.000Z",
+      user: {
+        id: "stale-user",
+        name: "Stale",
+        email: "stale@example.com",
+      },
+    });
+    authStorageMocks.getAuth.mockReturnValueOnce({
+      token: "new-access-token",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      refreshToken: "new-refresh-token",
+      refreshExpiresAt: "2099-01-02T00:00:00.000Z",
+      user: {
+        id: "user-123",
+        name: "Jane",
+        email: "user@example.com",
+      },
+    });
+
+    const { refreshAuthSession } = await importAuthService();
+    const auth = await refreshAuthSession();
+
+    expect(authStorageMocks.setAuth).toHaveBeenCalledWith(
+      expect.objectContaining({
+        token: "new-access-token",
+        refreshToken: "new-refresh-token",
+        user: {
+          id: "user-123",
+          name: "Jane",
+          email: "user@example.com",
+        },
+      })
+    );
+    expect(auth).toEqual({
+      token: "new-access-token",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      refreshToken: "new-refresh-token",
+      refreshExpiresAt: "2099-01-02T00:00:00.000Z",
+      user: {
+        id: "user-123",
+        name: "Jane",
+        email: "user@example.com",
+      },
+    });
+  });
 });

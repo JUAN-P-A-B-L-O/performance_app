@@ -142,6 +142,8 @@ class AuthControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("access-token", response.getBody().accessToken());
         assertEquals("refresh-token", response.getBody().refreshToken());
+        assertEquals(UUID.fromString("00000000-0000-0000-0000-000000000002"), response.getBody().user().id());
+        assertEquals("Jane", response.getBody().user().name());
         assertEquals("user@example.com", response.getBody().user().email());
     }
 
@@ -196,6 +198,8 @@ class AuthControllerTest {
         assertEquals("user@example.com", authService.lastLoginEmail);
         assertEquals("secret123", authService.lastLoginPassword);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(UUID.fromString("00000000-0000-0000-0000-000000000001"), response.getBody().user().id());
+        assertEquals("Jane", response.getBody().user().name());
         assertEquals("user@example.com", response.getBody().user().email());
     }
 

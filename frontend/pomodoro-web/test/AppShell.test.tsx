@@ -106,13 +106,13 @@ describe("AppShell", () => {
     expect(markup).toContain(">More<");
   });
 
-  it("keeps pomodoro routes on public navigation even for authenticated users", () => {
+  it("shows private pomodoro navigation for authenticated users even when public mode is requested", () => {
     authState.isAuthenticated = true;
 
     const markup = renderShellAt("/pomodoro", "public");
 
-    expect(markup).toContain('href="/login"');
-    expect(markup).toContain(">Sign In<");
-    expect(markup).not.toContain('href="/gym"');
+    expect(markup).toContain('href="/gym"');
+    expect(markup).toContain(">Gym<");
+    expect(markup).not.toContain('href="/login"');
   });
 });
