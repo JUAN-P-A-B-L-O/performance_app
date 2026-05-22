@@ -79,12 +79,28 @@ class SecurityConfigIntegrationTest {
     @Test
     void preflightAllowsAuthorizationHeaderForProtectedPomodoroStart() throws Exception {
         mockMvc.perform(options("/pomodoros/start")
-                        .header("Origin", "http://localhost:5173")
+                        .header("Origin", "http://localhost:5175")
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "authorization,content-type"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5175"))
+                .andExpect(header().string("Access-Control-Allow-Methods", Matchers.containsString("POST")))
                 .andExpect(header().string("Access-Control-Allow-Headers", Matchers.containsStringIgnoringCase("authorization")));
+    }
+
+    @Test
+    void authEndpointReturnsCorsHeadersForAllowedFrontendOrigin() throws Exception {
+        mockMvc.perform(post("/auth")
+                        .header("Origin", "http://localhost:5175")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "invalid-email",
+                                  "password": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5175"));
     }
 
     @Test
