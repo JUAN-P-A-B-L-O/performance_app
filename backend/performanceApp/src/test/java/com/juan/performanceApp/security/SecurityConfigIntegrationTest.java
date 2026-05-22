@@ -104,6 +104,16 @@ class SecurityConfigIntegrationTest {
     }
 
     @Test
+    void preflightRejectsLegacyFrontendOrigin() throws Exception {
+        mockMvc.perform(options("/pomodoros/start")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "authorization,content-type"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @Test
     void validBearerTokenAllowsStartingPomodoro() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID groupId = UUID.randomUUID();
