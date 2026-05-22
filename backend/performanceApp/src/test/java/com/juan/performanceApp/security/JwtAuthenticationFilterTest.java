@@ -44,6 +44,24 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void skipsCorsPreflightRequests() throws ServletException, IOException {
+        RecordingTokenService tokenService = new RecordingTokenService();
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(tokenService);
+        MockHttpServletRequest request = new MockHttpServletRequest("OPTIONS", "/auth");
+        request.addHeader("Origin", "http://localhost:5173");
+        request.addHeader("Access-Control-Request-Method", "POST");
+        request.addHeader("Access-Control-Request-Headers", "content-type");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        RecordingFilterChain chain = new RecordingFilterChain();
+
+        filter.doFilter(request, response, chain);
+
+        assertTrue(chain.invoked);
+        assertEquals(0, tokenService.validateCalls);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
     void ignoresInvalidBearerTokens() throws ServletException, IOException {
         RecordingTokenService tokenService = new RecordingTokenService();
         tokenService.valid = false;

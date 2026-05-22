@@ -53,6 +53,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration"
 })
 class SecurityConfigIntegrationTest {
+    private static final String FRONTEND_ORIGIN = "http://localhost:5173";
+    private static final String LEGACY_FRONTEND_ORIGIN = "http://localhost:5175";
 
     private MockMvc mockMvc;
 
@@ -79,19 +81,31 @@ class SecurityConfigIntegrationTest {
     @Test
     void preflightAllowsAuthorizationHeaderForProtectedPomodoroStart() throws Exception {
         mockMvc.perform(options("/pomodoros/start")
-                        .header("Origin", "http://localhost:5175")
+                        .header("Origin", FRONTEND_ORIGIN)
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "authorization,content-type"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5175"))
+                .andExpect(header().string("Access-Control-Allow-Origin", FRONTEND_ORIGIN))
                 .andExpect(header().string("Access-Control-Allow-Methods", Matchers.containsString("POST")))
                 .andExpect(header().string("Access-Control-Allow-Headers", Matchers.containsStringIgnoringCase("authorization")));
     }
 
     @Test
+    void authPreflightReturnsCorsHeadersForAllowedFrontendOrigin() throws Exception {
+        mockMvc.perform(options("/auth")
+                        .header("Origin", FRONTEND_ORIGIN)
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", FRONTEND_ORIGIN))
+                .andExpect(header().string("Access-Control-Allow-Methods", Matchers.containsString("POST")))
+                .andExpect(header().string("Access-Control-Allow-Headers", Matchers.containsStringIgnoringCase("content-type")));
+    }
+
+    @Test
     void authEndpointReturnsCorsHeadersForAllowedFrontendOrigin() throws Exception {
         mockMvc.perform(post("/auth")
-                        .header("Origin", "http://localhost:5175")
+                        .header("Origin", FRONTEND_ORIGIN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -100,13 +114,13 @@ class SecurityConfigIntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5175"));
+                .andExpect(header().string("Access-Control-Allow-Origin", FRONTEND_ORIGIN));
     }
 
     @Test
     void preflightRejectsLegacyFrontendOrigin() throws Exception {
         mockMvc.perform(options("/pomodoros/start")
-                        .header("Origin", "http://localhost:5173")
+                        .header("Origin", LEGACY_FRONTEND_ORIGIN)
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "authorization,content-type"))
                 .andExpect(status().isForbidden())
