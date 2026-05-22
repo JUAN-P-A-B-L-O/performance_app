@@ -60,4 +60,18 @@ class JwtTokenServiceTest {
         assertFalse(tokenService.validateRefreshToken(token));
         assertNull(tokenService.parseRefreshToken(token));
     }
+
+    @Test
+    void nonPositiveConfigurationFallsBackToSafeTokenLifetimes() {
+        JwtTokenService tokenService = new JwtTokenService(new ObjectMapper(), " ", 0, -10);
+        AuthenticatedUser user = new AuthenticatedUser(UUID.randomUUID(), List.of("USER"));
+
+        String accessToken = tokenService.generateAccessToken(user);
+        String refreshToken = tokenService.generateRefreshToken(user);
+
+        assertEquals(3600, tokenService.getAccessTokenExpiresInSeconds());
+        assertEquals(1209600, tokenService.getRefreshTokenExpiresInSeconds());
+        assertTrue(tokenService.valitadeToken(accessToken));
+        assertTrue(tokenService.validateRefreshToken(refreshToken));
+    }
 }

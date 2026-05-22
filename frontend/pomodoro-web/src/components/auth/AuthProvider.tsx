@@ -131,15 +131,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     };
   }, [auth?.expiresAt, auth?.refreshExpiresAt]);
 
+  useEffect(() => {
+    if (auth == null || isHydrating) {
+      return;
+    }
+
+    void migrateAnonymousDataToAccount(auth);
+  }, [auth, isHydrating]);
+
   function handleSaveAuth(payload: AuthPayload) {
     setAuth(payload);
     setAuthState(getAuth());
     setPendingVerificationState(null);
     setIsHydrating(true);
-
-    void migrateAnonymousDataToAccount(payload).finally(() => {
-      setIsHydrating(false);
-    });
   }
 
   function handleSavePendingVerification(payload: PendingVerificationPayload) {
