@@ -128,6 +128,14 @@ class SecurityConfigIntegrationTest {
     }
 
     @Test
+    void nonPreflightOptionsRequestStillRequiresAuthentication() throws Exception {
+        mockMvc.perform(options("/gym/user"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.action").value("LOGIN"));
+    }
+
+    @Test
     void validBearerTokenAllowsStartingPomodoro() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID groupId = UUID.randomUUID();
