@@ -1,10 +1,10 @@
 .panel {
   display: grid;
   gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  padding: 17px;
+  border: 1px solid color-mix(in srgb, var(--info) 24%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--info-soft);
 }
 
 .header {
@@ -14,18 +14,26 @@
 
 .title {
   margin: 0;
+  color: var(--text-strong);
   font-size: 1.1rem;
 }
 
-.description {
-  margin: 0;
+.description,
+.steps,
+.helperText,
+.footer {
   color: var(--muted);
+}
+
+.description,
+.helperText {
+  margin: 0;
   line-height: 1.5;
 }
 
 .email {
-  font-weight: 700;
-  color: inherit;
+  color: var(--text);
+  font-weight: 800;
   word-break: break-word;
 }
 
@@ -34,59 +42,55 @@
   padding-left: 18px;
   display: grid;
   gap: 6px;
-  color: var(--muted);
 }
 
 .steps li {
   line-height: 1.45;
 }
 
-.resendBlock {
-  display: grid;
-  gap: 10px;
-}
-
+.resendBlock,
 .field {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .label {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .input {
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  min-height: 44px;
+  min-height: 46px;
   padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
 .input:focus {
-  outline: 2px solid rgba(255, 255, 255, 0.35);
-  outline-offset: 1px;
+  border-color: var(--info);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--info) 13%, transparent);
+  outline: none;
 }
 
-.helperText {
-  margin: 0;
-  color: var(--muted);
+.helperText,
+.errorText,
+.successText {
   font-size: 13px;
-  line-height: 1.45;
+}
+
+.errorText,
+.successText {
+  margin: 0;
+  font-weight: 650;
 }
 
 .errorText {
-  margin: 0;
-  color: #fecaca;
-  font-size: 13px;
+  color: var(--danger);
 }
 
 .successText {
-  margin: 0;
-  color: #bbf7d0;
-  font-size: 13px;
+  color: var(--success);
 }
 
 .actions {
@@ -96,39 +100,40 @@
 
 .primaryAction,
 .secondaryAction {
-  border-radius: 10px;
   min-height: 44px;
   padding: 11px 14px;
-  font-weight: 700;
+  border-radius: var(--radius-sm);
+  font-weight: 800;
 }
 
 .primaryAction {
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--info);
+  color: #ffffff;
 }
 
 .secondaryAction {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: transparent;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .primaryAction:disabled,
 .secondaryAction:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
   align-items: center;
-  color: var(--muted);
+  gap: 12px;
   font-size: 14px;
 }
 
 .link {
-  color: inherit;
-  font-weight: 700;
+  color: var(--info);
+  font-weight: 800;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }

@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -8,6 +8,73 @@
 .grid {
   display: grid;
   gap: 16px;
+}
+
+.trendsSection {
+  display: grid;
+  gap: 16px;
+}
+
+.trendsHeader,
+.chartHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trendsHeader h2,
+.chartHeader h3 {
+  margin: 0;
+}
+
+.trendsHeader p,
+.chartHeader p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.rangeControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rangeButton,
+.rangeButtonActive {
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 8px 12px;
+}
+
+.rangeButtonActive {
+  border-color: var(--gym);
+  background: linear-gradient(135deg, var(--gym), var(--teal));
+  color: #ffffff;
+}
+
+.metricCharts {
+  display: grid;
+  gap: 16px;
+}
+
+.currentMetric {
+  display: grid;
+  gap: 2px;
+}
+
+.currentMetric strong {
+  font-size: 1.2rem;
+}
+
+.currentMetric span {
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .formRow {
@@ -32,7 +99,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  border-bottom: 1px solid var(--border, #e2e8f0);
+  border-bottom: 1px solid var(--border);
   padding-bottom: 6px;
 }
 
@@ -44,7 +111,7 @@
 .uploadField {
   display: grid;
   gap: 8px;
-  color: var(--muted, #64748b);
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -61,14 +128,14 @@
 .summaryItem span,
 .measurementItem span,
 .emptyCopy {
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 .timelineCard {
   display: grid;
   gap: 12px;
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 16px;
 }
 
@@ -98,15 +165,15 @@
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
 }
 
 .photoAction {
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--danger, #b91c1c);
+  color: var(--danger);
   cursor: pointer;
   padding: 0;
   text-align: left;
@@ -118,18 +185,35 @@
     align-items: center;
     justify-content: space-between;
   }
+
+  .trendsHeader,
+  .chartHeader {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .currentMetric {
+    text-align: right;
+  }
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .formRow {
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   }
 
   .summaryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .metricCharts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .metricCharts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -165,4 +165,15 @@ class GlobalExceptionHandlerTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertEquals("EMAIL_DELIVERY_FAILED", body.get("errorCode"));
     }
+
+    @Test
+    void mapsUnexpectedFailuresToInternalServerErrorWithoutAuthenticationSemantics() {
+        ResponseEntity<?> response = handler.handleUnexpected(new RuntimeException("database failure"));
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertEquals("INTERNAL_SERVER_ERROR", body.get("errorCode"));
+        assertEquals("An unexpected error occurred", body.get("message"));
+    }
 }

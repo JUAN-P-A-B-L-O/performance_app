@@ -1,8 +1,8 @@
 .card {
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 16px;
-  background: #f8fafc;
+  background: var(--surface-soft);
 }
 
 .header {
@@ -14,7 +14,7 @@
 }
 
 .muted {
-  color: var(--muted, #64748b);
+  color: var(--muted);
   font-size: 14px;
 }
 

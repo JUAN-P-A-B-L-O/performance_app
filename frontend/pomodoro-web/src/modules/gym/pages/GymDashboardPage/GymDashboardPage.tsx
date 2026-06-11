@@ -295,6 +295,11 @@ export function GymDashboardPage() {
           })
         : t("gym.dashboard.noCompletedYet"),
   ];
+  const completedWorkoutCount = workouts.filter((workout) => Boolean(workout.endedAt)).length;
+  const totalXp = completedWorkoutCount * 120;
+  const level = Math.floor(totalXp / 500) + 1;
+  const levelXp = totalXp % 500;
+  const levelProgress = Math.round((levelXp / 500) * 100);
 
   return (
     <main className={styles.page}>
@@ -319,6 +324,22 @@ export function GymDashboardPage() {
               {item}
             </div>
           ))}
+        </div>
+
+        <div className={styles.levelCard}>
+          <div className={styles.levelBadge}>
+            <span>{t("gym.dashboard.level")}</span>
+            <strong>{level}</strong>
+          </div>
+          <div className={styles.levelProgress}>
+            <div className={styles.levelCopy}>
+              <strong>{t("gym.dashboard.momentum")}</strong>
+              <span>{t("gym.dashboard.xpProgress", { current: levelXp, target: 500 })}</span>
+            </div>
+            <div className={styles.levelTrack}>
+              <div className={styles.levelFill} style={{ width: `${levelProgress}%` }} />
+            </div>
+          </div>
         </div>
 
         <div className={styles.heroActions}>

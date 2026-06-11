@@ -13,6 +13,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -40,6 +44,39 @@ class GymServiceTest {
         assertEquals(3, service.listGoals().size());
         assertTrue(service.listGoals().stream().allMatch(goal -> goal.rule().startsWith("{")));
         assertEquals("Train 4 times in 7 days", service.listGoals().get(0).label());
+        assertNotNull(snapshotRepository.findByUserId(userId));
+    }
+
+    @Test
+    void seedsSnapshotOnlyOnceWhenFirstRequestsArriveConcurrently() throws Exception {
+        UUID userId = UUID.randomUUID();
+        ConcurrentFirstAccessRepository snapshotRepository = new ConcurrentFirstAccessRepository();
+        GymService service = new GymService(
+                snapshotRepository,
+                new StubCurrentAuthenticatedUserProvider(userId),
+                userServiceFor(User.existing(userId, "Jane", "jane@example.com", "encoded")),
+                new GymSnapshotSeedFactory()
+        );
+        CountDownLatch ready = new CountDownLatch(6);
+        CountDownLatch start = new CountDownLatch(1);
+
+        List<Thread> requests = IntStream.range(0, 6)
+                .mapToObj(ignored -> new Thread(() -> {
+                    ready.countDown();
+                    await(start);
+                    service.getUserProfile();
+                }))
+                .toList();
+
+        requests.forEach(Thread::start);
+        assertTrue(ready.await(2, TimeUnit.SECONDS));
+        start.countDown();
+
+        for (Thread request : requests) {
+            request.join(2_000);
+        }
+
+        assertEquals(1, snapshotRepository.saveCalls.get());
         assertNotNull(snapshotRepository.findByUserId(userId));
     }
 
@@ -185,6 +222,32 @@ class GymServiceTest {
         public GymSnapshot save(UUID userId, GymSnapshot snapshot) {
             snapshots.put(userId, snapshot);
             return snapshot;
+        }
+    }
+
+    private static final class ConcurrentFirstAccessRepository implements GymSnapshotRepository {
+        private final Map<UUID, GymSnapshot> snapshots = new HashMap<>();
+        private final AtomicInteger saveCalls = new AtomicInteger();
+
+        @Override
+        public synchronized GymSnapshot findByUserId(UUID userId) {
+            return snapshots.get(userId);
+        }
+
+        @Override
+        public synchronized GymSnapshot save(UUID userId, GymSnapshot snapshot) {
+            saveCalls.incrementAndGet();
+            snapshots.put(userId, snapshot);
+            return snapshot;
+        }
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(exception);
         }
     }
 

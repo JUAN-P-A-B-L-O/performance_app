@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -18,15 +18,17 @@
 
 .formGrid span {
   font-size: 14px;
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 .formGrid textarea {
   width: 100%;
   min-height: 120px;
   padding: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   resize: vertical;
 }
@@ -36,12 +38,12 @@
 }
 
 .errorMessage {
-  color: #b91c1c;
+  color: var(--danger);
   margin-top: 16px;
 }
 
 .hint {
-  color: var(--muted, #64748b);
+  color: var(--muted);
   margin-top: 8px;
 }
 
@@ -52,10 +54,6 @@
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .formGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

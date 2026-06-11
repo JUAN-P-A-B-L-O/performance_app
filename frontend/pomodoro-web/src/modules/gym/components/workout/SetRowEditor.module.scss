@@ -7,7 +7,7 @@
 
 .index {
   font-weight: 600;
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 @media (min-width: 700px) {
@@ -19,16 +19,16 @@
 .save {
   width: 100%;
   border-radius: 999px;
-  border: 1px solid var(--border, #e2e8f0);
+  border: 1px solid var(--border-strong);
   min-height: 44px;
   padding: 6px 12px;
-  background: #fff;
-  color: #0f172a;
+  background: var(--surface);
+  color: var(--gym-strong);
   cursor: pointer;
 }
 
 .save:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 3px solid rgba(22, 163, 106, 0.22);
   outline-offset: 2px;
 }
 

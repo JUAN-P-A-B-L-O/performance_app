@@ -14,7 +14,6 @@ import java.util.UUID;
 public class PomodoroEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(nullable = false)

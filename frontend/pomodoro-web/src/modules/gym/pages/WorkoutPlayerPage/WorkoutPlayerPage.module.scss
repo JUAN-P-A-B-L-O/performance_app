@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -31,10 +31,6 @@
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .actionsRow {
     display: flex;
     flex-wrap: wrap;

@@ -3,6 +3,7 @@ package com.juan.performanceApp.infrastructure.persistence.entity;
 import com.juan.performanceApp.pomodoro.infrastructure.persistence.entity.PomodoroEntity;
 import com.juan.performanceApp.user.infrastructure.persistence.entity.UserEntity;
 import jakarta.persistence.Column;
+import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import org.hibernate.annotations.CreationTimestamp;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PersistenceEntityColumnMappingTest {
@@ -109,6 +111,16 @@ class PersistenceEntityColumnMappingTest {
                 () -> assertEquals("_created_at", column.name()),
                 () -> assertFalse(column.updatable(), "expected _createdAt to remain immutable after insert"),
                 () -> assertNotNull(creationTimestamp, "expected _createdAt to remain creation-timestamp managed")
+        );
+    }
+
+    @Test
+    void pomodoroIdRemainsApplicationAssigned() throws NoSuchFieldException {
+        Field idField = PomodoroEntity.class.getDeclaredField("id");
+
+        assertNull(
+                idField.getAnnotation(GeneratedValue.class),
+                "expected the domain-generated pomodoro id to be persisted without JPA generating another id"
         );
     }
 }

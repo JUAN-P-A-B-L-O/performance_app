@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -24,7 +24,7 @@
 .formGrid label {
   display: grid;
   gap: 6px;
-  color: #0f172a;
+  color: var(--text);
   font-size: 14px;
 }
 
@@ -32,16 +32,17 @@
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
   font-size: 14px;
-  color: #0f172a;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface);
 }
 
 .control:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
+  border-color: var(--gym);
+  box-shadow: 0 0 0 4px rgba(22, 163, 106, 0.12);
+  outline: none;
 }
 
 .actions {
@@ -54,9 +55,9 @@
 .errorList {
   margin-top: 12px;
   padding: 12px;
-  border-radius: 12px;
-  background: #fef2f2;
-  color: #b91c1c;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
   display: grid;
   gap: 4px;
 }
@@ -70,8 +71,8 @@
 .noteBox {
   margin-top: 16px;
   padding: 12px;
-  border-radius: 12px;
-  background: #f8fafc;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
   display: grid;
   gap: 4px;
 }
@@ -87,7 +88,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  color: var(--muted, #64748b);
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -96,32 +97,28 @@
   height: 10px;
   margin-top: 12px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: var(--border);
   overflow: hidden;
 }
 
 .progressFill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #0f766e, #22c55e);
+  background: linear-gradient(90deg, var(--gym), var(--teal));
 }
 
 .goalDetails {
   margin-top: 12px;
   display: grid;
   gap: 4px;
-  color: #334155;
+  color: var(--text);
 }
 
 .muted {
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .grid {
     grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
   }

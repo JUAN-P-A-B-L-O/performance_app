@@ -29,11 +29,24 @@ export function calc7DayMovingAverage(
   entries: Array<{ date: string; weight: number }>
 ) {
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  let windowStart = 0;
+  let windowTotal = 0;
+
   return sorted.map((entry, index) => {
-    const start = Math.max(0, index - 6);
-    const slice = sorted.slice(start, index + 1);
-    const avg =
-      slice.reduce((total, item) => total + item.weight, 0) / slice.length;
+    const endDate = new Date(`${entry.date.slice(0, 10)}T00:00:00.000Z`);
+    const startDate = new Date(endDate);
+    startDate.setUTCDate(startDate.getUTCDate() - 6);
+
+    windowTotal += entry.weight;
+    while (
+      windowStart < index &&
+      new Date(`${sorted[windowStart].date.slice(0, 10)}T00:00:00.000Z`) < startDate
+    ) {
+      windowTotal -= sorted[windowStart].weight;
+      windowStart += 1;
+    }
+
+    const avg = windowTotal / (index - windowStart + 1);
     return { date: entry.date, avg: Number(avg.toFixed(2)) };
   });
 }

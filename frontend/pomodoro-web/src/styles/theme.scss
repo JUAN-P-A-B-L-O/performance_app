@@ -1,32 +1,68 @@
-/* Tema padrão (Pomodoro) */
 :root {
-  /* Backgrounds */
-  --bg: #b85a5a;
+  color-scheme: light;
 
-  --panel: rgba(255, 255, 255, 0.12);
-  --panelStrong: rgba(255, 255, 255, 0.16);
+  --bg: #f7f8fc;
+  --bg-soft: #eef3ff;
+  --surface: #ffffff;
+  --surface-soft: #f1f5f9;
+  --surface-accent: #fff4ed;
+  --panel: #ffffff;
+  --panelStrong: #ffffff;
 
-  /* Texto */
-  --text: #ffffff;
-  --muted: rgba(255, 255, 255, 0.86);
+  --text: #172033;
+  --text-strong: #0f172a;
+  --muted: #526079;
+  --muted-soft: #728097;
+  --border: #dce3ed;
+  --border-strong: #c8d2df;
 
-  /* Bordas e sombra */
-  --border: rgba(255, 255, 255, 0.18);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  --primary: #f45d3d;
+  --primary-strong: #d9472c;
+  --primary-soft: #fff0e9;
+  --primary-2: #ff9e55;
+  --gym: #16a36a;
+  --gym-strong: #087a50;
+  --gym-soft: #e7f8ef;
+  --teal: #0f9f9a;
+  --info: #3478f6;
+  --info-soft: #eaf1ff;
+  --warning: #d97706;
+  --warning-soft: #fff5d6;
+  --danger: #dc3e4d;
+  --danger-soft: #ffeaed;
+  --success: #168a55;
+  --success-soft: #e6f7ee;
 
-  /* Botões principais */
-  --btnBg: rgba(255, 255, 255, 0.92);
-  --btnText: #b85a5a;
+  --accent: var(--primary);
+  --accent-strong: var(--primary-strong);
+  --accent-soft: var(--primary-soft);
+  --accent-gradient: linear-gradient(135deg, #f45d3d 0%, #ff9e55 100%);
+  --btnBg: var(--accent-gradient);
+  --btnText: #ffffff;
+
+  --shadow-sm: 0 6px 18px rgba(30, 41, 59, 0.07);
+  --shadow: 0 12px 30px rgba(30, 41, 59, 0.1);
+  --shadow-lg: 0 22px 56px rgba(30, 41, 59, 0.14);
+
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
+  --motion-fast: 140ms ease;
+  --motion-base: 200ms ease;
 }
 
-/* Short Break */
 [data-theme="short"] {
-  --bg: #2f7f84;
-  --btnText: #2f7f84;
+  --accent: #0f9f9a;
+  --accent-strong: #087c78;
+  --accent-soft: #e6f8f7;
+  --accent-gradient: linear-gradient(135deg, #0f9f9a 0%, #45c7b8 100%);
 }
 
-/* Long Break */
 [data-theme="long"] {
-  --bg: #3b6f97;
-  --btnText: #3b6f97;
+  --accent: #3478f6;
+  --accent-strong: #245dc6;
+  --accent-soft: #eaf1ff;
+  --accent-gradient: linear-gradient(135deg, #3478f6 0%, #6ca6ff 100%);
 }

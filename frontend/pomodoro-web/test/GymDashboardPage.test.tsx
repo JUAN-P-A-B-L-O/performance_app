@@ -47,6 +47,21 @@ vi.mock("@/modules/gym/components/charts/MiniBarChart", () => ({
   MiniBarChart: () => <div data-chart="true" />,
 }));
 
+vi.mock("@/components/disclosure/DisclosureSection", () => ({
+  DisclosureSection: ({
+    title,
+    children,
+  }: {
+    title: string;
+    children: unknown;
+  }) => (
+    <section>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  ),
+}));
+
 vi.mock("@/modules/gym/services/gymRepository", () => ({
   gymRepository: {
     getUser: vi.fn(),
@@ -80,6 +95,7 @@ const messages: Record<string, string> = {
   "gym.dashboard.resumeBody":
     "You already have a live workout session. Jump back in and keep logging from where you stopped.",
   "gym.dashboard.resumeAction": "Resume workout",
+  "gym.dashboard.viewHistory": "View history",
   "gym.dashboard.startTitle": "Start {{day}}",
   "gym.dashboard.startBody":
     "This is the clearest next training move today. Open the session and start logging immediately.",
@@ -90,6 +106,7 @@ const messages: Record<string, string> = {
   "gym.dashboard.completeDayAction": "Fix program",
   "gym.dashboard.manageProgram": "Manage program",
   "gym.dashboard.currentProgram": "Current program: {{name}}",
+  "gym.dashboard.exercisesCount": "{{count}} exercises",
   "gym.dashboard.noWorkoutReady": "No workout is ready yet.",
   "gym.dashboard.startedAt": "Started: {{time}}",
   "gym.dashboard.lastSessionAt": "Last session: {{date}}",
@@ -98,9 +115,13 @@ const messages: Record<string, string> = {
   "gym.dashboard.quickAccess": "Quick access",
   "gym.dashboard.quickAccessSubtitle":
     "Analytics, history, recovery, and setup stay close without competing with the main workout action.",
+  "gym.dashboard.progressSnapshots": "Progress snapshots",
   "gym.dashboard.weeklySummary": "Weekly summary",
   "gym.dashboard.workouts": "Workouts",
   "gym.dashboard.totalVolume": "Total volume",
+  "gym.dashboard.level": "Level",
+  "gym.dashboard.momentum": "Training momentum",
+  "gym.dashboard.xpProgress": "{{current}} / {{target}} XP to the next level",
   "gym.dashboard.weightTrend": "Weight trend",
   "gym.dashboard.last14Entries": "Last 14 entries",
   "gym.dashboard.noWeightData": "Log bodyweight entries to unlock this trend.",
@@ -206,12 +227,15 @@ describe("GymDashboardPage", () => {
       ],
     });
 
-    expect(markup).toContain("Today's action");
+    expect(markup).toContain("Today&#x27;s action");
     expect(markup).toContain("Quick access");
     expect(markup).toContain("Progress snapshots");
     expect(markup).toContain("Resume Upper A");
     expect(markup).toContain("Resume workout");
     expect(markup).toContain("In progress");
+    expect(markup).toContain("Level");
+    expect(markup).toContain("Training momentum");
+    expect(markup).toContain("0 / 500 XP to the next level");
     expect(markup).toContain('href="/gym/workout/start/day-upper"');
     expect(markup).toContain('href="/gym/workouts"');
     expect(markup).toContain("Started: 2026-05-19T09:30:00.000Z");
@@ -292,6 +316,6 @@ describe("GymDashboardPage", () => {
     expect(markup).toContain("Fix program");
     expect(markup).toContain("Needs attention");
     expect(markup).toContain('href="/gym/programs"');
-    expect(markup).toContain("No workout is ready yet.");
+    expect(markup).toContain("1 exercises");
   });
 });

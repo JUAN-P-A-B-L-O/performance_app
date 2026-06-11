@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -21,6 +21,8 @@
   display: grid;
   gap: 6px;
   min-width: 0;
+  color: var(--text);
+  font-weight: 650;
 }
 
 .templateList {
@@ -46,7 +48,7 @@
 }
 
 .muted {
-  color: var(--muted, #64748b);
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -57,10 +59,6 @@
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .formGrid {
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   }

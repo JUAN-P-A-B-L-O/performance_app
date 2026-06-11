@@ -2,16 +2,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: #0f172a;
-  color: #fff;
+  padding: 13px 16px;
+  border: 1px solid color-mix(in srgb, var(--info) 22%, var(--border));
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #eaf1ff, #e8faf6);
+  color: var(--text);
 }
 
 .label {
   display: block;
+  color: var(--muted);
   font-size: 12px;
-  opacity: 0.7;
+  font-weight: 700;
 }
 
 .actions {

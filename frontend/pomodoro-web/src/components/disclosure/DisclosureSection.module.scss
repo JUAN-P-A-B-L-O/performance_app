@@ -1,17 +1,19 @@
 .root {
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .light {
-  border: 1px solid var(--border, #e2e8f0);
-  background: #fff;
-  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .dark {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
 }
 
 .summary {
@@ -55,11 +57,11 @@
 }
 
 .light .hint {
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 .dark .hint {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
 }
 
 .summaryAside {
@@ -81,12 +83,13 @@
 }
 
 .light .indicator {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--surface-soft);
+  color: var(--text);
 }
 
 .dark .indicator {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
 .content {

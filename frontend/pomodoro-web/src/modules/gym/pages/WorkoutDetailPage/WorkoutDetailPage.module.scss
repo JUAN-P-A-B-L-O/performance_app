@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -62,26 +62,22 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   font-size: 14px;
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 .muted {
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 .errorMessage {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .statusMessage {
-  color: #166534;
+  color: var(--success);
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .metaGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

@@ -1,41 +1,44 @@
 .page {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 20px 16px 48px;
+  padding: 4px 0 48px;
 }
 
 .hero {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px;
-  border-radius: 28px;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--info) 20%, var(--border));
+  border-radius: var(--radius-xl);
   background:
-    radial-gradient(circle at top left, rgba(255, 198, 110, 0.28), transparent 34%),
-    radial-gradient(circle at right, rgba(255, 255, 255, 0.12), transparent 32%),
-    rgba(12, 16, 24, 0.74);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+    radial-gradient(circle at top left, rgba(52, 120, 246, 0.16), transparent 38%),
+    radial-gradient(circle at right, rgba(244, 93, 61, 0.11), transparent 34%),
+    var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .eyebrow,
 .panelEyebrow {
   margin: 0 0 8px;
+  color: #245dc6;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.68);
 }
 
 .title {
   margin: 0;
+  color: var(--text-strong);
   font-size: clamp(2rem, 5vw, 3.4rem);
-  line-height: 0.94;
+  line-height: 0.98;
 }
 
 .subtitle {
   max-width: 52ch;
   margin: 12px 0 0;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
 }
 
 .backLink,
@@ -46,18 +49,26 @@
   justify-content: center;
   min-height: 42px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.08);
+}
+
+.filterButton:hover,
+.backLink:hover {
+  border-color: color-mix(in srgb, var(--info) 40%, var(--border));
+  color: #245dc6;
 }
 
 .filterActive {
-  background: linear-gradient(135deg, #ff8458, #ffb36a);
-  color: #26140d;
   border-color: transparent;
-  font-weight: 700;
+  background: linear-gradient(135deg, #3478f6, #68a4ff);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(52, 120, 246, 0.24);
+  font-weight: 800;
 }
 
 .filters,
@@ -68,9 +79,10 @@
 .loadingCard,
 .errorCard,
 .notice {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(10, 14, 20, 0.72);
-  border-radius: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .filters {
@@ -84,42 +96,41 @@
   margin-top: 20px;
 }
 
-.loginRequiredActions {
+.loginRequiredActions,
+.filterPills {
   display: flex;
-  gap: 12px;
   flex-wrap: wrap;
+  gap: 10px;
 }
 
 .filterGroup,
-.filterDates {
-  display: grid;
-  gap: 12px;
-}
-
-.filterPills {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
+.filterDates,
 .filterField {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .filterLabel {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .filterField select,
 .filterField input {
-  min-height: 44px;
+  min-height: 46px;
   padding: 0 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.filterField select:focus,
+.filterField input:focus {
+  border-color: var(--info);
+  box-shadow: 0 0 0 4px rgba(52, 120, 246, 0.12);
+  outline: none;
 }
 
 .summaryGrid,
@@ -136,9 +147,20 @@
 
 .summaryCard,
 .insightCard {
-  padding: 18px;
+  position: relative;
+  padding: 19px;
   display: grid;
   gap: 8px;
+  overflow: hidden;
+}
+
+.summaryCard::before,
+.insightCard::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--info), var(--teal));
 }
 
 .summaryCard p,
@@ -151,7 +173,9 @@
 .summaryCard strong,
 .insightCard strong,
 .panelMetric {
-  font-size: clamp(1.4rem, 4vw, 2rem);
+  color: var(--text-strong);
+  font-size: clamp(1.45rem, 4vw, 2.1rem);
+  font-weight: 850;
 }
 
 .summaryCard span,
@@ -163,11 +187,11 @@
 .loadingCard,
 .errorCard,
 .emptyState p {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--muted);
 }
 
 .panel {
-  padding: 18px;
+  padding: 20px;
 }
 
 .panelHeader {
@@ -178,7 +202,7 @@
 }
 
 .panelMetric {
-  font-weight: 700;
+  font-weight: 850;
 }
 
 .trendChart {
@@ -190,8 +214,8 @@
 
 .trendLine {
   fill: none;
-  stroke: #ffb36a;
-  stroke-width: 2.5;
+  stroke: var(--info);
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -213,7 +237,7 @@
 .periodRow {
   grid-template-columns: minmax(0, 1fr) auto;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--border);
 }
 
 .distributionRow {
@@ -222,15 +246,16 @@
 
 .distributionTrack {
   height: 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
 }
 
 .distributionBar {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff8458, #ffd36c);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--info), var(--teal));
+  box-shadow: 0 0 10px rgba(52, 120, 246, 0.22);
 }
 
 .emptyState,
@@ -241,15 +266,21 @@
   padding: 20px;
 }
 
+.errorCard {
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+  background: var(--danger-soft);
+}
+
 @media (min-width: 800px) {
   .page {
-    padding: 28px 24px 56px;
+    padding: 4px 0 56px;
   }
 
   .hero {
     flex-direction: row;
     align-items: flex-start;
     justify-content: space-between;
+    padding: 30px;
   }
 
   .panelGrid {

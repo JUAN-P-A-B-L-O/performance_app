@@ -1,17 +1,21 @@
 .card {
   width: 100%;
-  border: 1px solid var(--border, #e3e3e3);
-  border-radius: 16px;
-  padding: 16px;
-  background: #fff;
-  color: #0f172a;
-  --muted: #64748b;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+  padding: 18px;
   overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  --muted: #526079;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--gym) 20%, var(--border));
 }
 
 @media (min-width: 768px) {
   .card {
-    padding: 20px;
+    padding: 22px;
   }
 }

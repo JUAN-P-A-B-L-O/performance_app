@@ -6,7 +6,7 @@
 }
 
 .banner {
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+  box-shadow: var(--shadow-lg);
 }
 
 .primaryAction,
@@ -29,14 +29,14 @@
 }
 
 .primaryAction {
-  background: #f97316;
-  color: #fff7ed;
+  background: var(--accent-gradient);
+  color: #ffffff;
 }
 
 .secondaryAction {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.24);
-  color: rgba(255, 255, 255, 0.88);
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
 }
 
 .primaryAction:hover,

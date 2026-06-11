@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -25,7 +25,8 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted, #64748b);
+  color: var(--muted);
+  font-weight: 750;
 }
 
 .presetRow {
@@ -36,19 +37,20 @@
 
 .presetButton,
 .presetActive {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: #fff;
-  color: #0f172a;
+  background: var(--surface);
+  color: var(--text);
   padding: 8px 12px;
   font: inherit;
   cursor: pointer;
 }
 
 .presetActive {
-  border-color: #0f766e;
-  background: #ccfbf1;
-  color: #115e59;
+  border-color: var(--gym);
+  background: var(--gym-soft);
+  color: var(--gym-strong);
+  font-weight: 800;
 }
 
 .dateRow {
@@ -60,23 +62,24 @@
 .dateField {
   display: grid;
   gap: 6px;
-  color: #0f172a;
+  color: var(--text);
 }
 
 .dateField input {
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
+  background: var(--surface);
   font: inherit;
 }
 
 .rangeMeta,
 .muted {
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 .error {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .summaryGrid,
@@ -115,25 +118,21 @@
 }
 
 .insightGood {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .insightNeutral {
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--info-soft);
+  color: #245dc6;
 }
 
 .insightCaution {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--warning-soft);
+  color: #945200;
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .dateRow {
     grid-template-columns: repeat(2, minmax(0, 220px));
   }

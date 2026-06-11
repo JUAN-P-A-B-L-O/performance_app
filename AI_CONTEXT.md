@@ -217,3 +217,24 @@
   - reuse existing mapper/repository pattern
   - be explicit when fixing placeholder/mock behavior vs adding features
   - auth/security are still placeholder implementations
+
+## 11. Frontend Visual System
+- Product direction: light, energetic, high-contrast, and progression-oriented
+- Global design tokens live in `frontend/pomodoro-web/src/styles/theme.scss`
+- Typography:
+  - `Manrope Variable` for body and controls
+  - `Space Grotesk Variable` for headings, metrics, and timer values
+- Module accents:
+  - Pomodoro/focus: coral and orange
+  - Gym/progress: green and teal
+  - Analytics/data: blue
+- Shared UI rules:
+  - use semantic tokens instead of hardcoded colors
+  - use white surfaces over the off-white app background
+  - keep secondary text at `--muted` contrast or stronger
+  - use `--radius-sm|md|lg|xl|pill` instead of new radius values
+  - reserve gradients for primary actions, progress, achievements, and hero emphasis
+- Gym gamification:
+  - dashboard level and XP are derived from completed workouts
+  - goals and progress bars are the primary progression feedback
+- Preserve the light visual system across both modules; mode changes should update accents, not replace the full UI theme

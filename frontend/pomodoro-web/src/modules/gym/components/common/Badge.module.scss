@@ -1,25 +1,28 @@
 .badge {
   display: inline-flex;
   align-items: center;
+  min-height: 28px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   font-size: 12px;
-  font-weight: 600;
-  background: #f1f5f9;
-  color: #0f172a;
+  font-weight: 800;
 }
 
 .neutral {
-  background: #f1f5f9;
-  color: #0f172a;
+  border-color: var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
 }
 
 .good {
-  background: #dcfce7;
-  color: #166534;
+  border-color: color-mix(in srgb, var(--success) 20%, var(--border));
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .bad {
-  background: #fee2e2;
-  color: #b91c1c;
+  border-color: color-mix(in srgb, var(--danger) 20%, var(--border));
+  background: var(--danger-soft);
+  color: var(--danger);
 }

@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -25,8 +25,9 @@
   display: grid;
   gap: 12px;
   padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
 }
 
 .rowLink {
@@ -51,25 +52,21 @@
 }
 
 .muted {
-  color: var(--muted, #64748b);
+  color: var(--muted);
   font-size: 13px;
 }
 
 .errorMessage {
-  color: #b91c1c;
+  color: var(--danger);
   margin-bottom: 12px;
 }
 
 .statusMessage {
-  color: #166534;
+  color: var(--success);
   margin-bottom: 12px;
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .rowLink {
     flex-direction: row;
     align-items: center;

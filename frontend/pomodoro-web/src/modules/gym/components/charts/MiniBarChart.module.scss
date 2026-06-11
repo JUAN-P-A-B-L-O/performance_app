@@ -1,6 +1,6 @@
 .chart {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .row {
@@ -11,8 +11,9 @@
     "bar bar";
   align-items: center;
   gap: 8px;
+  color: var(--muted);
   font-size: 12px;
-  color: var(--muted, #64748b);
+  font-weight: 650;
 }
 
 .row span:first-child {
@@ -21,20 +22,23 @@
 
 .row span:last-child {
   grid-area: value;
+  color: var(--text);
+  font-weight: 800;
   text-align: right;
 }
 
 .barTrack {
   grid-area: bar;
-  background: #e2e8f0;
-  border-radius: 999px;
+  height: 9px;
   overflow: hidden;
-  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
 }
 
 .bar {
   height: 100%;
-  background: #2563eb;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gym), var(--teal));
 }
 
 @media (min-width: 520px) {

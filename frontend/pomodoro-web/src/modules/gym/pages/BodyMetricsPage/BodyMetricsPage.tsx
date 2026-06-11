@@ -8,9 +8,15 @@ import { SectionHeader } from "../../components/common/SectionHeader";
 import { Card } from "../../components/common/Card";
 import { Input } from "../../components/common/Input";
 import { Button } from "../../components/common/Button";
-import { MiniBarChart } from "../../components/charts/MiniBarChart";
-
-type MeasurementField = "waist" | "chest" | "hips" | "arms" | "thighs";
+import { TimeSeriesLineChart, TimeSeriesPoint } from "../../components/charts/TimeSeriesLineChart";
+import {
+  BodyMetricRangePreset,
+  buildMeasurementSeries,
+  calculateMetricDelta,
+  filterBodyMetricEntries,
+  measurementFields,
+  MeasurementField,
+} from "../../domain/bodyMetrics";
 
 type TimelineEntry = {
   date: string;
@@ -18,7 +24,14 @@ type TimelineEntry = {
   measurement?: MeasurementEntry;
 };
 
-const measurementFields: MeasurementField[] = ["waist", "chest", "hips", "arms", "thighs"];
+const rangePresets: BodyMetricRangePreset[] = ["30d", "90d", "180d", "365d", "all"];
+const metricColors: Record<MeasurementField, string> = {
+  waist: "#0f766e",
+  chest: "#2563eb",
+  hips: "#c2410c",
+  arms: "#7c3aed",
+  thighs: "#be123c",
+};
 
 function createEmptyMeasurements(): Record<MeasurementField, string> {
   return {
@@ -30,6 +43,20 @@ function createEmptyMeasurements(): Record<MeasurementField, string> {
   };
 }
 
+async function loadBodyMetrics() {
+  const [weights, savedMeasurements] = await Promise.all([
+    gymRepository.listBodyWeight(),
+    gymRepository.listMeasurements(),
+  ]);
+
+  return {
+    weights: [...weights].sort((a, b) => a.date.localeCompare(b.date)),
+    measurements: [...savedMeasurements]
+      .map((entry) => ({ ...entry, photos: entry.photos ?? [] }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+  };
+}
+
 export function BodyMetricsPage() {
   const { t, formatDate, formatNumber, translateValue } = useI18n();
   const [weightEntries, setWeightEntries] = useState<BodyWeightEntry[]>([]);
@@ -38,41 +65,72 @@ export function BodyMetricsPage() {
   const [weight, setWeight] = useState("");
   const [measurements, setMeasurements] = useState<Record<MeasurementField, string>>(createEmptyMeasurements());
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
+  const [rangePreset, setRangePreset] = useState<BodyMetricRangePreset>("90d");
 
   const refresh = async () => {
-    const [weights, savedMeasurements] = await Promise.all([
-      gymRepository.listBodyWeight(),
-      gymRepository.listMeasurements(),
-    ]);
-
-    setWeightEntries([...weights].sort((a, b) => a.date.localeCompare(b.date)));
-    setMeasurementEntries(
-      [...savedMeasurements]
-        .map((entry) => ({ ...entry, photos: entry.photos ?? [] }))
-        .sort((a, b) => a.date.localeCompare(b.date))
-    );
+    const loaded = await loadBodyMetrics();
+    setWeightEntries(loaded.weights);
+    setMeasurementEntries(loaded.measurements);
   };
 
   useEffect(() => {
-    void refresh();
+    let isActive = true;
+
+    void loadBodyMetrics().then((loaded) => {
+      if (!isActive) {
+        return;
+      }
+      setWeightEntries(loaded.weights);
+      setMeasurementEntries(loaded.measurements);
+    });
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
-  const movingAverage = useMemo(() => {
-    return calc7DayMovingAverage(weightEntries);
-  }, [weightEntries]);
+  const latestMetricDate = useMemo(() => {
+    return [...weightEntries, ...measurementEntries]
+      .map((entry) => entry.date)
+      .sort((a, b) => b.localeCompare(a))[0];
+  }, [measurementEntries, weightEntries]);
 
-  const measurementTrend = useMemo(() => {
-    const selectedField =
-      measurementFields.find((field) => measurementEntries.some((entry) => typeof entry[field] === "number")) ??
-      "waist";
+  const filteredWeightEntries = useMemo(() => {
+    return filterBodyMetricEntries(weightEntries, rangePreset, latestMetricDate);
+  }, [latestMetricDate, rangePreset, weightEntries]);
 
-    return measurementEntries
-      .filter((entry) => typeof entry[selectedField] === "number")
+  const filteredMeasurementEntries = useMemo(() => {
+    return filterBodyMetricEntries(measurementEntries, rangePreset, latestMetricDate);
+  }, [latestMetricDate, measurementEntries, rangePreset]);
+
+  const weightSeries = useMemo<TimeSeriesPoint[]>(() => {
+    return filteredWeightEntries.map((entry) => ({
+      date: entry.date,
+      label: formatDate(entry.date, { month: "short", day: "numeric" }),
+      value: entry.weight,
+    }));
+  }, [filteredWeightEntries, formatDate]);
+
+  const movingAverageSeries = useMemo<TimeSeriesPoint[]>(() => {
+    const filteredDates = new Set(filteredWeightEntries.map((entry) => entry.date));
+    return calc7DayMovingAverage(weightEntries)
+      .filter((entry) => filteredDates.has(entry.date))
       .map((entry) => ({
+        date: entry.date,
         label: formatDate(entry.date, { month: "short", day: "numeric" }),
-        value: entry[selectedField] as number,
+        value: entry.avg,
       }));
-  }, [formatDate, measurementEntries]);
+  }, [filteredWeightEntries, formatDate, weightEntries]);
+
+  const measurementSeries = useMemo(() => {
+    return measurementFields.map((field) => ({
+      field,
+      data: buildMeasurementSeries(filteredMeasurementEntries, field).map((entry) => ({
+        ...entry,
+        label: formatDate(entry.date, { month: "short", day: "numeric" }),
+      })),
+    }));
+  }, [filteredMeasurementEntries, formatDate]);
 
   const timeline = useMemo<TimelineEntry[]>(() => {
     const byDate = new Map<string, TimelineEntry>();
@@ -276,24 +334,121 @@ export function BodyMetricsPage() {
           </div>
         </Card>
 
-        <Card>
-          <h3>{t("gym.body.movingAverage")}</h3>
-          <MiniBarChart
-            data={movingAverage.map((item) => ({
-              label: formatDate(item.date, { month: "short", day: "numeric" }),
-              value: item.avg,
-            }))}
-          />
-        </Card>
+      </section>
+
+      <section className={styles.trendsSection}>
+        <div className={styles.trendsHeader}>
+          <div>
+            <h2>{t("gym.body.evolution")}</h2>
+            <p>{t("gym.body.evolutionSubtitle")}</p>
+          </div>
+          <div className={styles.rangeControls} aria-label={t("gym.body.rangeLabel")}>
+            {rangePresets.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={preset === rangePreset ? styles.rangeButtonActive : styles.rangeButton}
+                aria-pressed={preset === rangePreset}
+                onClick={() => setRangePreset(preset)}
+              >
+                {t(`gym.body.range.${preset}`)}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <Card>
-          <h3>{t("gym.body.measurementTrend")}</h3>
-          {measurementTrend.length > 0 ? (
-            <MiniBarChart data={measurementTrend} />
+          <div className={styles.chartHeader}>
+            <div>
+              <h3>{t("gym.body.weightEvolution")}</h3>
+              <p>{t("gym.body.weightEvolutionSubtitle")}</p>
+            </div>
+            {weightSeries.length > 0 ? (
+              <div className={styles.currentMetric}>
+                <strong>
+                  {formatNumber(weightSeries[weightSeries.length - 1].value, {
+                    maximumFractionDigits: 1,
+                  })}{" "}
+                  {translateValue("unit", "kg")}
+                </strong>
+                <span>{t("gym.body.latestValue")}</span>
+              </div>
+            ) : null}
+          </div>
+          {weightSeries.length > 0 ? (
+            <TimeSeriesLineChart
+              ariaLabel={t("gym.body.weightChartLabel")}
+              unit={translateValue("unit", "kg")}
+              formatValue={(value) => formatNumber(value, { maximumFractionDigits: 1 })}
+              series={[
+                {
+                  name: t("gym.body.weight"),
+                  color: "#2563eb",
+                  data: weightSeries,
+                },
+                {
+                  name: t("gym.body.movingAverage"),
+                  color: "#f97316",
+                  data: movingAverageSeries,
+                },
+              ]}
+            />
           ) : (
-            <p className={styles.emptyCopy}>{t("gym.body.noMeasurementTrend")}</p>
+            <p className={styles.emptyCopy}>{t("gym.body.noWeightTrend")}</p>
           )}
         </Card>
+
+        <div className={styles.metricCharts}>
+          {measurementSeries.map(({ field, data }) => {
+            const delta = calculateMetricDelta(data);
+            return (
+              <Card key={field}>
+                <div className={styles.chartHeader}>
+                  <div>
+                    <h3>{t(`gym.body.${field}`)}</h3>
+                    <p>{t("gym.body.measurementUnit")}</p>
+                  </div>
+                  {data.length > 0 ? (
+                    <div className={styles.currentMetric}>
+                      <strong>
+                        {formatNumber(data[data.length - 1].value, { maximumFractionDigits: 1 })}{" "}
+                        {translateValue("unit", "cm")}
+                      </strong>
+                      <span>
+                        {delta == null
+                          ? t("gym.body.latestValue")
+                          : t("gym.body.periodDelta", {
+                              value: `${delta > 0 ? "+" : ""}${formatNumber(delta, {
+                                maximumFractionDigits: 1,
+                              })}`,
+                              unit: translateValue("unit", "cm"),
+                            })}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+                {data.length > 0 ? (
+                  <TimeSeriesLineChart
+                    ariaLabel={t("gym.body.measurementChartLabel", {
+                      metric: t(`gym.body.${field}`),
+                    })}
+                    unit={translateValue("unit", "cm")}
+                    formatValue={(value) => formatNumber(value, { maximumFractionDigits: 1 })}
+                    series={[
+                      {
+                        name: t(`gym.body.${field}`),
+                        color: metricColors[field],
+                        data,
+                      },
+                    ]}
+                  />
+                ) : (
+                  <p className={styles.emptyCopy}>{t("gym.body.noMetricData")}</p>
+                )}
+              </Card>
+            );
+          })}
+        </div>
       </section>
 
       <Card>

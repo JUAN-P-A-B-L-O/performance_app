@@ -1,0 +1,76 @@
+.wrapper {
+  display: grid;
+  gap: 12px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  min-height: 210px;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.axisLabel,
+.dateLabel {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.point {
+  cursor: crosshair;
+  stroke: var(--surface);
+  stroke-width: 2;
+  transition:
+    r 120ms ease,
+    filter 120ms ease;
+}
+
+.point:hover,
+.point:focus {
+  filter: drop-shadow(0 2px 4px rgb(15 23 42 / 28%));
+  outline: none;
+  r: 7px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend i {
+  width: 18px;
+  height: 4px;
+  border-radius: 999px;
+}
+
+@media (max-width: 520px) {
+  .chart {
+    min-height: 180px;
+  }
+
+  .axisLabel,
+  .dateLabel {
+    font-size: 14px;
+  }
+}

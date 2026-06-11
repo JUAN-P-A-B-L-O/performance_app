@@ -196,7 +196,7 @@ public class GymService {
                 .orElse(goal);
     }
 
-    private GymSnapshot snapshot() {
+    private synchronized GymSnapshot snapshot() {
         UUID userId = currentUserId();
         GymSnapshot existing = gymSnapshotRepository.findByUserId(userId);
 

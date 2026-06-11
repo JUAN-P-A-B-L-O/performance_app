@@ -1,5 +1,5 @@
 .page {
-  padding: 16px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -27,9 +27,9 @@
 .programListItem {
   width: 100%;
   padding: 14px;
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 14px;
-  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: inherit;
   text-align: left;
   display: grid;
@@ -37,8 +37,9 @@
 }
 
 .programListItemActive {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.18);
+  border-color: var(--gym);
+  background: var(--gym-soft);
+  box-shadow: 0 0 0 2px rgba(22, 163, 106, 0.12);
 }
 
 .programListTitle {
@@ -56,18 +57,18 @@
 }
 
 .statusActive {
-  color: #166534;
-  background: #dcfce7;
+  color: var(--success);
+  background: var(--success-soft);
 }
 
 .statusArchived {
-  color: #92400e;
-  background: #fef3c7;
+  color: #945200;
+  background: var(--warning-soft);
 }
 
 .unsaved {
   font-size: 12px;
-  color: #2563eb;
+  color: var(--info);
 }
 
 .cardHeader {
@@ -117,8 +118,8 @@
 .validationCard {
   margin-top: 16px;
   padding: 14px;
-  border-radius: 14px;
-  background: #f8fafc;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
   display: grid;
   gap: 10px;
 }
@@ -132,14 +133,14 @@
 .issueList span {
   padding: 6px 10px;
   border-radius: 999px;
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 12px;
 }
 
 .statusMessage {
   margin-top: 6px;
-  color: #2563eb;
+  color: var(--info);
 }
 
 .statusBadge {
@@ -148,8 +149,8 @@
   min-height: 28px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.1);
-  color: #1d4ed8;
+  background: var(--info-soft);
+  color: #245dc6;
   font-size: 12px;
   font-weight: 600;
 }
@@ -161,8 +162,8 @@
 
 .dayCard {
   padding: 14px;
-  border: 1px solid var(--border, #e2e8f0);
-  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   display: grid;
   gap: 12px;
 }
@@ -179,8 +180,8 @@
 
 .exerciseCard {
   padding: 12px;
-  border-radius: 12px;
-  background: #f8fafc;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
   display: grid;
   gap: 12px;
 }
@@ -204,11 +205,11 @@
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #e2e8f0);
-  background: #fff;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   font: inherit;
-  color: #0f172a;
+  color: var(--text);
 }
 
 .field textarea {
@@ -222,14 +223,10 @@
 }
 
 .muted {
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 @media (min-width: 768px) {
-  .page {
-    padding: 32px;
-  }
-
   .layout {
     grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
     align-items: start;
