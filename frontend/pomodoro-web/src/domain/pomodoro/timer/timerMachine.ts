@@ -1,4 +1,7 @@
 import type { PomodoroType } from "../pomodoroTypes";
+import {
+  resolveTerminalOutcome,
+} from "./sessionOutcomeRules";
 
 
 /**
@@ -9,6 +12,16 @@ export type Mode =
   | "short"
   | "long";
 
+export type TimerPersistenceOutcome =
+  | "completed"
+  | "partial";
+
+export type BreakRecommendation = {
+  completedPomodoros: number;
+  interval: number;
+  mode: Exclude<Mode, "pomodoro">;
+};
+
 /**
  * Duração padrão de cada modo (em minutos)
  */
@@ -17,6 +30,8 @@ export const MODE_MINUTES: Record<Mode, number> = {
   short: 5,
   long: 15,
 };
+
+export const LONG_BREAK_INTERVAL = 4;
 
 /**
  * Mapeia modo da UI para o tipo do backend
@@ -38,4 +53,36 @@ export function formatMMSS(totalSeconds: number): string {
     2,
     "0"
   )}`;
+}
+
+export function resolvePersistenceOutcome(
+  requestedOutcome: TimerPersistenceOutcome,
+  startedAt: string,
+  plannedMinutes: number,
+  now = Date.now(),
+): TimerPersistenceOutcome {
+  const startedAtTime = Date.parse(startedAt);
+
+  if (Number.isNaN(startedAtTime)) {
+    return requestedOutcome;
+  }
+
+  return resolveTerminalOutcome(
+    requestedOutcome,
+    Math.floor((now - startedAtTime) / 1000),
+    Math.max(0, plannedMinutes) * 60,
+  );
+}
+
+export function getBreakRecommendation(
+  completedPomodoros: number,
+  interval = LONG_BREAK_INTERVAL,
+): BreakRecommendation {
+  const shouldTakeLongBreak = completedPomodoros > 0 && completedPomodoros % interval === 0;
+
+  return {
+    completedPomodoros,
+    interval,
+    mode: shouldTakeLongBreak ? "long" : "short",
+  };
 }

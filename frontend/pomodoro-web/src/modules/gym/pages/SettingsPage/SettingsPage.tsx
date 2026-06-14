@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./SettingsPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import { UserProfile } from "../../domain/types";
@@ -8,6 +9,7 @@ import { Input } from "../../components/common/Input";
 import { Button } from "../../components/common/Button";
 
 export function SettingsPage() {
+  const { t, translateValue } = useI18n();
   const [user, setUser] = useState<UserProfile | null>(null);
 
   useEffect(() => {
@@ -24,21 +26,21 @@ export function SettingsPage() {
   if (!user) {
     return (
       <main className={styles.page}>
-        <SectionHeader title="Settings" subtitle="Loading..." />
+        <SectionHeader title={t("gym.settings.title")} subtitle={t("gym.settings.loading")} />
       </main>
     );
   }
 
   return (
     <main className={styles.page}>
-      <SectionHeader title="Settings" subtitle="Units, targets, and preferences." />
+      <SectionHeader title={t("gym.settings.title")} subtitle={t("gym.settings.subtitle")} />
 
       <section className={styles.grid}>
         <Card>
-          <h3>Units</h3>
+          <h3>{t("gym.settings.units")}</h3>
           <div className={styles.formGrid}>
             <label>
-              Weight unit
+              {t("gym.settings.weightUnit")}
               <select
                 value={user.units.weight}
                 onChange={(event) =>
@@ -48,12 +50,12 @@ export function SettingsPage() {
                   })
                 }
               >
-                <option value="kg">kg</option>
-                <option value="lb">lb</option>
+                <option value="kg">{translateValue("unit", "kg")}</option>
+                <option value="lb">{translateValue("unit", "lb")}</option>
               </select>
             </label>
             <label>
-              Height unit
+              {t("gym.settings.heightUnit")}
               <select
                 value={user.units.height}
                 onChange={(event) =>
@@ -63,12 +65,12 @@ export function SettingsPage() {
                   })
                 }
               >
-                <option value="cm">cm</option>
-                <option value="ft">ft</option>
+                <option value="cm">{translateValue("unit", "cm")}</option>
+                <option value="ft">{translateValue("unit", "ft")}</option>
               </select>
             </label>
             <label>
-              Energy unit
+              {t("gym.settings.energyUnit")}
               <select
                 value={user.units.energy}
                 onChange={(event) =>
@@ -78,18 +80,18 @@ export function SettingsPage() {
                   })
                 }
               >
-                <option value="calories">calories</option>
-                <option value="kJ">kJ</option>
+                <option value="calories">{translateValue("energy", "calories")}</option>
+                <option value="kJ">{translateValue("unit", "kJ")}</option>
               </select>
             </label>
           </div>
         </Card>
 
         <Card>
-          <h3>Targets</h3>
+          <h3>{t("gym.settings.targets")}</h3>
           <div className={styles.formGrid}>
             <label>
-              Calories target
+              {t("gym.settings.calorieTarget")}
               <Input
                 type="number"
                 value={user.settings?.calorieTarget ?? 0}
@@ -105,7 +107,7 @@ export function SettingsPage() {
               />
             </label>
             <label>
-              Protein target (g)
+              {t("gym.settings.proteinTarget")}
               <Input
                 type="number"
                 value={user.settings?.proteinTarget ?? 0}
@@ -124,10 +126,10 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <h3>Preferences</h3>
+          <h3>{t("gym.settings.preferences")}</h3>
           <div className={styles.formGrid}>
             <label>
-              Show streaks
+              {t("gym.settings.showStreaks")}
               <select
                 value={user.settings?.showStreaks ? "yes" : "no"}
                 onChange={(event) =>
@@ -140,12 +142,12 @@ export function SettingsPage() {
                   })
                 }
               >
-                <option value="yes">Yes</option>
-                <option value="no">No</option>
+                <option value="yes">{t("gym.settings.yes")}</option>
+                <option value="no">{t("gym.settings.no")}</option>
               </select>
             </label>
             <label>
-              Default increment
+              {t("gym.settings.defaultIncrement")}
               <Input
                 type="number"
                 value={user.settings?.defaultWeightIncrement ?? 2.5}
@@ -164,7 +166,7 @@ export function SettingsPage() {
         </Card>
       </section>
 
-      <Button onClick={handleSave}>Save settings</Button>
+      <Button onClick={handleSave}>{t("gym.settings.save")}</Button>
     </main>
   );
 }

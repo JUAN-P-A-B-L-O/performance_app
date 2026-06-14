@@ -13,7 +13,8 @@ public class UserEntityMapper {
         return new UserEntity(
             user.getName(),
             user.getEmail(),
-            user.getPasswordHash()
+            user.getPasswordHash(),
+            user.isVerified()
         );
     }
 
@@ -24,7 +25,8 @@ public class UserEntityMapper {
             userEntity.getId(),
             userEntity.getName(),
             userEntity.getEmail(),
-            userEntity.getPassword()
+            userEntity.getPassword(),
+            userEntity.isVerified()
         );
     }
 }

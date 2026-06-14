@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./RestTimer.module.scss";
 import { Button } from "../common/Button";
 
@@ -8,6 +9,7 @@ type RestTimerProps = {
 };
 
 export function RestTimer({ initialSeconds = 90, autoStart = false }: RestTimerProps) {
+  const { t } = useI18n();
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
   const [isRunning, setIsRunning] = useState(autoStart);
 
@@ -34,14 +36,14 @@ export function RestTimer({ initialSeconds = 90, autoStart = false }: RestTimerP
   return (
     <div className={styles.timer}>
       <div>
-        <span className={styles.label}>Rest Timer</span>
+        <span className={styles.label}>{t("gym.workout.restTimer")}</span>
         <strong>
           {minutes}:{seconds}
         </strong>
       </div>
       <div className={styles.actions}>
         <Button variant="secondary" onClick={() => setIsRunning(true)}>
-          Start
+          {t("gym.dashboard.start")}
         </Button>
         <Button
           variant="ghost"
@@ -50,7 +52,7 @@ export function RestTimer({ initialSeconds = 90, autoStart = false }: RestTimerP
             setIsRunning(false);
           }}
         >
-          Reset
+          {t("gym.workout.reset")}
         </Button>
       </div>
     </div>

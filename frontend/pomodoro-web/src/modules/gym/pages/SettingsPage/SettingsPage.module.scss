@@ -1,5 +1,5 @@
 .page {
-  padding: 32px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -12,18 +12,28 @@
 
 .formGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
-.formGrid select {
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #e2e8f0);
+.formGrid label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 
-@media (max-width: 720px) {
-  .page {
-    padding: 20px;
+.formGrid select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+@media (min-width: 768px) {
+  .formGrid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   }
 }

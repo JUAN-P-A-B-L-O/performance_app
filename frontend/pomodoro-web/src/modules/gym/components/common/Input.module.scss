@@ -1,18 +1,25 @@
 .input {
   width: 100%;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #e2e8f0);
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
   font-size: 14px;
-  color: #0f172a;
-  background: #fff;
 }
 
 .input::placeholder {
-  color: #64748b;
+  color: var(--muted-soft);
+}
+
+.input:hover {
+  border-color: color-mix(in srgb, var(--gym) 32%, var(--border));
 }
 
 .input:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
+  border-color: var(--gym);
+  box-shadow: 0 0 0 4px rgba(22, 163, 106, 0.12);
+  outline: none;
 }

@@ -1,5 +1,5 @@
 import { write } from "../services/storage";
-import { mockBodyWeights } from "./body.mock";
+import { mockBodyWeights, mockMeasurements } from "./body.mock";
 import { mockExercises } from "./exercises.mock";
 import { mockGoals } from "./goals.mock";
 import { mockNutritionDays, mockMealTemplates } from "./nutrition.mock";
@@ -14,6 +14,7 @@ export function seedGymDataIfEmpty() {
   write("gym:programs", mockPrograms);
   write("gym:workouts", mockWorkouts);
   write("gym:bodyweights", mockBodyWeights);
+  write("gym:measurements", mockMeasurements);
   write("gym:nutrition", mockNutritionDays);
   write("gym:mealTemplates", mockMealTemplates);
   write("gym:recovery", mockRecoveryEntries);

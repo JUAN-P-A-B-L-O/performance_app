@@ -1,0 +1,147 @@
+.page {
+  padding: 4px 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filters {
+  display: grid;
+  gap: 16px;
+}
+
+.filterGroup {
+  display: grid;
+  gap: 10px;
+}
+
+.filterLabel {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 750;
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.presetButton,
+.presetActive {
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.presetActive {
+  border-color: var(--gym);
+  background: var(--gym-soft);
+  color: var(--gym-strong);
+  font-weight: 800;
+}
+
+.dateRow {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.dateField {
+  display: grid;
+  gap: 6px;
+  color: var(--text);
+}
+
+.dateField input {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface);
+  font: inherit;
+}
+
+.rangeMeta,
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.summaryGrid,
+.trendGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.metricStack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.insightList {
+  display: grid;
+  gap: 12px;
+}
+
+.insightItem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.insightGood,
+.insightNeutral,
+.insightCaution {
+  min-width: 84px;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.insightGood {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.insightNeutral {
+  background: var(--info-soft);
+  color: #245dc6;
+}
+
+.insightCaution {
+  background: var(--warning-soft);
+  color: #945200;
+}
+
+@media (min-width: 768px) {
+  .dateRow {
+    grid-template-columns: repeat(2, minmax(0, 220px));
+  }
+
+  .summaryGrid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .trendGrid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}

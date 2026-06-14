@@ -1,6 +1,7 @@
 package com.juan.performanceApp.auth.adapter.web.dto;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
-public record UserLoginDto(@NotNull String email ,@NotNull String password) {
+public record UserLoginDto(@Email @NotBlank String email ,@NotBlank String password) {
 }

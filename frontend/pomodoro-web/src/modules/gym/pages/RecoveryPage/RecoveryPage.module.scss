@@ -1,5 +1,5 @@
 .page {
-  padding: 32px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -12,24 +12,38 @@
 
 .formGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
   margin-bottom: 16px;
 }
 
+.formGrid label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 650;
+}
+
 .summaryGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
 .muted {
-  color: var(--muted, #64748b);
+  color: var(--muted);
   font-size: 14px;
 }
 
-@media (max-width: 720px) {
-  .page {
-    padding: 20px;
+@media (min-width: 640px) {
+  .summaryGrid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .formGrid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   }
 }

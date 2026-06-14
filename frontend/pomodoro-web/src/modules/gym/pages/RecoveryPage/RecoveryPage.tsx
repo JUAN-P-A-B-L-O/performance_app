@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./RecoveryPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import { RecoveryEntry } from "../../domain/types";
@@ -12,6 +13,7 @@ function getTodayDate() {
 }
 
 export function RecoveryPage() {
+  const { t, formatNumber } = useI18n();
   const [entry, setEntry] = useState<RecoveryEntry | null>(null);
   const [weekly, setWeekly] = useState<RecoveryEntry[]>([]);
 
@@ -69,21 +71,21 @@ export function RecoveryPage() {
   if (!entry) {
     return (
       <main className={styles.page}>
-        <SectionHeader title="Recovery" subtitle="Loading..." />
+        <SectionHeader title={t("gym.recovery.title")} subtitle={t("gym.recovery.loading")} />
       </main>
     );
   }
 
   return (
     <main className={styles.page}>
-      <SectionHeader title="Recovery" subtitle="Log sleep, steps, and soreness." />
+      <SectionHeader title={t("gym.recovery.title")} subtitle={t("gym.recovery.subtitle")} />
 
       <section className={styles.grid}>
         <Card>
-          <h3>Today</h3>
+          <h3>{t("gym.recovery.today")}</h3>
           <div className={styles.formGrid}>
             <label>
-              Sleep hours
+              {t("gym.recovery.sleepHours")}
               <Input
                 type="number"
                 value={entry.sleepHours ?? 0}
@@ -93,7 +95,7 @@ export function RecoveryPage() {
               />
             </label>
             <label>
-              Sleep quality (1-5)
+              {t("gym.recovery.sleepQuality")}
               <Input
                 type="number"
                 value={entry.sleepQuality ?? 0}
@@ -106,7 +108,7 @@ export function RecoveryPage() {
               />
             </label>
             <label>
-              Steps
+              {t("gym.recovery.steps")}
               <Input
                 type="number"
                 value={entry.steps ?? 0}
@@ -116,7 +118,7 @@ export function RecoveryPage() {
               />
             </label>
             <label>
-              Soreness (1-5)
+              {t("gym.recovery.soreness")}
               <Input
                 type="number"
                 value={entry.soreness ?? 0}
@@ -126,7 +128,7 @@ export function RecoveryPage() {
               />
             </label>
             <label>
-              Injury note
+              {t("gym.recovery.injuryNote")}
               <Input
                 value={entry.injuryNote ?? ""}
                 onChange={(event) =>
@@ -135,28 +137,28 @@ export function RecoveryPage() {
               />
             </label>
           </div>
-          <Button onClick={handleSave}>Save recovery</Button>
+          <Button onClick={handleSave}>{t("gym.recovery.save")}</Button>
         </Card>
 
         <Card>
-          <h3>Weekly averages</h3>
+          <h3>{t("gym.recovery.weeklyAverages")}</h3>
           {weeklySummary ? (
             <div className={styles.summaryGrid}>
               <div>
-                <p className={styles.muted}>Sleep</p>
+                <p className={styles.muted}>{t("gym.recovery.sleep")}</p>
                 <strong>{weeklySummary.sleep}h</strong>
               </div>
               <div>
-                <p className={styles.muted}>Steps</p>
-                <strong>{weeklySummary.steps}</strong>
+                <p className={styles.muted}>{t("gym.recovery.steps")}</p>
+                <strong>{formatNumber(weeklySummary.steps)}</strong>
               </div>
               <div>
-                <p className={styles.muted}>Soreness</p>
+                <p className={styles.muted}>{t("gym.recovery.soreness")}</p>
                 <strong>{weeklySummary.soreness}</strong>
               </div>
             </div>
           ) : (
-            <p className={styles.muted}>No weekly data yet.</p>
+            <p className={styles.muted}>{t("gym.recovery.noWeeklyData")}</p>
           )}
         </Card>
       </section>

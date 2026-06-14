@@ -1,0 +1,111 @@
+.panel {
+  --panel-bg: var(--surface);
+  --panel-border: var(--border);
+  --panel-title: var(--text-strong);
+  --panel-body: var(--muted);
+  --panel-status-bg: var(--surface-soft);
+  --panel-status-text: var(--text);
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 9%, white), transparent 42%),
+    var(--panel-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.dark {
+  --panel-bg: var(--surface);
+  --panel-border: var(--border);
+  --panel-title: var(--text-strong);
+  --panel-body: var(--muted);
+  --panel-status-bg: var(--surface-soft);
+  --panel-status-text: var(--text);
+}
+
+.copy {
+  display: grid;
+  gap: 8px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--panel-status-bg);
+  color: var(--panel-status-text);
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title,
+.body {
+  margin: 0;
+}
+
+.title {
+  color: var(--panel-title);
+  font-size: clamp(1.15rem, 3vw, 1.5rem);
+  line-height: 1.12;
+}
+
+.body {
+  max-width: 46ch;
+  color: var(--panel-body);
+  line-height: 1.5;
+}
+
+.content {
+  display: grid;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.center {
+  justify-items: center;
+  text-align: center;
+}
+
+.center .status,
+.center .body {
+  justify-self: center;
+}
+
+.loading {
+  --panel-status-bg: var(--info-soft);
+  --panel-status-text: #245dc6;
+}
+
+.empty {
+  --panel-status-bg: var(--surface-soft);
+  --panel-status-text: var(--muted);
+}
+
+.error {
+  --panel-status-bg: var(--danger-soft);
+  --panel-status-text: var(--danger);
+}
+
+.success {
+  --panel-status-bg: var(--success-soft);
+  --panel-status-text: var(--success);
+}
+
+@media (min-width: 768px) {
+  .panel {
+    padding: 22px;
+  }
+}

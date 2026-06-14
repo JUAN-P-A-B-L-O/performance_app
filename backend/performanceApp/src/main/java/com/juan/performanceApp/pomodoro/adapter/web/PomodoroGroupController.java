@@ -1,5 +1,6 @@
 package com.juan.performanceApp.pomodoro.adapter.web;
 
+import com.juan.performanceApp.auth.application.service.auth.CurrentAuthenticatedUserProvider;
 import com.juan.performanceApp.pomodoro.adapter.web.dto.CreatePomodoroGroupDto;
 import com.juan.performanceApp.pomodoro.adapter.web.dto.PomodoGroupResponseDto;
 import com.juan.performanceApp.pomodoro.adapter.web.mapper.PomodoGroupDtoMapper;
@@ -17,14 +18,21 @@ import java.util.UUID;
 @RequestMapping("/pomodoro-groups")
 public class PomodoroGroupController {
     private final PomodoroGroupService pomodoroGroupService;
+    private final CurrentAuthenticatedUserProvider currentAuthenticatedUserProvider;
 
-    public PomodoroGroupController(PomodoroGroupService pomodoroGroupService) {
+    public PomodoroGroupController(
+            PomodoroGroupService pomodoroGroupService,
+            CurrentAuthenticatedUserProvider currentAuthenticatedUserProvider
+    ) {
        this.pomodoroGroupService = pomodoroGroupService;
+       this.currentAuthenticatedUserProvider = currentAuthenticatedUserProvider;
     }
 
     @GetMapping
     public ResponseEntity<List<PomodoGroupResponseDto>> findAll(){
-        List<PomodoroGroup> pomodoroGroups = pomodoroGroupService.findAll();
+        List<PomodoroGroup> pomodoroGroups = pomodoroGroupService.findAll(
+                currentAuthenticatedUserProvider.requireUserId()
+        );
 
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -33,7 +41,10 @@ public class PomodoroGroupController {
 
     @GetMapping("/{id}")
     public ResponseEntity<PomodoGroupResponseDto> findById(@PathVariable UUID id) {
-        PomodoroGroup pomodoroGroup = pomodoroGroupService.findById(id);
+        PomodoroGroup pomodoroGroup = pomodoroGroupService.findById(
+                id,
+                currentAuthenticatedUserProvider.requireUserId()
+        );
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PomodoGroupDtoMapper.toDto(pomodoroGroup));
@@ -42,7 +53,10 @@ public class PomodoroGroupController {
     @PostMapping
     public ResponseEntity<PomodoGroupResponseDto> createPomodoroGroup(@RequestBody @Valid CreatePomodoroGroupDto createPomodoroGroupDto){
         PomodoroGroup createdPomodoroGroup = pomodoroGroupService
-                .createPomodoroGroup(PomodoGroupDtoMapper.toDomain(createPomodoroGroupDto));
+                .createPomodoroGroup(
+                        PomodoGroupDtoMapper.toDomain(createPomodoroGroupDto),
+                        currentAuthenticatedUserProvider.requireUserId()
+                );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(PomodoGroupDtoMapper.toDto(createdPomodoroGroup));
     }

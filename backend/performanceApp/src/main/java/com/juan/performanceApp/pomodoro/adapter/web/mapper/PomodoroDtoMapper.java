@@ -3,7 +3,6 @@ package com.juan.performanceApp.pomodoro.adapter.web.mapper;
 import com.juan.performanceApp.pomodoro.adapter.web.dto.CreatePomodoroDto;
 import com.juan.performanceApp.pomodoro.adapter.web.dto.PomodoroResponseDto;
 import com.juan.performanceApp.pomodoro.domain.model.Pomodoro;
-import com.juan.performanceApp.pomodoro.domain.model.PomodoroGroupId;
 
 import java.util.List;
 import java.util.Objects;
@@ -31,7 +30,10 @@ public final class PomodoroDtoMapper {
                 pomodoro.getMinutes(),
                 pomodoro.getType(),
                 pomodoro.get_createdAt(),
-                pomodoro.getPomodoroGroupId().value()
+                pomodoro.getPomodoroGroupId().value(),
+                pomodoro.get_finishedAt(),
+                pomodoro.getElapsedSeconds(),
+                pomodoro.getStatusOrDerived()
         );
     }
 

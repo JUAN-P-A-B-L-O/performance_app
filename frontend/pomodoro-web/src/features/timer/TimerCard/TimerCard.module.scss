@@ -1,67 +1,205 @@
 .card {
+  position: relative;
   margin-top: 22px;
   padding: 18px;
-
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 11%, white), transparent 42%),
+    var(--surface);
+  box-shadow: var(--shadow-lg);
 }
 
 .tabs {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
 }
 
 .tab {
-  border: none;
-  background: transparent;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
   color: var(--muted);
-  padding: 6px 12px;
-  border-radius: 8px;
-  cursor: pointer;
   font-size: 14px;
+  font-weight: 750;
+}
 
-  &:hover {
-    background: rgba(0, 0, 0, 0.12);
-  }
+.tab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.tab:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 
 .active {
-  background: rgba(0, 0, 0, 0.14);
-  color: var(--text);
+  background: var(--surface);
+  color: var(--accent-strong);
+  box-shadow: var(--shadow-sm);
 }
 
 .time {
-  font-size: 92px;
-  font-weight: 800;
+  margin: 16px 0 22px;
+  color: var(--text-strong);
+  font-family: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+  font-size: clamp(3.4rem, 18vw, 6.4rem);
+  font-weight: 850;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
   text-align: center;
-  letter-spacing: 2px;
-  margin: 12px 0 18px;
+  text-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 13%, transparent);
 }
 
 .startButton {
   display: block;
+  width: 100%;
+  max-width: 17rem;
+  min-height: 54px;
   margin: 0 auto;
-
-  border: none;
-  border-radius: 8px;
-  padding: 12px 46px;
-
-  background: var(--btnBg);
-  color: var(--btnText);
-
+  padding: 12px 24px;
+  border-radius: var(--radius-md);
+  background: var(--accent-gradient);
+  color: #ffffff;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 30%, transparent);
   font-weight: 900;
-  letter-spacing: 0.5px;
-  cursor: pointer;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.startButton:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.startButton:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}
+
+.hint,
+.dailyProgressHint {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .hint {
-  margin-top: 12px;
+  margin-top: 13px;
   text-align: center;
+}
+
+.dailyProgress {
+  margin-top: 18px;
+  padding: 14px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+.dailyProgressHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dailyProgressLabel {
+  color: var(--accent-strong);
+  font-size: 0.73rem;
+  font-weight: 850;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.dailyProgressValue {
+  color: var(--text-strong);
+  font-size: 1rem;
+  font-weight: 850;
+}
+
+.dailyProgressBar {
+  width: 100%;
+  height: 10px;
+  margin-top: 11px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 13%, white);
+}
+
+.dailyProgressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-gradient);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 34%, transparent);
+  transition: width 300ms ease-out;
+}
+
+.dailyProgressHint {
+  margin-top: 8px;
+}
+
+.recommendation,
+.recovered,
+.completionAlert {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
+}
+
+.recommendation {
+  background: var(--surface-soft);
+  color: var(--text);
+  text-align: center;
+}
+
+.sessionStatus {
+  margin-top: 10px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.partial,
+.saving {
   color: var(--muted);
+}
+
+.completed {
+  color: var(--success);
+}
+
+.recovered {
+  border: 1px solid color-mix(in srgb, var(--info) 24%, var(--border));
+  background: var(--info-soft);
+  color: #24519f;
+}
+
+.completionAlert {
+  border: 1px solid color-mix(in srgb, var(--success) 28%, var(--border));
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 750;
+}
+
+@media (min-width: 520px) {
+  .tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: 22px;
+  }
 }

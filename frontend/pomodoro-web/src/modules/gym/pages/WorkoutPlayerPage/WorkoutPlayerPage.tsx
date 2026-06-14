@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { StatePanel } from "@/components/state/StatePanel";
+import { useI18n } from "@/i18n/useI18n";
 import styles from "./WorkoutPlayerPage.module.scss";
 import { gymRepository } from "../../services/gymRepository";
 import {
@@ -9,6 +11,7 @@ import {
   WorkoutExercise,
   WorkoutSession,
 } from "../../domain/types";
+import { isProgramExercisePlayable } from "../../domain/programs";
 import { SectionHeader } from "../../components/common/SectionHeader";
 import { Card } from "../../components/common/Card";
 import { Button } from "../../components/common/Button";
@@ -26,18 +29,27 @@ function buildExerciseSets(programExercise: ProgramExercise) {
 }
 
 export function WorkoutPlayerPage() {
+  const { t, translateValue } = useI18n();
   const { programDayId } = useParams();
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(true);
   const [programDay, setProgramDay] = useState<ProgramDay | null>(null);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [restSignal, setRestSignal] = useState(0);
 
+  const persistSession = (nextSession: WorkoutSession) => {
+    setSession(nextSession);
+    void gymRepository.saveWorkout(nextSession);
+  };
+
   useEffect(() => {
     if (!programDayId) {
+      setIsLoading(false);
       return;
     }
+    setIsLoading(true);
     Promise.all([
       gymRepository.listPrograms(),
       gymRepository.listExercises(),
@@ -50,20 +62,43 @@ export function WorkoutPlayerPage() {
       setExercises(exerciseList);
       setWorkouts(workoutList);
       if (day) {
+        const playableExercises = day.exercises.filter((exercise) =>
+          isProgramExercisePlayable(exercise)
+        );
+
+        if (playableExercises.length === 0) {
+          setSession(null);
+          setIsLoading(false);
+          return;
+        }
+
+        const unfinishedSession = [...workoutList]
+          .filter((workout) => workout.programDayId === day.id && !workout.endedAt)
+          .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+
+        if (unfinishedSession) {
+          setSession(unfinishedSession);
+          setIsLoading(false);
+          return;
+        }
+
         const now = new Date().toISOString();
         const built: WorkoutSession = {
           id: `workout-${Date.now()}`,
           startedAt: now,
           programDayId: day.id,
-          exercises: day.exercises.map((exercise) => ({
+          exercises: playableExercises.map((exercise) => ({
             exerciseId: exercise.exerciseId,
             target: `${exercise.sets}x${exercise.reps}`,
             hitTarget: false,
             sets: buildExerciseSets(exercise),
           })),
         };
-        setSession(built);
+        persistSession(built);
+      } else {
+        setSession(null);
       }
+      setIsLoading(false);
     });
   }, [programDayId]);
 
@@ -97,7 +132,7 @@ export function WorkoutPlayerPage() {
       const hitTarget = updatedSets.every((set) => set.reps > 0);
       return { ...exercise, sets: updatedSets, hitTarget };
     });
-    setSession({ ...session, exercises: updatedExercises });
+    persistSession({ ...session, exercises: updatedExercises });
   };
 
   const handleAddSet = (exerciseId: string) => {
@@ -117,7 +152,7 @@ export function WorkoutPlayerPage() {
         ],
       };
     });
-    setSession({ ...session, exercises: updatedExercises });
+    persistSession({ ...session, exercises: updatedExercises });
   };
 
   const handleAutoFill = () => {
@@ -141,14 +176,14 @@ export function WorkoutPlayerPage() {
         })),
       };
     });
-    setSession({ ...session, exercises: updated });
+    persistSession({ ...session, exercises: updated });
   };
 
   const handleCopyLastSession = () => {
     if (!session || !lastSession) {
       return;
     }
-    setSession({
+    persistSession({
       ...lastSession,
       id: session.id,
       startedAt: session.startedAt,
@@ -176,10 +211,63 @@ export function WorkoutPlayerPage() {
     navigate(`/gym/workouts/${completed.id}`);
   };
 
-  if (!programDay || !session) {
+  if (isLoading) {
     return (
       <main className={styles.page}>
-        <SectionHeader title="Workout" subtitle="Loading session..." />
+        <SectionHeader
+          title={t("gym.nav.workouts")}
+          subtitle={t("gym.workout.loadingSession")}
+        />
+        <StatePanel
+          status={t("common.state.loading")}
+          title={t("gym.workout.loadingSession")}
+          body={t("common.state.loadingHint")}
+          tone="loading"
+        />
+      </main>
+    );
+  }
+
+  if (!programDay) {
+    return (
+      <main className={styles.page}>
+        <SectionHeader
+          title={t("gym.nav.workouts")}
+          subtitle={t("gym.workout.sessionUnavailable")}
+        />
+        <StatePanel
+          status={t("common.state.empty")}
+          title={t("gym.workout.sessionUnavailable")}
+          body={t("gym.workout.programDayMissing")}
+          tone="empty"
+          actions={(
+            <Button variant="secondary" onClick={() => navigate("/gym/programs")}>
+              {t("gym.programs.title")}
+            </Button>
+          )}
+        />
+      </main>
+    );
+  }
+
+  if (!session) {
+    return (
+      <main className={styles.page}>
+        <SectionHeader
+          title={`${t("gym.nav.workouts")}: ${translateValue("program_day", programDay.name)}`}
+          subtitle={t("gym.workout.sessionUnavailable")}
+        />
+        <StatePanel
+          status={t("common.state.notice")}
+          title={t("gym.workout.sessionUnavailable")}
+          body={t("gym.workout.programDayIncomplete")}
+          tone="empty"
+          actions={(
+            <Button variant="secondary" onClick={() => navigate("/gym/programs")}>
+              {t("gym.programs.title")}
+            </Button>
+          )}
+        />
       </main>
     );
   }
@@ -187,24 +275,19 @@ export function WorkoutPlayerPage() {
   return (
     <main className={styles.page}>
       <SectionHeader
-        title={`Workout: ${programDay.name}`}
-        subtitle="Log your sets and track progress."
-        actions={
-          <Link to="/gym">
-            <Button variant="ghost">Back to dashboard</Button>
-          </Link>
-        }
+        title={`${t("gym.nav.workouts")}: ${translateValue("program_day", programDay.name)}`}
+        subtitle={t("gym.workout.logProgress")}
       />
 
       <Card>
         <div className={styles.actionsRow}>
           <Button variant="secondary" onClick={handleAutoFill}>
-            Auto-fill last session
+            {t("gym.workout.autoFill")}
           </Button>
           <Button variant="secondary" onClick={handleCopyLastSession}>
-            Copy last session
+            {t("gym.workout.copyLast")}
           </Button>
-          <Button onClick={handleFinish}>Finish workout</Button>
+          <Button onClick={handleFinish}>{t("gym.workout.finish")}</Button>
         </div>
       </Card>
 
@@ -216,13 +299,17 @@ export function WorkoutPlayerPage() {
           return (
             <WorkoutExerciseCard
               key={exercise.exerciseId}
-              name={info?.name ?? "Exercise"}
+              name={
+                info
+                  ? translateValue("exercise", info.name)
+                  : t("gym.workout.defaultExercise")
+              }
               exercise={exercise}
             >
               <div className={styles.setList}>
                 {exercise.sets.map((set, index) => (
                   <SetRowEditor
-                    key={`${exercise.exerciseId}-${set.setNumber}`}
+                    key={`${exercise.exerciseId || "exercise"}-${set.setNumber}-${index}`}
                     entry={set}
                     onChange={(updated) =>
                       handleSetChange(exercise.exerciseId, index, updated)
@@ -236,7 +323,7 @@ export function WorkoutPlayerPage() {
                 className={styles.addSet}
                 onClick={() => handleAddSet(exercise.exerciseId)}
               >
-                + Add set
+                {t("gym.workout.addSet")}
               </Button>
             </WorkoutExerciseCard>
           );

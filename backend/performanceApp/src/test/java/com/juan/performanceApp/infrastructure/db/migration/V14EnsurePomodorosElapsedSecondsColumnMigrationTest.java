@@ -1,0 +1,66 @@
+package com.juan.performanceApp.infrastructure.db.migration;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class V14EnsurePomodorosElapsedSecondsColumnMigrationTest {
+
+    @Test
+    void migrationRepairsLegacyElapsedSecondsColumnAndEnsuresIntegerColumnExists() throws IOException {
+        String migration = readMigration();
+
+        assertAll(
+                () -> assertTrue(
+                        migration.contains("RENAME COLUMN elapsedseconds TO elapsed_seconds"),
+                        "expected legacy elapsedseconds column to be renamed"
+                ),
+                () -> assertTrue(
+                        migration.contains("ADD COLUMN IF NOT EXISTS elapsed_seconds INT"),
+                        "expected elapsed_seconds column to be added defensively"
+                ),
+                () -> assertTrue(
+                        migration.contains("ALTER COLUMN elapsed_seconds TYPE INT"),
+                        "expected elapsed_seconds type repair"
+                ),
+                () -> assertTrue(
+                        migration.contains("USING elapsed_seconds::integer"),
+                        "expected elapsed_seconds values to be cast during repair"
+                ),
+                () -> assertTrue(
+                        migration.contains("column_name = 'elapsed_seconds'\n          AND data_type <> 'integer'"),
+                        "expected type repair to be gated to non-integer elapsed_seconds columns"
+                )
+        );
+    }
+
+    @Test
+    void migrationExecutesRenameBeforeDefensiveAddAndTypeRepair() throws IOException {
+        String migration = readMigration();
+
+        int renameColumn = migration.indexOf("RENAME COLUMN elapsedseconds TO elapsed_seconds");
+        int addElapsedSeconds = migration.indexOf("ADD COLUMN IF NOT EXISTS elapsed_seconds INT");
+        int repairType = migration.indexOf("ALTER COLUMN elapsed_seconds TYPE INT");
+
+        assertAll(
+                () -> assertTrue(renameColumn >= 0, "expected rename statement"),
+                () -> assertTrue(addElapsedSeconds > renameColumn, "expected elapsed_seconds add after legacy rename"),
+                () -> assertTrue(repairType > addElapsedSeconds, "expected elapsed_seconds type repair after column add")
+        );
+    }
+
+    private String readMigration() throws IOException {
+        try (InputStream inputStream = getClass().getClassLoader()
+                .getResourceAsStream("db/migration/V14__ensure_pomodoros_elapsed_seconds_column.sql")) {
+            if (inputStream == null) {
+                throw new IOException("Migration resource db/migration/V14__ensure_pomodoros_elapsed_seconds_column.sql not found");
+            }
+            return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+}

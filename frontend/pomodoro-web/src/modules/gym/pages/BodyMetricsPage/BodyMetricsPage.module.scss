@@ -1,5 +1,5 @@
 .page {
-  padding: 32px;
+  padding: 4px 0 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -10,29 +10,210 @@
   gap: 16px;
 }
 
+.trendsSection {
+  display: grid;
+  gap: 16px;
+}
+
+.trendsHeader,
+.chartHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trendsHeader h2,
+.chartHeader h3 {
+  margin: 0;
+}
+
+.trendsHeader p,
+.chartHeader p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.rangeControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rangeButton,
+.rangeButtonActive {
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 8px 12px;
+}
+
+.rangeButtonActive {
+  border-color: var(--gym);
+  background: linear-gradient(135deg, var(--gym), var(--teal));
+  color: #ffffff;
+}
+
+.metricCharts {
+  display: grid;
+  gap: 16px;
+}
+
+.currentMetric {
+  display: grid;
+  gap: 2px;
+}
+
+.currentMetric strong {
+  font-size: 1.2rem;
+}
+
+.currentMetric span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .formRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
   align-items: center;
 }
 
+.formRow > * {
+  width: 100%;
+}
+
 .list {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin-top: 12px;
 }
 
 .row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border, #e2e8f0);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
   padding-bottom: 6px;
 }
 
-@media (max-width: 720px) {
-  .page {
-    padding: 20px;
+.formActions {
+  display: flex;
+  align-items: center;
+}
+
+.uploadField {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.summaryGrid {
+  display: grid;
+  gap: 12px;
+}
+
+.summaryItem {
+  display: grid;
+  gap: 4px;
+}
+
+.summaryItem span,
+.measurementItem span,
+.emptyCopy {
+  color: var(--muted);
+}
+
+.timelineCard {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.measurementGrid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.measurementItem {
+  display: grid;
+  gap: 4px;
+}
+
+.photoGrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.photoCard {
+  display: grid;
+  gap: 8px;
+}
+
+.photo {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.photoAction {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--danger);
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .trendsHeader,
+  .chartHeader {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .currentMetric {
+    text-align: right;
+  }
+}
+
+@media (min-width: 768px) {
+  .formRow {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+
+  .summaryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .metricCharts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .metricCharts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

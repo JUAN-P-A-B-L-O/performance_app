@@ -1,4 +1,4 @@
-import { GymRepositoryMock } from "./gymRepository.mock";
+import { GymRepositoryApi } from "./gymRepository.api";
 
 export interface GymRepository {
   getUser: () => Promise<import("../domain/types").UserProfile>;
@@ -10,6 +10,7 @@ export interface GymRepository {
   saveExercise: (
     exercise: import("../domain/types").Exercise
   ) => Promise<void>;
+  deleteExercise: (id: string) => Promise<void>;
   listPrograms: () => Promise<import("../domain/types").ProgramTemplate[]>;
   getProgram: (
     id: string
@@ -18,6 +19,7 @@ export interface GymRepository {
     program: import("../domain/types").ProgramTemplate
   ) => Promise<void>;
   duplicateProgram: (id: string) => Promise<void>;
+  deleteProgram: (id: string) => Promise<void>;
   listWorkouts: () => Promise<import("../domain/types").WorkoutSession[]>;
   getWorkout: (
     id: string
@@ -31,6 +33,11 @@ export interface GymRepository {
     entry: import("../domain/types").BodyWeightEntry
   ) => Promise<void>;
   deleteBodyWeight: (id: string) => Promise<void>;
+  listMeasurements: () => Promise<import("../domain/types").MeasurementEntry[]>;
+  saveMeasurement: (
+    entry: import("../domain/types").MeasurementEntry
+  ) => Promise<void>;
+  deleteMeasurement: (id: string) => Promise<void>;
   getNutritionDay: (
     date: string
   ) => Promise<import("../domain/types").NutritionDaySummary | undefined>;
@@ -61,4 +68,4 @@ export interface GymRepository {
   ) => Promise<void>;
 }
 
-export const gymRepository: GymRepository = GymRepositoryMock;
+export const gymRepository: GymRepository = GymRepositoryApi;

@@ -3,7 +3,7 @@
 .page {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 16px;
   display: grid;
   gap: 18px;
 }
@@ -29,7 +29,7 @@
 
 .gridTwo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: 1fr;
   gap: 14px;
 }
 
@@ -63,8 +63,8 @@
 
   .subCardTitleRow {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 10px;
     margin-bottom: 6px;
 
@@ -125,17 +125,12 @@
 
 .listItem {
   display: grid;
-  grid-template-columns: 160px 1fr;
+  grid-template-columns: 1fr;
   gap: 12px;
   padding: 8px 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.03);
-
-  @media (max-width: 520px) {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
 }
 
 .listLabel {
@@ -152,7 +147,7 @@
 /* Titles and meta rows */
 .cardTitleRow {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
   gap: 12px;
 }
@@ -264,18 +259,14 @@
 
 .setRow {
   display: grid;
-  grid-template-columns: 52px 1fr 1fr 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   font-size: 13px;
   padding: 10px 10px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.03);
-
-  @media (max-width: 700px) {
-    grid-template-columns: 52px 1fr 1fr;
-    row-gap: 6px;
-  }
+  row-gap: 6px;
 }
 
 .setCell {
@@ -324,31 +315,28 @@
 
 .chartRow {
   display: grid;
-  grid-template-columns: 44px 1fr 86px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label value"
+    "bar bar";
   align-items: center;
   gap: 10px;
-
-  @media (max-width: 520px) {
-    grid-template-columns: 44px 1fr;
-    grid-auto-rows: auto;
-  }
 }
 
 .chartLabel {
+  grid-area: label;
   color: var(--muted);
   font-size: 0.9rem;
 }
 
 .chartValue {
+  grid-area: value;
   text-align: right;
   color: var(--muted);
-
-  @media (max-width: 520px) {
-    text-align: left;
-  }
 }
 
 .barWrap {
+  grid-area: bar;
   height: 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -361,4 +349,49 @@
   border-radius: 999px;
   /* Keep your gradient but make it a little subtler */
   background: linear-gradient(90deg, rgba(115, 165, 255, 0.9), rgba(142, 247, 182, 0.9));
+}
+
+@media (min-width: 520px) {
+  .chartRow {
+    grid-template-columns: 44px 1fr 86px;
+    grid-template-areas: "label bar value";
+  }
+}
+
+@media (min-width: 640px) {
+  .subCard {
+    .subCardTitleRow {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  .listItem {
+    grid-template-columns: 160px 1fr;
+    gap: 12px;
+  }
+
+  .cardTitleRow {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .setRow {
+    grid-template-columns: 52px 1fr 1fr;
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: 24px;
+  }
+
+  .gridTwo {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+
+  .setRow {
+    grid-template-columns: 52px 1fr 1fr 1fr 1fr;
+  }
 }

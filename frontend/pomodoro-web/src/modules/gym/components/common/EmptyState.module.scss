@@ -1,7 +1,8 @@
 .empty {
   text-align: center;
   padding: 32px;
-  border-radius: 16px;
-  border: 1px dashed var(--border, #e2e8f0);
-  color: var(--muted, #64748b);
+  border-radius: var(--radius-lg);
+  border: 1px dashed color-mix(in srgb, var(--gym) 34%, var(--border));
+  background: var(--gym-soft);
+  color: var(--muted);
 }

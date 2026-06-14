@@ -1,0 +1,297 @@
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 4px 0 48px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--info) 20%, var(--border));
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at top left, rgba(52, 120, 246, 0.16), transparent 38%),
+    radial-gradient(circle at right, rgba(244, 93, 61, 0.11), transparent 34%),
+    var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.eyebrow,
+.panelEyebrow {
+  margin: 0 0 8px;
+  color: #245dc6;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 0.98;
+}
+
+.subtitle {
+  max-width: 52ch;
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.backLink,
+.filterButton,
+.filterActive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.filterButton:hover,
+.backLink:hover {
+  border-color: color-mix(in srgb, var(--info) 40%, var(--border));
+  color: #245dc6;
+}
+
+.filterActive {
+  border-color: transparent;
+  background: linear-gradient(135deg, #3478f6, #68a4ff);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(52, 120, 246, 0.24);
+  font-weight: 800;
+}
+
+.filters,
+.panel,
+.summaryCard,
+.insightCard,
+.emptyState,
+.loadingCard,
+.errorCard,
+.notice {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.filters {
+  margin-top: 20px;
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+}
+
+.loginRequired {
+  margin-top: 20px;
+}
+
+.loginRequiredActions,
+.filterPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filterGroup,
+.filterDates,
+.filterField {
+  display: grid;
+  gap: 10px;
+}
+
+.filterLabel {
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.filterField select,
+.filterField input {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.filterField select:focus,
+.filterField input:focus {
+  border-color: var(--info);
+  box-shadow: 0 0 0 4px rgba(52, 120, 246, 0.12);
+  outline: none;
+}
+
+.summaryGrid,
+.panelGrid,
+.insightsGrid {
+  margin-top: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.summaryGrid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.summaryCard,
+.insightCard {
+  position: relative;
+  padding: 19px;
+  display: grid;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.summaryCard::before,
+.insightCard::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--info), var(--teal));
+}
+
+.summaryCard p,
+.insightCard p,
+.panel h2,
+.emptyState h2 {
+  margin: 0;
+}
+
+.summaryCard strong,
+.insightCard strong,
+.panelMetric {
+  color: var(--text-strong);
+  font-size: clamp(1.45rem, 4vw, 2.1rem);
+  font-weight: 850;
+}
+
+.summaryCard span,
+.insightCard span,
+.periodRow,
+.distributionValue,
+.distributionLabel,
+.notice,
+.loadingCard,
+.errorCard,
+.emptyState p {
+  color: var(--muted);
+}
+
+.panel {
+  padding: 20px;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panelMetric {
+  font-weight: 850;
+}
+
+.trendChart {
+  width: 100%;
+  height: 180px;
+  margin-top: 18px;
+  padding: 12px 0;
+}
+
+.trendLine {
+  fill: none;
+  stroke: var(--info);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.periodList,
+.distributionList {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.periodRow,
+.distributionRow {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+}
+
+.periodRow {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.distributionRow {
+  grid-template-columns: 70px minmax(0, 1fr) 28px;
+}
+
+.distributionTrack {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+}
+
+.distributionBar {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--info), var(--teal));
+  box-shadow: 0 0 10px rgba(52, 120, 246, 0.22);
+}
+
+.emptyState,
+.loadingCard,
+.errorCard,
+.notice {
+  margin-top: 20px;
+  padding: 20px;
+}
+
+.errorCard {
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+  background: var(--danger-soft);
+}
+
+@media (min-width: 800px) {
+  .page {
+    padding: 4px 0 56px;
+  }
+
+  .hero {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 30px;
+  }
+
+  .panelGrid {
+    grid-template-columns: 1.4fr 1fr;
+  }
+
+  .insightsGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .filterDates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
